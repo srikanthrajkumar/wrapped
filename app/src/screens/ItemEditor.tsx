@@ -10,7 +10,7 @@
 
 import { IconArrowRight, IconDots } from '@tabler/icons-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,7 +22,6 @@ import {
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset';
 import { cn } from '@/lib/utils';
 import { formName, suggestedDetails, type Suggested } from '../catalog/details';
-import type { SearchResult } from '../catalog/search';
 import { currentCatalog, readyCatalog, useCatalog } from '../catalog/use-catalog';
 import {
   newId,
@@ -48,11 +47,17 @@ import {
   setRagas,
   type DetailField as ItemField,
   type ItemPick,
-  type SpecialForm,
 } from '../store/items';
 import { getEvent, listItems, useItem, useSabha } from '../store/queries';
 import { DetailInput, NadaiChips, type DetailField } from './components/DetailInput';
-import { Chip, DockedSearch, FixedRow, type SearchRow } from './components/DockedSearch';
+import {
+  narrowedTo,
+  plainSearch,
+  reopenedWith,
+  tickedComposer,
+  type Narrowing,
+} from './components/item-search-pins';
+import { ItemSearch } from './components/ItemSearch';
 import { useAutosave } from './components/autosave';
 import { NotSavedLine, saveWith, Saved, useSaveFeedback } from './components/feedback';
 import { PanelFold } from './components/fold';
@@ -69,7 +74,6 @@ import { SheetFrame, useLingering } from './components/sheet-frame';
 import { deleteItem } from './deletes';
 import { WriteGate } from './write-gate';
 import { detailText, ragasText, spokenDetail, talaText } from './format';
-import { MESSAGES } from './messages';
 import { backTo } from '../back';
 
 /** The Event's name for the back chevron: its Sabha, or "Concert" until it has one. */
@@ -91,100 +95,23 @@ export function ItemEditor({ eventId, itemId }: { eventId: string; itemId: strin
   );
 }
 
-/** One search result as a row: "Raga · Composer · Tala" under a song, a badge on a Raga. */
-function resultRow(result: SearchResult, onPick: (pick: ItemPick) => void): SearchRow {
-  if (result.kind === 'raga') {
-    return {
-      key: `raga:${result.raga.key}`,
-      title: result.raga.display,
-      // The badge says enough; one line, so a list of Ragas stays short.
-      badge: 'Raga',
-      onPick: () => onPick({ kind: 'raga', raga: result.raga }),
-    };
-  }
-  const { song } = result;
-  const raga = song.raga?.display ?? (song.ragamalika.length > 0 ? 'Ragamalika' : null);
-  return {
-    key: `song:${song.kritiId}`,
-    title: song.title,
-    line: [raga, song.composer?.display, song.tala?.display].filter(Boolean).join(' · '),
-    onPick: () => onPick({ kind: 'song', song }),
-  };
+/**
+ * What a Raga picked on the new Item's page leaves in the history entry of its edit page, by
+ * catalog key: the Composition sheet opens narrowed to it, once (§2, "Tapping the Raga").
+ */
+interface HistoryNarrow {
+  raga: string;
+  composer: string | null;
 }
 
-const SPECIAL: { form: SpecialForm; label: string }[] = [
-  { form: 'rtp', label: 'RTP' },
-  { form: 'viruttam', label: 'Viruttam / Slokam' },
-  { form: 'medley', label: 'Medley' },
-];
+/** The narrowing a Raga pick left for this page, if any. */
+const readHistoryNarrow = (): HistoryNarrow | null =>
+  (window.history.state as { narrow?: HistoryNarrow } | null)?.narrow ?? null;
 
-/** The search over songs and Ragas, with its fixed rows (design D7, D13). */
-function ItemSearch({
-  query,
-  onQuery,
-  onPick,
-  autoFocus,
-  on = 'page',
-}: {
-  query: string;
-  onQuery(query: string): void;
-  onPick(pick: ItemPick): void;
-  autoFocus?: boolean;
-  /** The new Item's page, or the Composition sheet. */
-  on?: 'page' | 'sheet';
-}) {
-  const catalog = useCatalog();
-  const typed = query.trim();
-  // The search runs once per keystroke, not per render; turning its results into rows is cheap.
-  const found = useMemo(
-    () => (catalog.status === 'ready' && typed ? catalog.index.search(typed, 12) : []),
-    [catalog, typed],
-  );
-  const results = found.map((result) => resultRow(result, onPick));
-  return (
-    <DockedSearch
-      label="Search songs and Ragas"
-      placeholder="Song or Raga…"
-      query={query}
-      onQueryChange={onQuery}
-      autoFocus={autoFocus}
-      on={on}
-      note={catalog.status === 'missing' ? MESSAGES.search.noCatalog : null}
-      noMatch={catalog.status === 'ready'}
-      onSubmit={() =>
-        results[0] ? results[0].onPick() : typed && onPick({ kind: 'typed', text: typed })
-      }
-      pinned={
-        <>
-          {/* One row, scrolling sideways when the chips don't fit (large text, a narrow phone,
-              Android's text zoom), so the results keep their room. The padding, taken back by
-              the margin, keeps the focus rings inside the scrolling box. The hairline under them
-              sits the chips' own 8px gap below them (walkthrough P5). Their outlines on the 8px
-              edge, their words on the 24px column (the Maintainer, 2026-11-20). */}
-          <div className="-mx-5 -mt-1 mb-1 flex gap-2 overflow-x-auto overscroll-x-contain p-1">
-            {SPECIAL.map(({ form, label }) => (
-              <Chip
-                key={form}
-                className="shrink-0 whitespace-nowrap"
-                onClick={() => onPick({ kind: 'form', form })}
-              >
-                {label}
-              </Chip>
-            ))}
-          </div>
-          <FixedRow onClick={() => onPick({ kind: 'unknown' })}>? Don’t know</FixedRow>
-        </>
-      }
-      typedRow={
-        typed && (
-          <FixedRow onClick={() => onPick({ kind: 'typed', text: typed })}>
-            Use what I typed: “{typed}”
-          </FixedRow>
-        )
-      }
-      results={results}
-    />
-  );
+/** Taken once: Back and a reload don't reopen it. */
+function clearHistoryNarrow() {
+  const state = window.history.state as { narrow?: HistoryNarrow } | null;
+  if (state?.narrow) window.history.replaceState({ ...state, narrow: undefined }, '');
 }
 
 /** What a pick is called while it is saving or not saved. */
@@ -206,6 +133,11 @@ function NewItem({ eventId }: { eventId: string }) {
   const number = useLiveQuery(async () => (await listItems(eventId)).length + 1, [eventId]);
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
   const feedback = useSaveFeedback();
+  // A Composer pinned here narrows the songs and saves nothing.
+  const [narrowing, setNarrowing] = useState<Narrowing>(plainSearch);
+  // A Raga picked here opens the edit page with its Composition sheet narrowed to it
+  // (docs/design/item-search-filter.md §2).
+  const narrowAfter = useRef<HistoryNarrow | null>(null);
 
   // Restore what was typed before the phone locked or the app was closed (design D12). A store
   // that can't be read still gives a search box: the draft is only a convenience.
@@ -263,7 +195,12 @@ function NewItem({ eventId }: { eventId: string }) {
   const ready = current?.deletedAt === null && current.eventId === eventId;
   const taken = current != null && !ready;
   useEffect(() => {
-    if (ready) navigate(`/event/${eventId}/item/${current.id}`, { replace: true });
+    if (ready) {
+      navigate(`/event/${eventId}/item/${current.id}`, {
+        replace: true,
+        state: narrowAfter.current ? { narrow: narrowAfter.current } : undefined,
+      });
+    }
   }, [ready, current, eventId, navigate]);
   if (taken && draft) setDraft({ ...draft, id: newId() });
 
@@ -273,6 +210,10 @@ function NewItem({ eventId }: { eventId: string }) {
   const pick = async (choice: ItemPick) => {
     if (!draft || picking.current) return;
     picking.current = true;
+    narrowAfter.current =
+      choice.kind === 'raga'
+        ? { raga: choice.raga.key, composer: tickedComposer(narrowing)?.key ?? null }
+        : null;
     const id = draft.id;
     // From here a page-hide never writes the draft back (the store refuses it too); the pick's
     // own entry holds what was chosen.
@@ -322,6 +263,8 @@ function NewItem({ eventId }: { eventId: string }) {
         query={draft.text}
         onQuery={type}
         onPick={(choice) => void pick(choice)}
+        narrowing={narrowing}
+        onNarrowing={setNarrowing}
         autoFocus
       />
     </div>
@@ -362,6 +305,11 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
   // The sheet last opened, kept while it slides closed.
   const [sheet, sheetOpen] = useLingering(open);
   const [query, setQuery] = useState('');
+  // The Composition sheet's pinned Raga and Composer, for one opening.
+  const [narrowing, setNarrowing] = useState<Narrowing>(plainSearch);
+  // A Raga just picked on the new Item's page: the sheet opens narrowed to it, once.
+  const [historyNarrow, setHistoryNarrow] = useState(readHistoryNarrow);
+  useEffect(clearHistoryNarrow, []);
   // Open when the Item opens with any part; a tap decides from then on, so turning the last part
   // off never folds it away under the finger.
   const [foldOpen, setFoldOpen] = useState<boolean | null>(null);
@@ -376,6 +324,20 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
   const feedback = useSaveFeedback();
   // Details set while a repick is written are written after it (screens/write-gate.ts).
   const [gate] = useState(() => new WriteGate());
+
+  // Opened from a Raga picked on the new Item's page: the Composition sheet, narrowed to it,
+  // once the Item and the catalog are here.
+  if (historyNarrow && item && catalog) {
+    setHistoryNarrow(null);
+    const raga = catalog.ragaByKey.get(historyNarrow.raga);
+    if (raga) {
+      const composer = historyNarrow.composer
+        ? catalog.composerByKey.get(historyNarrow.composer)
+        : null;
+      setNarrowing(narrowedTo(raga, composer));
+      setOpen({ kind: 'composition' });
+    }
+  }
 
   if (item === undefined) return <BarHold />;
   if (item === null) {
@@ -509,8 +471,9 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
   // value; a Detail set meanwhile is written after it, so the repick never clears it. A failed
   // repick is never retried ("Not changed"): the rasika picks again; the pick is journalled for
   // Export.
+  // A Raga keeps the sheet open, narrowed to its songs (docs/design/item-search-filter.md).
   const repick = (choice: ItemPick) => {
-    setOpen(null);
+    if (choice.kind !== 'raga') setOpen(null);
     setQuery('');
     gate.hold(
       saveWith(
@@ -597,7 +560,14 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
           <button
             type="button"
             aria-label={`Composition, ${title}, change`}
-            onClick={() => setOpen({ kind: 'composition' })}
+            onClick={() => {
+              // A Raga-only Item reopens with its Raga pinned: most likely, its song is still
+              // to find (§2, "Closing").
+              const only = item.compositionKey === null && item.title === '' ? ragas[0] : null;
+              const raga = only?.key ? catalog?.ragaByKey.get(only.key) : undefined;
+              setNarrowing(raga ? reopenedWith(raga) : plainSearch());
+              setOpen({ kind: 'composition' });
+            }}
             className="min-h-12 rounded-xl text-left underline decoration-border underline-offset-4"
           >
             {title}
@@ -877,7 +847,15 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
           }}
           title="Composition"
         >
-          <ItemSearch query={query} onQuery={setQuery} onPick={repick} on="sheet" />
+          <ItemSearch
+            query={query}
+            onQuery={setQuery}
+            onPick={repick}
+            narrowing={narrowing}
+            onNarrowing={setNarrowing}
+            ragaSaved={[target('pick'), target('*')]}
+            on="sheet"
+          />
         </SheetFrame>
       )}
     </>

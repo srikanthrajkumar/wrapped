@@ -131,7 +131,9 @@ test('a new Concert whose Item search was kept when the phone locked is kept', a
   await addConcert(page);
   const eventId = new URL(page.url()).pathname.split('/')[2]!;
   await page.getByRole('link', { name: 'Add Item' }).click();
-  await page.getByRole('searchbox', { name: 'Search songs and Ragas' }).fill('Bhavayami');
+  await page
+    .getByRole('searchbox', { name: 'Search songs, Ragas and Composers' })
+    .fill('Bhavayami');
   // The phone locks: the typed text is stored as the Item's draft. Then iOS ends the page.
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
@@ -139,9 +141,9 @@ test('a new Concert whose Item search was kept when the phone locked is kept', a
   });
   await expect.poll(() => readMeta(page, `itemDraft:${eventId}`)).toBeTruthy();
   await page.reload();
-  await expect(page.getByRole('searchbox', { name: 'Search songs and Ragas' })).toHaveValue(
-    'Bhavayami',
-  );
+  await expect(
+    page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' }),
+  ).toHaveValue('Bhavayami');
   // The store holds the text, so the journal has let it go: only the store can tell.
   await expect.poll(() => journal(page)).toEqual([]);
 

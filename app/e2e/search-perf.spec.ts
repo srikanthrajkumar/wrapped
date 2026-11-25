@@ -50,6 +50,7 @@ test('search p95 from keystroke to results is under 50 ms at 4x CPU slowdown (SC
     const started = performance.now();
     const index = buildIndex(catalog);
     (globalThis as unknown as { index: typeof index }).index = index;
+    (globalThis as unknown as { catalog: typeof catalog }).catalog = catalog;
     return performance.now() - started;
   }, snapshot!);
   // Let the page settle after the build (the service worker, the garbage it left) before timing.
@@ -60,16 +61,31 @@ test('search p95 from keystroke to results is under 50 ms at 4x CPU slowdown (SC
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
   const timings = await page.evaluate(async (queries) => {
-    const { index } = globalThis as unknown as {
+    const { index, catalog } = globalThis as unknown as {
       index: ReturnType<Harness['buildIndex']>;
+      catalog: Awaited<ReturnType<Harness['verifySnapshot']>>;
     };
+    // Narrowed too (docs/design/item-search-filter.md): the largest Raga, the largest Composer
+    // and a Raga with a Composer, a pin changing between one title and the next.
+    const raga = (name: string) => catalog.ragas.find((r) => r.display === name)?.key;
+    const composer = (name: string) => catalog.composers.find((c) => c.display === name)?.key;
+    const filters = [
+      undefined,
+      { raga: raga('Shankarabharana') },
+      { composer: composer('Annamacharya') },
+      { raga: raga('Kalyani'), composer: composer('Tyagaraja') },
+    ];
     const times: { typed: string; ms: number }[] = [];
-    for (const query of queries) {
+    for (const [n, query] of queries.entries()) {
+      const filter = filters[n % filters.length];
       for (let end = 1; end <= query.length; end += 1) {
         const typed = query.slice(0, end);
         const started = performance.now();
-        index.search(typed);
-        times.push({ typed, ms: performance.now() - started });
+        index.search(typed, 12, filter);
+        times.push({
+          typed: filter ? `${typed} (narrowed)` : typed,
+          ms: performance.now() - started,
+        });
         // Let the page breathe between keystrokes, as typing does.
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
