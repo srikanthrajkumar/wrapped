@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Item search by Raga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Page chrome: follows the viewer's scheme. The phones carry their own theme. */
+:root {
+  --page: oklch(0.985 0 0); --page-ink: oklch(0.2 0.014 60); --page-muted: oklch(0.5 0.016 60);
+  --page-line: oklch(0.9 0.005 214);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: oklch(0.12 0.004 228.8); --page-ink: oklch(0.88 0.014 80); --page-muted: oklch(0.72 0.014 75);
+    --page-line: oklch(1 0 0 / 12%);
+  }
+}
+:root[data-theme="dark"] {
+  --page: oklch(0.12 0.004 228.8); --page-ink: oklch(0.88 0.014 80); --page-muted: oklch(0.72 0.014 75);
+  --page-line: oklch(1 0 0 / 12%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--page-ink);
+  font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 17px; line-height: 24px; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+h1.doc { font-size: 32px; line-height: 40px; margin: 0 0 8px; }
+p.lede { color: var(--page-muted); margin: 0 0 32px; max-width: 640px; }
+section.frame { border-top: 1px solid var(--page-line); padding: 24px 0 32px; }
+section.frame h2 { font-size: 20px; line-height: 28px; margin: 0 0 4px; }
+section.frame p { color: var(--page-muted); margin: 0 0 16px; max-width: 640px; font-size: 15px; line-height: 20px; }
+.pair { display: flex; flex-wrap: wrap; gap: 24px; }
+.pair figure { margin: 0; }
+.pair figcaption { font-size: 13px; line-height: 16px; color: var(--page-muted); margin-top: 6px; }
+
+/* ---------- The phone: the app's tokens (DESIGN.md) ---------- */
+.phone {
+  --background: oklch(0.148 0.004 228.8); --surface: oklch(0.218 0.008 223.9);
+  --surface-raised: oklch(0.275 0.011 216.9); --foreground: oklch(0.88 0.014 80);
+  --muted: oklch(0.72 0.014 75); --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.56 0.021 213.5); --panel: oklch(0.195 0.006 226);
+  --sheet: var(--surface-raised); --sheet-panel: var(--background);
+  --shade-page: oklch(0.31 0.011 216.9); --shade-sheet: var(--surface-raised);
+  --key: oklch(0.32 0.006 226); --scrim: oklch(0 0 0 / 55%);
+  width: 390px; height: 760px; position: relative; overflow: hidden; border-radius: 28px;
+  background: var(--background); color: var(--foreground);
+  outline: 1px solid var(--page-line);
+  font-family: 'Source Sans 3', sans-serif; font-size: 17px; line-height: 24px;
+}
+.phone.short { height: 664px; }
+/* On a phone, the 390px frames scale to fit inside the 16px gutters. */
+@media (max-width: 440px) { .phone { zoom: 0.88; } }
+.phone.light {
+  --background: oklch(1 0 0); --surface: oklch(1 0 0); --surface-raised: oklch(0.963 0.002 197.1);
+  --foreground: oklch(0.2 0.014 60); --muted: oklch(0.5 0.016 60); --border: oklch(0.925 0.005 214.3);
+  --input: oklch(0.925 0.005 214.3); --ring: oklch(0.723 0.014 214.4); --panel: oklch(0.965 0 0);
+  --sheet: oklch(1 0 0); --sheet-panel: var(--panel);
+  --shade-page: oklch(0.9 0.004 214); --shade-sheet: oklch(0.9 0.004 214);
+  --key: oklch(0.86 0.004 214); --scrim: oklch(0 0 0 / 30%);
+}
+.status { height: 44px; }
+.topbar { height: 48px; display: flex; align-items: center; padding: 0 16px 0 12px; color: var(--foreground); }
+.topbar .back { font-size: 17px; }
+.title { font-size: 24px; line-height: 32px; font-weight: 700; padding: 8px 24px 24px; }
+.eyebrow { font-size: 13px; line-height: 16px; color: var(--muted); padding: 8px 24px 0; }
+.title.u span { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 4px; }
+.q { color: var(--muted); font-weight: 400; }
+
+.chips { display: flex; gap: 8px; padding: 4px 8px 8px; overflow: hidden; }
+.chip { height: 48px; padding: 0 16px; display: inline-flex; align-items: center; white-space: nowrap;
+  border: 1px solid var(--input); border-radius: 16px; font-size: 15px; }
+.chip.on { font-weight: 600; border-color: var(--foreground); background: color-mix(in oklch, var(--foreground) 8%, transparent); }
+.chip.gap { margin-right: 8px; }
+.hair { height: 1px; background: var(--border); margin: 0 8px; }
+.action { height: 48px; display: flex; align-items: center; padding: 0 24px; font-weight: 600; }
+
+/* Pinned picks: List rows, name, kind word, check (search.md §3) */
+.pin { min-height: 48px; display: flex; align-items: center; padding: 12px 24px; gap: 8px; }
+.pin .name { flex: 1; }
+.pin .kind { font-size: 13px; line-height: 16px; color: var(--muted); }
+.pin .chk { width: 20px; height: 20px; display: inline-flex; margin-left: 8px; }
+.pin.off .name { color: var(--foreground); }
+
+/* Results panel */
+.panel { margin: 0 8px; border-radius: 16px; background: var(--panel); overflow: hidden; position: relative; }
+.on-sheet .panel { background: var(--sheet-panel); }
+.cap { font-size: 13px; line-height: 16px; color: var(--muted); padding: 12px 16px 4px; }
+.row { padding: 12px 16px; display: flex; gap: 8px; border-top: 1px solid var(--border); }
+.cap + .row { border-top: 0; }
+.row:first-child { border-top: 0; }
+.row .t { flex: 1; min-width: 0; }
+.row .l { display: block; font-size: 15px; line-height: 20px; color: var(--muted); }
+.row .kind { font-size: 13px; line-height: 24px; color: var(--muted); }
+.row.best { background: var(--shade-page); border-top-color: transparent; }
+.on-sheet .row.best { background: var(--shade-sheet); }
+.nomatch { padding: 14px 16px; font-size: 15px; line-height: 20px; color: var(--muted); }
+.fade { position: absolute; left: 0; right: 0; top: 0; height: 40px; pointer-events: none;
+  background: linear-gradient(var(--panel) 16px, transparent); }
+.on-sheet .fade { background: linear-gradient(var(--sheet-panel) 16px, transparent); }
+
+/* The box */
+.box { height: 48px; margin: 8px; border-radius: 16px; background: var(--surface-raised);
+  display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; }
+.on-sheet .box { background: var(--background); }
+.phone.light .on-sheet .box { background: var(--surface-raised); }
+.box.focus { box-shadow: inset 0 0 0 2px var(--ring); }
+.box .ph { color: var(--muted); flex: 1; }
+.box .typed { flex: 1; }
+.box .caret { display: inline-block; width: 1.5px; height: 20px; background: var(--foreground); vertical-align: -4px; margin-left: 1px; }
+.box .clr { width: 20px; height: 20px; border-radius: 50%; background: var(--muted); color: var(--background);
+  font-size: 13px; line-height: 20px; text-align: center; font-weight: 700; }
+svg.i { width: 20px; height: 20px; flex: none; }
+
+.kb { position: absolute; left: 0; right: 0; bottom: 0; height: 291px; background: var(--key);
+  display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.home { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; }
+
+/* A sheet over the edit page */
+.behind { position: absolute; inset: 0; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+.sheet { position: absolute; left: 0; right: 0; background: var(--sheet); border-radius: 18px 18px 0 0;
+  display: flex; flex-direction: column; }
+.sheet .head { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 24px;
+  font-size: 20px; line-height: 28px; font-weight: 600; }
+.sheet .x { width: 48px; height: 48px; display: grid; place-items: center; }
+.stack { display: flex; flex-direction: column; min-height: 0; }
+.grow { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.grow.top { justify-content: flex-start; }
+.grow .panel { max-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.grow.top .panel { justify-content: flex-start; }
+.grow .panel > * { flex: none; }
+.nowline { min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 24px; font-size: 15px; line-height: 20px; color: var(--muted); }
+.nowline .s { flex: 1; }
+.nowline .chip { font-size: 15px; color: var(--foreground); }
+
+/* Edit page details panel */
+.details { margin: 0 8px; background: var(--panel); border-radius: 16px; padding: 0 16px; display: grid;
+  grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.cell { padding: 12px 0; }
+.cell.full { grid-column: 1 / -1; }
+.cell .lab { display: block; font-size: 15px; line-height: 20px; color: var(--muted); }
+.cell .v { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 4px; }
+.cell .v.m { color: var(--muted); }
+.flash { background: color-mix(in oklch, var(--surface-raised) 100%, transparent); border-radius: 12px; }
+.note { margin: 6px 24px 0; font-size: 13px; line-height: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="doc">Item search by Raga</h1>
+  <p class="lede">The mock for <code>docs/design/item-search-filter.md</code>, at 390px, each frame in dark and light.
+  Find a song by its Raga, narrow by its Composer, and still log just the Raga. Song titles are from the current catalog.</p>
+  <div id="frames"></div>
+</main>
+
+<script>
+const ico = {
+  search: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>',
+  check: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+  x: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+};
+const pin = (name, kind, on = true, saved = false) =>
+  `<div class="pin${on ? '' : ' off'}" role="button" aria-pressed="${on}"${saved ? ' style="background:color-mix(in oklch, var(--foreground) 9%, transparent); margin:0 8px; padding:12px 16px; border-radius:16px"' : ''}><span class="name">${name}</span><span class="kind">${kind}</span><span class="chk">${on ? ico.check : ''}</span></div>`;
+const row = (t, l, { kind, best } = {}) =>
+  `<div class="row${best ? ' best' : ''}"><div class="t">${t}${l ? `<span class="l">${l}</span>` : ''}</div>${kind ? `<span class="kind">${kind}</span>` : ''}</div>`;
+const cap = (t) => `<div class="cap">${t}</div>`;
+const box = (typed, focus = true, ph = 'Song, Raga or Composer…') =>
+  `<div class="box${focus ? ' focus' : ''}">${ico.search}${typed ? `<span class="typed">${typed}${focus ? '<span class="caret"></span>' : ''}</span><span class="clr" aria-label="Clear search">×</span>` : `<span class="ph">${ph}</span>`}</div>`;
+const kb = '<div class="kb">keyboard</div>';
+const formChips = () =>
+  `<div class="chips"><span class="chip">RTP</span><span class="chip">Viruttam / Slokam</span><span class="chip">Medley</span></div>`;
+const action = (t) => `<div class="action">${t}</div>`;
+
+// The edit page behind a sheet
+const editPage = (title, { ragaOnly = true, guess = false } = {}) => `
+  <div class="behind">
+    <div class="status"></div>
+    <div class="topbar"><span class="back">‹ Music Academy</span></div>
+    <div class="eyebrow">Item 12</div>
+    <div class="title u" style="padding-top:0"><span>${title}</span>${guess ? ' <span class="q">(?)</span>' : ''}</div>
+    <div class="details">
+      <div class="cell full"><span class="lab">Raga</span><span class="v">Kalyani</span></div>
+      <div class="cell"><span class="lab">Tala</span><span class="v">${ragaOnly ? '?' : 'Mishra Chapu'}</span></div>
+      <div class="cell"><span class="lab">Composer</span><span class="v m">${ragaOnly ? '?' : 'Tyagaraja'}</span></div>
+      <div class="cell"><span class="lab">Language</span><span class="v m">${ragaOnly ? '?' : 'Telugu'}</span></div>
+      <div class="cell"><span class="lab">Subject</span><span class="v m">?</span></div>
+      <div class="cell"><span class="lab">Form</span><span class="v m">${ragaOnly ? '?' : 'Kriti'}</span></div>
+    </div>
+  </div>`;
+
+// A Composition sheet over the edit page. `top` is where the sheet's content puts its top.
+const sheet = ({ top = 52, head = '', panel, typed = '', ph, focus = true, keyboard = true, panelTop = false, fade = false }) => `
+  <div class="scrim"></div>
+  <div class="sheet on-sheet" style="top:${top}px; bottom:${keyboard ? 291 : 34}px">
+    <div class="head"><span>Composition</span><span class="x" aria-label="Close">${ico.x}</span></div>
+    ${head}
+    <div class="grow${panelTop ? ' top' : ''}"><div class="panel">${fade ? '<div class="fade"></div>' : ''}${panel}</div></div>
+    ${box(typed, focus, ph)}
+  </div>
+  ${keyboard ? kb : '<div class="home"></div>'}`;
+
+const sheetNoPanel = ({ top, head, ph }) => `
+  <div class="scrim"></div>
+  <div class="sheet on-sheet" style="top:${top}px; bottom:34px">
+    <div class="head"><span>Composition</span><span class="x" aria-label="Close">${ico.x}</span></div>
+    ${head}
+    ${box('', false, ph)}
+  </div><div class="home"></div>`;
+const KT = 'Kalyani · Tyagaraja · ';
+
+const frames = [
+  {
+    h: '1. Today: a Raga in Item search',
+    p: 'New Item, "kaly" typed. Kalyani is a result with its kind word "Raga", as built, the best match whole by the box. Nothing changes before the pick.',
+    html: () => `
+      <div class="status"></div>
+      <div class="topbar"><span class="back">‹ Music Academy</span></div>
+      <div class="title">Item 12</div>
+      <div style="position:absolute; left:0; right:0; top:156px; bottom:291px; display:flex; flex-direction:column">
+        ${formChips()}
+        ${action('? Don’t know')}
+        ${action('Use what I typed: “kaly”')}
+        <div class="grow"><div class="panel"><div class="fade"></div>
+          ${row('Mohana Kalyani', '', { kind: 'Raga' })}
+          ${row('Kalyani Varadarajam', 'Hindolam · Ganapati Sachchidananda · Adi')}
+          ${row('Kalyani', '', { kind: 'Raga', best: true })}
+        </div></div>
+        ${box('kaly')}
+      </div>${kb}`,
+  },
+  {
+    h: '2. Tap Kalyani: saved, and the search stays open',
+    p: 'The Item is made with the Raga, as today, and the edit page opens with the Composition sheet up, narrowed. The pinned Raga plays the save highlight once (shown mid-fade). Before typing, as today: the pinned row and the box, nothing else. The keyboard is down (open: the user’s call); one tap on the box raises it.',
+    html: () => editPage('Kalyani') + sheetNoPanel({ top: 558, head: pin('Kalyani', 'Raga', true, true), ph: 'Song in Kalyani…' }),
+  },
+  {
+    h: '3. Typing a Composer offers it as a row',
+    p: '"tyag" typed, still in Kalyani. The Composer row is the best match; Enter or a tap pins it. Song rows read as today, Raga and all.',
+    html: () => editPage('Kalyani') + sheet({
+      top: 89, head: pin('Kalyani', 'Raga') + action('Use what I typed: “tyag”'),
+      typed: 'tyag',
+      panel: row('Tiruvottiyur Tyagayya', '', { kind: 'Composer' }) + row('Amma Ravamma', KT + 'Jhampa') + row('Tyagaraja', '', { kind: 'Composer', best: true }),
+    }),
+  },
+  {
+    h: '4. Raga and Composer, before typing',
+    p: 'Both pinned, in the order picked. Nothing else until something is typed; the box says what it searches.',
+    html: () => editPage('Kalyani') + sheetNoPanel({ top: 510, head: pin('Kalyani', 'Raga') + pin('Tyagaraja', 'Composer'), ph: 'Song in Kalyani by Tyagaraja…' }),
+  },
+  {
+    h: '5. One letter reads through the few',
+    p: '"e" typed: as today, the titles starting with it in catalog order, now only Kalyani’s by Tyagaraja (25 in all). A quick way to read the titles and recognise one.',
+    html: () => editPage('Kalyani') + sheet({
+      top: 52, head: pin('Kalyani', 'Raga') + pin('Tyagaraja', 'Composer') + action('Use what I typed: “e”'), fade: true,
+      typed: 'e',
+      panel: row('Evidhamulanaina', KT + 'Adi') + row('Enduko Nee Manasu', KT + 'Adi') + row('Eesha Pahimam', KT + 'Rupaka') + row('E Varamadugudura', KT + 'Adi') + row('E Tavunara', KT + 'Adi', { best: true }),
+    }),
+  },
+  {
+    h: '6. A word of the first line',
+    p: '"nidhi" typed: only songs in Kalyani by Tyagaraja, ranked as today, the best by the box. Tapping it fills the Item and closes the sheet.',
+    html: () => editPage('Kalyani') + sheet({
+      top: 69, head: pin('Kalyani', 'Raga') + pin('Tyagaraja', 'Composer') + action('Use what I typed: “nidhi”'),
+      typed: 'nidhi',
+      panel: row('Ninnana Valasina', KT + 'Mishra Chapu') + row('Nidhichala Sukhama', KT + 'Mishra Chapu', { best: true }),
+    }),
+  },
+  {
+    h: '7. No match names the filter',
+    p: 'The line says where it looked, and wraps when long. The ticked rows above are the way out; "Use what I typed" is one row up. The sheet fits its content.',
+    html: () => editPage('Kalyani') + sheet({
+      top: 157, head: pin('Kalyani', 'Raga') + pin('Tyagaraja', 'Composer') + action('Use what I typed: “zzqx”'),
+      typed: 'zzqx',
+      panel: '<div class="nomatch">Nothing in Kalyani by Tyagaraja matches “zzqx”</div>',
+    }),
+  },
+  {
+    h: '8. Unticking the Raga widens, and keeps it saved',
+    p: 'The Raga row stays where it was, unticked, its kind word in place. The search widens to all of Tyagaraja; the Item still holds Kalyani. Tap the row again to tick it.',
+    html: () => editPage('Kalyani') + sheetNoPanel({ top: 510, head: pin('Kalyani', 'Raga', false) + pin('Tyagaraja', 'Composer'), ph: 'Song by Tyagaraja…' }),
+  },
+  {
+    h: '9. Reopening a Raga-only Item',
+    p: 'Later, from the Diary: tap the title "Kalyani". The sheet opens with the form chips and "? Don’t know" as today, and the Raga pinned under them, so an RTP in Kalyani is still one tap. No keyboard rises unasked.',
+    html: () => editPage('Kalyani') + sheetNoPanel({ top: 450, head: formChips() + action('? Don’t know') + pin('Kalyani', 'Raga'), ph: 'Song in Kalyani…' }),
+  },
+  {
+    h: '10. A short screen (664px), typing',
+    p: 'The existing rule: once something is typed and the best match would be cut, the pins step aside. The second lines still say Kalyani and Tyagaraja, so the filter stays in sight; "Use what I typed" and a whole best match stay. The pins come back when the box is cleared.',
+    short: true,
+    html: () => editPage('Kalyani') + `
+      <div class="scrim"></div>
+      <div class="sheet on-sheet" style="top:52px; bottom:291px">
+        <div class="head"><span>Composition</span><span class="x">${ico.x}</span></div>
+        ${action('Use what I typed: “nidhi”')}
+        <div class="grow"><div class="panel"><div class="fade"></div>
+          ${row('Ninnana Valasina', KT + 'Mishra Chapu')}
+          ${row('Nidhichala Sukhama', KT + 'Mishra Chapu', { best: true })}
+        </div></div>
+        ${box('nidhi')}
+      </div>${kb}`,
+  },
+];
+
+const root = document.getElementById('frames');
+for (const f of frames) {
+  const s = document.createElement('section');
+  s.className = 'frame';
+  s.innerHTML = `<h2>${f.h}</h2><p>${f.p}</p><div class="pair">
+    <figure><div class="phone${f.short ? ' short' : ''}">${f.html()}</div><figcaption>Dark</figcaption></figure>
+    <figure><div class="phone light${f.short ? ' short' : ''}">${f.html()}</div><figcaption>Light</figcaption></figure></div>`;
+  root.appendChild(s);
+}
+</script>
+</body>
+</html>
