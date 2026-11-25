@@ -2,7 +2,7 @@
 
 A spec for after the release (28 Nov 2026), to be built in December. The user decided its
 shape on 2026-11-25. The points still open are proposed here, each with a recommendation, and
-went through one council round (two Claude reviewers and Codex, §10). The user then cut it back
+went through one council round (two Claude reviewers and Codex, §9). The user then cut it back
 the same day (§1, "Cut by the user").
 
 **The need:** a rasika is listening to a song, often an instrumental. They know the Raga, maybe
@@ -27,8 +27,8 @@ These stay as they are:
 **Out of scope, on purpose:** Tala and Form filters. They would crowd the screen, and a rasika
 who doesn't know the song rarely knows its Tala.
 
-**Status:** signed off by the user on 2026-11-25 ("I think this is satisfactory"), with the
-keyboard after a Raga pick still open (§8). A spec only. No app code has changed. The mock, at 390px in dark and light, is
+**Status:** signed off by the user on 2026-11-25 ("I think this is satisfactory"). A spec only.
+No app code has changed. The mock, at 390px in dark and light, is
 [item-search-filter-mock.html](item-search-filter-mock.html), also on
 https://claude.ai/artifact/TSeCcKZxPQjTjno4brqK6t. Task T126, after the release.
 
@@ -61,6 +61,8 @@ https://claude.ai/artifact/TSeCcKZxPQjTjno4brqK6t. Task T126, after the release.
 5. **Short screen.** The pinned Raga and Composer step aside for the best match when the room is
    short, under the existing rule, along with every pinned row but "Use what I typed".
 6. **When the song isn't found,** the rasika has the paths in §5.
+7. **The keyboard drops after a Raga tap** (decided 2026-11-25, after the council: "Yes, let it
+   drop"). One tap on the box raises it (§2).
 
 ### Cut by the user (2026-11-25, after the council)
 
@@ -91,8 +93,8 @@ Typing "kaly" shows the Raga "Kalyani" among the songs, its kind word "Raga".
 - **The keyboard falls.** The new Item's search unmounts when the page changes (the move waits
   for the write, `ItemEditor.tsx`), and iOS won't raise a keyboard for a focus call after that
   wait. So the sheet opens as every sheet does, its focus on the sheet, standing on the screen's
-  foot. One tap on the box raises the keyboard. No third autofocus exception is needed. (Open:
-  the user's call, §8.)
+  foot. One tap on the box raises the keyboard. No third autofocus exception is needed.
+  (Decided, §1 decision 7.)
 - **The save shows on the sheet,** which covers the page's title: the pinned Raga row plays the
   save highlight once (1.2s), as a value set in a sheet does.
 - **From the Composition sheet of an Item that already exists,** tapping a Raga repicks, as
@@ -364,13 +366,7 @@ that list on almost half of all keystrokes.
 3. Composer rows never best match: ranked last among the 12, so Enter always picks a song or
    Raga.
 
-## 8. Open, for the user
-
-- **The keyboard after a Raga pick:** it falls (§2), and one tap on the box raises it. Keeping
-  it up would mean the new Item's page holding the narrowed search itself until the song is
-  picked or the search closed, rather than moving to the edit page at the Raga pick.
-
-## 9. Proposed DESIGN.md change
+## 8. Proposed DESIGN.md change
 
 With the build, not before:
 
@@ -383,7 +379,7 @@ With the build, not before:
   Composer…".
 - The Decisions Log, with a row for 2026-11-25.
 
-## 10. The council (2026-11-25)
+## 9. The council (2026-11-25)
 
 One round, on the first draft and its mock:
 
