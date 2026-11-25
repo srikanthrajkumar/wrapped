@@ -83,6 +83,7 @@ export function DockedSearch({
   most,
   resultsLabel = 'Results, best match last',
   noMatch = true,
+  within,
   onSubmit,
   className,
 }: {
@@ -114,6 +115,8 @@ export function DockedSearch({
   resultsLabel?: string;
   /** Whether a search with no results says so: not with no catalog to search. */
   noMatch?: boolean;
+  /** What a filter narrows to ("in Kalyani"), named when nothing matches. */
+  within?: string;
   onSubmit?(): void;
   className?: string;
 }) {
@@ -137,11 +140,11 @@ export function DockedSearch({
   useEffect(() => {
     if (!typed) return;
     const timer = setTimeout(
-      () => setAnnounced(MESSAGES.search.results(results.length)),
+      () => setAnnounced(MESSAGES.search.results(results.length, within)),
       ANNOUNCE_AFTER_MS,
     );
     return () => clearTimeout(timer);
-  }, [typed, query, results.length]);
+  }, [typed, query, results.length, within]);
 
   // What fits. Every number read here is the same whichever way the stack is laid out now, so
   // the answer never flips back and forth: the room is the stack's height and what its sheet
@@ -365,7 +368,7 @@ export function DockedSearch({
               {nothing ? (
                 // In the best match's place, by the box: the same words in every search.
                 <p className="flex min-h-12 items-center px-4 py-3 text-sub text-muted-foreground">
-                  {MESSAGES.search.nothingMatches(query.trim())}
+                  {MESSAGES.search.nothingMatches(query.trim(), within)}
                 </p>
               ) : (
                 // Rows divided by the hairline across the text column (DESIGN.md "Shapes").

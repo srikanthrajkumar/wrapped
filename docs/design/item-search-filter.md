@@ -27,10 +27,11 @@ These stay as they are:
 **Out of scope, on purpose:** Tala and Form filters. They would crowd the screen, and a rasika
 who doesn't know the song rarely knows its Tala.
 
-**Status:** signed off by the user on 2026-11-25 ("I think this is satisfactory"). A spec only.
-No app code has changed. The mock, at 390px in dark and light, is
+**Status:** signed off by the user on 2026-11-25 ("I think this is satisfactory"), and built the
+same day at the user's word ("this session itself can conduct the build"), with the DESIGN.md
+change of §8 applied; build notes in §10. The mock, at 390px in dark and light, is
 [item-search-filter-mock.html](item-search-filter-mock.html), also on
-https://claude.ai/artifact/TSeCcKZxPQjTjno4brqK6t. Task T126, after the release.
+https://claude.ai/artifact/TSeCcKZxPQjTjno4brqK6t. Task T126.
 
 ## 1. Decisions (the user, 2026-11-25)
 
@@ -344,7 +345,7 @@ The user's check (2026-11-25): most Item searches, 80 to 90%, are a song typed b
 Composer rows now share that list with songs and Ragas. Once built, the user uses Item search for
 ordinary songs for a while and judges whether it has become noisier or slower to pick from.
 
-Measured before the build, on last season's 100 typed titles (`tools/golden-set/golden.json`),
+Measured on last season's 100 typed titles (`tools/golden-set/golden.json`),
 at the full title and at every keystroke from two letters (1,193 searches), with Composers
 ranked as Raga rows are:
 
@@ -352,7 +353,7 @@ ranked as Raga rows are:
 | --- | --- | --- |
 | The full title | 0 of 100 | 0 of 100 |
 | Every keystroke, uFuzzy's match alone | 89 (7%) | 27 (2%) |
-| Every keystroke, word starts only (§2) | 43 (4%) | 13 (1%) |
+| Every keystroke, word starts only (§2), as built | 49 (4%) | 13 (1%) |
 | Today, for comparison: a Raga row | 537 (45%) | 476 (40%) |
 
 So no finished title changes its best match, and a Composer is the best match on about 1 keystroke
@@ -416,3 +417,25 @@ typing ("You've heard", A to Z, the count), song rows leaving out the pins' part
 sure" for the composition with its data change (a `titleGuess` field, Dexie version 6, a
 server migration raising `min_app_version`, and an ADR). Their fixes to those parts went with
 them.
+
+## 10. Build notes (2026-11-25)
+
+Where the build goes past the words above, open to the user's veto:
+
+- **A Composer's spellings count once.** Their aliases mostly fold to the name itself
+  ("tyagaraja tyagaraja tyagaraja tyagaraja"), and so repeated, the Composer row ranked 15th
+  for "tyagaraja", under every title starting with the word. Each spelling once, it is the best
+  match for "tyagaraja", "purandara", "muthuswami" and "annamacharya", as §2 says it should be.
+- **The guard arms whenever the filter changes,** a pin ticked or unticked included: the list
+  changes under the thumb then too.
+- **The pins carry their hairline,** as What's on's picks do.
+- **Where it lives:** the search and its filter in `app/src/catalog/search.ts`; the pins in
+  `app/src/screens/components/ItemSearch.tsx` and `item-search-pins.ts`; the hand-off from a new
+  Item to its edit page in `app/src/screens/ItemEditor.tsx`.
+- **Tests:** the narrowed search in `app/tests/catalog/search.test.ts` (each keystroke as a
+  fresh search, pins coming and going); the flow in `app/e2e/item-search-filter.spec.ts`; and
+  `app/e2e/search-perf.spec.ts` now times a quarter of its titles narrowed to Shankarabharana,
+  Annamacharya, and Kalyani with Tyagaraja: p95 26 ms over 1,343 keystrokes at 4× slowdown,
+  under the 50 ms budget.
+- **Not yet checked on a phone:** the keyboard falling and rising on the Maintainer's iPhone,
+  and the user's check that plain song search isn't noisier (§7).

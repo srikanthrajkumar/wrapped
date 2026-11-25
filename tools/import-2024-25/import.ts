@@ -143,7 +143,9 @@ async function main() {
       .map((result) =>
         result.kind === 'song'
           ? `${result.song.title} (${result.song.raga?.display ?? result.song.ragamalika.map((r) => r.display).join(', ')}, ${result.song.composer?.display ?? '?'})`
-          : `raga ${result.raga.display}`,
+          : result.kind === 'raga'
+            ? `raga ${result.raga.display}`
+            : `composer ${result.composer.display}`,
       );
   const matched = imported.filter((i) => i.outcome === 'composition');
   const offered = matched.filter((i) =>

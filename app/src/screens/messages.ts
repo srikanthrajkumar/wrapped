@@ -317,15 +317,44 @@ export const MESSAGES = {
   /** Not in the table: the app update without a new catalog (T028's wording, kept). */
   appUpdate: 'A new version is ready.',
   search: {
-    /** In the best match's place, the same in every search (docs/design/search.md). */
-    nothingMatches: (typed: string) => `Nothing matches “${typed}”`,
+    /**
+     * In the best match's place, the same in every search (docs/design/search.md), naming the
+     * filter when one is on: "Nothing in Kalyani matches “zzqx”"
+     * (docs/design/item-search-filter.md).
+     */
+    nothingMatches: (typed: string, within?: string) =>
+      within ? `Nothing ${within} matches “${typed}”` : `Nothing matches “${typed}”`,
     /** The box's clear mark. */
     clear: 'Clear search',
     noCatalog:
       'Catalog not on this phone yet. What you type is kept and can be matched later in Tidy.',
     /** Spoken once typing pauses. */
-    results: (count: number) =>
-      count === 0 ? 'No matches' : `${count} ${count === 1 ? 'result' : 'results'}`,
+    results: (count: number, within?: string) =>
+      count === 0
+        ? within
+          ? `No matches ${within}`
+          : 'No matches'
+        : `${count} ${count === 1 ? 'result' : 'results'}`,
+  },
+  /** Item search, narrowed by a Raga and a Composer (docs/design/item-search-filter.md). */
+  itemSearch: {
+    label: 'Search songs, Ragas and Composers',
+    placeholder: 'Song, Raga or Composer…',
+    /** "Song in Kalyani…", "Song by Tyagaraja…", "Song in Kalyani by Tyagaraja…". */
+    narrowedPlaceholder: (within: string) => `Song ${within}…`,
+    /** What the filter narrows to: "in Kalyani", "by Tyagaraja", "in Kalyani by Tyagaraja". */
+    within: (raga: string | null, composer: string | null) =>
+      [raga && `in ${raga}`, composer && `by ${composer}`].filter(Boolean).join(' '),
+    resultsLabel: (within: string) => `Results ${within}, best match last`,
+    filters: 'Filters',
+    raga: 'Raga',
+    composer: 'Composer',
+    /** A pinned Raga or Composer, a toggle: "Kalyani, Raga, filter". */
+    pin: (name: string, kind: string) => `${name}, ${kind}, filter`,
+    ragaSaved: (raga: string) => `${raga} saved. Search its songs.`,
+    ragaStillSaved: (raga: string) => `Filter off. ${raga} is still saved.`,
+    filterOff: 'Filter off.',
+    filterOn: (name: string) => `Filter on: ${name}.`,
   },
   undo: {
     itemDeleted: (number: number) => `Item ${number} deleted`,

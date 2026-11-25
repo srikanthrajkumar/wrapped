@@ -1,16 +1,27 @@
 // Catalog search (ADR 0004, research.md "Catalog search"). uFuzzy runs over folded text: for
 // each song its title and title aliases, first line, raga names and aliases, composer names and aliases and
-// tala; and one entry per raga, so typing a raga's name can start an Item with only its Raga
-// (plan.md DD4).
+// tala; one entry per raga, so typing a raga's name can start an Item with only its Raga
+// (plan.md DD4); and one per composer, which narrows the songs to theirs
+// (docs/design/item-search-filter.md). A filter (a Raga with its Linked ragas, a Composer, or
+// both) narrows the songs only: Raga and Composer entries are always searched whole.
 
 import uFuzzy from '@leeoniya/ufuzzy';
 import { fold } from './fold';
-import type { Catalog, Raga, Song } from './load';
+import type { Catalog, Composer, Raga, Song } from './load';
 
-export type SearchResult = { kind: 'song'; song: Song } | { kind: 'raga'; raga: Raga };
+export type SearchResult =
+  | { kind: 'song'; song: Song }
+  | { kind: 'raga'; raga: Raga }
+  | { kind: 'composer'; composer: Composer };
+
+/** What narrows the songs, by catalog key: a Raga (with its Linked ragas), a Composer, or both. */
+export interface SearchFilter {
+  raga?: string | null;
+  composer?: string | null;
+}
 
 export interface CatalogIndex {
-  search(query: string, limit?: number): SearchResult[];
+  search(query: string, limit?: number, filter?: SearchFilter): SearchResult[];
 }
 
 const DEFAULT_LIMIT = 20;
@@ -69,15 +80,32 @@ function narrows(prev: string, next: string): boolean {
 export function buildIndex(catalog: Catalog): CatalogIndex {
   // Thousands of songs share each raga, composer and tala: fold their names once, not per song.
   const ragaText = new Map(catalog.ragas.map((raga) => [raga, fold(ragaNames(raga).join(' '))]));
+  // Each spelling once: the aliases often fold to the name itself, and a Composer row whose text
+  // repeats its name ranks under every title starting with it.
   const composerText = new Map(
-    catalog.composers.map((c) => [c, fold([c.display, ...c.aliases].join(' '))]),
+    catalog.composers.map((c) => [c, [...new Set([c.display, ...c.aliases].map(fold))].join(' ')]),
   );
   const talaText = new Map(catalog.talas.map((tala) => [tala, fold(tala.display)]));
 
   const entries: SearchResult[] = [
     ...catalog.ragas.map((raga): SearchResult => ({ kind: 'raga', raga })),
+    ...catalog.composers.map((composer): SearchResult => ({ kind: 'composer', composer })),
     ...catalog.songs.map((song): SearchResult => ({ kind: 'song', song })),
   ];
+  // Entries before this one are Ragas and Composers, never narrowed by a filter.
+  const firstSong = catalog.ragas.length + catalog.composers.length;
+  // A Composer shows only when each typed word starts a word of one of their names: uFuzzy's
+  // looser match let half-typed titles reach Composers ("muthai th" Muthuswami Dikshitar).
+  const startWords: (string[] | undefined)[] = [];
+  // Each Raga group's songs (Linked ragas together, a ragamalika under each of its Ragas) and
+  // each Composer's, ascending.
+  const songsOfGroup = new Map<string, number[]>();
+  const songsOfComposer = new Map<string, number[]>();
+  const add = (lists: Map<string, number[]>, key: string, entry: number) => {
+    const list = lists.get(key);
+    if (list) list.push(entry);
+    else lists.set(key, [entry]);
+  };
   // For one-letter queries: the start of each title or raga name.
   const heads: string[] = [];
   // What uFuzzy ranks: each entry's whole text, as one string.
@@ -93,6 +121,15 @@ export function buildIndex(catalog: Catalog): CatalogIndex {
   };
 
   entries.forEach((entry, i) => {
+    if (entry.kind === 'composer') {
+      const text = composerText.get(entry.composer)!;
+      // No head: a single letter offers titles and Ragas, as before.
+      heads.push('');
+      haystack.push(text);
+      ownText.push(text);
+      startWords[i] = text.split(' ');
+      return;
+    }
     if (entry.kind === 'raga') {
       heads.push(fold(entry.raga.display));
       haystack.push(ragaText.get(entry.raga)!);
@@ -136,6 +173,9 @@ export function buildIndex(catalog: Catalog): CatalogIndex {
         .join(' '),
     );
     for (const text of new Set(shared)) if (text !== '') share(text, i);
+    const groups = new Set([song.raga, ...song.ragamalika].flatMap((r) => (r ? [r.groupKey] : [])));
+    for (const group of groups) add(songsOfGroup, group, i);
+    if (song.composer) add(songsOfComposer, song.composer.key, i);
   });
   const sharedText = [...sharedEntries.keys()];
   const sharedLists = [...sharedEntries.values()];
@@ -217,14 +257,47 @@ export function buildIndex(catalog: Catalog): CatalogIndex {
     return found;
   }
 
+  /** The entries a filter lets through: every Raga and Composer, and the songs it narrows to. */
+  interface Allowed {
+    key: string;
+    mask: Uint8Array | null;
+  }
+  const everything: Allowed = { key: '', mask: null };
+  let lastAllowed = everything;
+  function allowed(filter: SearchFilter | undefined): Allowed {
+    const group = filter?.raga ? (catalog.ragaByKey.get(filter.raga)?.groupKey ?? null) : null;
+    const composer = filter?.composer ?? null;
+    // A key the catalog doesn't know narrows to nothing, never to everything.
+    const ragaKnown = !filter?.raga || group !== null;
+    if (!filter?.raga && !composer) return everything;
+    const key = `${ragaKnown ? (group ?? '') : '?'}\u0000${composer ?? ''}`;
+    if (lastAllowed.key === key) return lastAllowed;
+    const mask = new Uint8Array(entries.length);
+    mask.fill(1, 0, firstSong);
+    const lists = [
+      ...(filter?.raga ? [(group && songsOfGroup.get(group)) || []] : []),
+      ...(composer ? [songsOfComposer.get(composer) ?? []] : []),
+    ];
+    if (lists.length === 1) {
+      for (const i of lists[0]!) mask[i] = 1;
+    } else {
+      const inFirst = new Uint8Array(entries.length);
+      for (const i of lists[0]!) inFirst[i] = 1;
+      for (const i of lists[1]!) if (inFirst[i]) mask[i] = 1;
+    }
+    lastAllowed = { key, mask };
+    return lastAllowed;
+  }
+
   // Each keystroke searches only the previous keystroke's matches when that gives the same
   // answer (see `narrows`), so the slow pass over the whole catalog runs once per word, not on
-  // every letter.
-  let last: { needle: string; matches: number[]; ranked: number[] } | null = null;
+  // every letter. `matches` is always the whole catalog's (or a set holding them), whatever the
+  // filter, so a change of filter never spoils it; `ranked` is for `filter` only.
+  let last: { needle: string; filter: string; matches: number[]; ranked: number[] } | null = null;
 
-  function matching(needle: string) {
+  function matching(needle: string, allow: Allowed) {
     // The same needle again, as when a space is typed after a word.
-    if (last?.needle === needle) return last;
+    if (last?.needle === needle && last.filter === allow.key) return last;
     const reorder = reorderLimit(needle);
     const words = needle.split(' ');
     const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
@@ -241,35 +314,54 @@ export function buildIndex(catalog: Catalog): CatalogIndex {
       within = fuzzy.filter(haystack, needle, within) ?? [];
     }
     if (words.length === 1) cachedWordMatches(needle, within);
-    if (within.length === 0) return { needle, matches: [], ranked: [] };
-    const [idxs, info, order] = fuzzy.search(haystack, needle, reorder, undefined, within);
+    const filter = allow.key;
+    if (within.length === 0) return { needle, filter, matches: [], ranked: [] };
+    // The filter narrows the songs only here, after the word cache has the whole catalog's.
+    const mask = allow.mask;
+    const candidates = mask ? within.filter((i) => mask[i] === 1) : within;
+    if (candidates.length === 0) return { needle, filter, matches: within, ranked: [] };
+    const [idxs, info, order] = fuzzy.search(haystack, needle, reorder, undefined, candidates);
     const matches = idxs ?? [];
     const ranked = info && order ? order.map((i) => info.idx[i]!) : matches;
-    if (reorder === 0) return { needle, matches, ranked };
+    // Narrowed, the candidates before the filter hold every match, for the next keystroke.
+    if (mask) return { needle, filter, matches: within, ranked };
+    if (reorder === 0) return { needle, filter, matches, ranked };
     // Reordered words come back one word order after another; keep them ascending for reuse.
     const marked = cleared();
     for (const i of matches) marked[i] = 1;
-    return { needle, matches: ascending(marked), ranked };
+    return { needle, filter, matches: ascending(marked), ranked };
   }
 
   return {
-    search(query, limit = DEFAULT_LIMIT) {
+    search(query, limit = DEFAULT_LIMIT, filter) {
       const needle = fold(query);
       if (needle.length < 2) last = null;
       if (needle === '') return [];
+      const allow = allowed(filter);
+      const mask = allow.mask;
 
       // A single letter matches too much to rank in budget (research.md): offer the titles
-      // and ragas that start with it, capped, in catalog order.
+      // and ragas that start with it, capped, in catalog order; narrowed, only those let through.
       if (needle.length === 1) {
         const found: SearchResult[] = [];
         for (let i = 0; i < entries.length && found.length < limit; i += 1) {
-          if (heads[i]!.startsWith(needle)) found.push(entries[i]!);
+          if (heads[i]!.startsWith(needle) && (!mask || mask[i] === 1)) found.push(entries[i]!);
         }
         return found;
       }
 
-      last = matching(needle);
-      return last.ranked.slice(0, limit).map((i) => entries[i]!);
+      last = matching(needle, allow);
+      const words = needle.split(' ');
+      const shows = (i: number) => {
+        const names = startWords[i];
+        return !names || words.every((word) => names.some((name) => name.startsWith(word)));
+      };
+      const found: SearchResult[] = [];
+      for (const i of last.ranked) {
+        if (found.length >= limit) break;
+        if (shows(i)) found.push(entries[i]!);
+      }
+      return found;
     },
   };
 }

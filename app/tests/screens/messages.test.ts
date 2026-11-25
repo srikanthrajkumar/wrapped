@@ -61,7 +61,15 @@ function produced(): Set<string> {
   const typed = [MESSAGES.search.nothingMatches('…')];
   // The deletion contact the server gives, as the table shows it.
   const contact = [MESSAGES.account.deleteLine('privacy@carnatic.live')];
-  return new Set([...all, ...fromStrings, ...twoValues, ...days, ...typed, ...contact]);
+  // Item search narrowed to Kalyani (docs/design/item-search-filter.md).
+  const kalyani = MESSAGES.itemSearch.within('Kalyani', null);
+  const narrowed = [
+    MESSAGES.search.nothingMatches('…', kalyani),
+    MESSAGES.itemSearch.narrowedPlaceholder(kalyani),
+    MESSAGES.itemSearch.ragaSaved('Kalyani'),
+    MESSAGES.itemSearch.ragaStillSaved('Kalyani'),
+  ];
+  return new Set([...all, ...fromStrings, ...twoValues, ...days, ...typed, ...contact, ...narrowed]);
 }
 
 describe('messages.ts', () => {

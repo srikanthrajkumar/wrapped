@@ -37,7 +37,9 @@ test('A1: a failed first pick tried again opens its Item, and the next pick make
   // The retry made the Item: the editor moves on to it.
   await expect(page.getByRole('button', { name: /^Tala,/ })).toBeVisible();
   await page.getByRole('link', { name: 'Next Item' }).click();
-  await page.getByRole('searchbox', { name: 'Search songs and Ragas' }).fill('Bhavayami');
+  await page
+    .getByRole('searchbox', { name: 'Search songs, Ragas and Composers' })
+    .fill('Bhavayami');
   await page.getByRole('button', { name: 'Use what I typed: “Bhavayami”' }).click();
   await expect(page.getByRole('button', { name: /^Composition, Bhavayami/ })).toBeVisible();
 
@@ -444,7 +446,7 @@ async function orderingItems(page: Page, titles: string[]) {
   await newConcert(page);
   for (const [i, title] of titles.entries()) {
     await page.getByRole('link', { name: i === 0 ? 'Add Item' : 'Next Item' }).click();
-    await page.getByRole('searchbox', { name: 'Search songs and Ragas' }).fill(title);
+    await page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' }).fill(title);
     await page.getByRole('button', { name: /^Use what I typed/ }).click();
     await expect(page.getByRole('button', { name: /^Tala,/ })).toBeVisible();
   }
@@ -572,7 +574,9 @@ test('a second first pick while the first is written makes no second Item', asyn
   await failWritesOnDemand(page);
   await newConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
-  await page.getByRole('searchbox', { name: 'Search songs and Ragas' }).fill('Bhavayami');
+  await page
+    .getByRole('searchbox', { name: 'Search songs, Ragas and Composers' })
+    .fill('Bhavayami');
 
   // Both taps land before the first pick's write can finish.
   await page.evaluate(() => {
