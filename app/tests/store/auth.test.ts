@@ -14,6 +14,7 @@ import {
   readIdentity,
   recordIdentity,
   signInWithGoogle,
+  watchAccount,
   supabaseClient,
   type Identity,
   type SessionClient,
@@ -273,6 +274,34 @@ describe('sign-in on the phone', () => {
     expect(lastSeen('eventSummaries')).toBeUndefined();
     remember('eventSummaries', ['the last account’s'], readIn);
     expect(lastSeen('eventSummaries')).toBeUndefined();
+  });
+
+  it('another tab forgets what its screens last showed when an account signs in here', async () => {
+    // Two tabs: two connections to one store, each with its own watch.
+    const here = freshDb();
+    const other = freshDb(here.name);
+    await recordIdentity(identity(), here, { lock: noLock });
+    const stop = watchAccount(other);
+    try {
+      // The other tab's first answer is the account already here: nothing is forgotten.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      remember('meta:identity', 'the last account’s', readGeneration());
+      // The same account again keeps it.
+      const same = (await readIdentity(here))!;
+      await recordIdentity({ ...same, signedInAt: new Date().toISOString() }, here, {
+        lock: noLock,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(lastSeen('meta:identity')).toBe('the last account’s');
+      // Another account written by the first tab, straight to the store: the tabs share this
+      // module here, so it is not recordIdentity's own forgetting that is tested, but the watch.
+      const before = readGeneration();
+      await here.meta.put({ key: IDENTITY_KEY, value: identity() });
+      await vi.waitFor(() => expect(readGeneration()).toBeGreaterThan(before));
+      expect(lastSeen('meta:identity')).toBeUndefined();
+    } finally {
+      stop();
+    }
   });
 
   it('keeps the sync state when the same account signs in again', async () => {
