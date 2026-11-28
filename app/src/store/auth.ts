@@ -24,6 +24,7 @@ import type {
   SupportedStorage,
   User,
 } from '@supabase/supabase-js';
+import { liveQuery } from 'dexie';
 import { APP_VERSION_HEADER, RASIKA_TABLES } from '../model';
 import { ACCOUNT_KEYS, hasPendingConsent, sendConsent } from './account';
 import { db as defaultDb, type WrappedDB } from './db';
@@ -150,6 +151,26 @@ async function candidateClient(config: AuthConfig): Promise<SupabaseClient> {
 
 export async function readIdentity(db: WrappedDB = defaultDb): Promise<Identity | null> {
   return ((await db.meta.get(IDENTITY_KEY))?.value as Identity | undefined) ?? null;
+}
+
+/**
+ * Forget what the screens last showed (store/seen.ts) whenever the account on this phone
+ * changes, in this tab or another: a sign-in in one tab must not leave another drawing the last
+ * account's rows on its next first frame. Dexie tells every tab of a write to the identity row.
+ * Returns how to stop.
+ */
+export function watchAccount(db: WrappedDB = defaultDb): () => void {
+  let last: string | null | undefined;
+  const subscription = liveQuery(() => readIdentity(db)).subscribe({
+    next: (identity) => {
+      const now = identity?.userId ?? null;
+      if (last !== undefined && now !== last) forgetSeen();
+      last = now;
+    },
+    // A failed read is the store's to report (store/health.ts); the next write tries again.
+    error: () => undefined,
+  });
+  return () => subscription.unsubscribe();
 }
 
 /** The sign-in belongs to another account than the season on this phone. Nothing was changed. */
