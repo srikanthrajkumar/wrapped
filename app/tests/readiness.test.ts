@@ -115,11 +115,24 @@ describe('first-launch readiness', () => {
   });
 
   it('keeps only the latest answer when checks overlap', async () => {
-    const { tracker, worker } = setup(status(1));
+    // Each ask answered by hand, so the earlier check's answer can land last.
+    vi.useFakeTimers();
+    const answers: ((status: ReadyStatus | null) => void)[] = [];
+    const tracker = new ReadinessTracker({
+      ask: () => new Promise((resolve) => answers.push(resolve)),
+      remember: async () => undefined,
+      repair: async () => undefined,
+    });
     const first = tracker.start();
-    worker.answer = status(5);
+    // A new worker takes over while the first check waits: its check asks again.
     const second = tracker.workerChanged();
-    await Promise.all([first, second]);
+    expect(answers).toHaveLength(2);
+    // The new worker answers first, with everything cached; the old one's late answer is partial.
+    answers[1]!(status(5));
+    await second;
+    expect(tracker.get()).toEqual({ state: 'ready' });
+    answers[0]!(status(1));
+    await first;
     expect(tracker.get()).toEqual({ state: 'ready' });
   });
 

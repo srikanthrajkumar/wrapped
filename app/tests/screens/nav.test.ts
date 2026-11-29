@@ -125,10 +125,6 @@ describe('the tabs’ stacks', () => {
   it('answers the same page with no move', () => {
     expect(walk('/', '/').moves).toEqual(['same', 'same']);
   });
-
-  it('answers the same page with no move', () => {
-    expect(walk('/', '/').moves).toEqual(['same', 'same']);
-  });
 });
 
 // An Event's path names no tab, so the tab bar says which tab its button enters.

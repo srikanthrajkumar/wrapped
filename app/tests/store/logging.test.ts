@@ -14,7 +14,6 @@ import { createEvent, deleteEvent, editEvent, setStatus, today } from '../../src
 import {
   addItem,
   addItemFrom,
-  addRtp,
   discardItemDraft,
   readItemDraft,
   removeItem,
@@ -383,7 +382,8 @@ describe('Items', () => {
 
   it('logs an RTP: no Composition, Ragas in order, tala and Nadai, Composer Not applicable', async () => {
     const { db, event } = await concertWithItem();
-    const rtp = await addRtp(event.id, { db });
+    // As the app makes one: RTP picked as the Item's first pick.
+    const rtp = await addItemFrom(event.id, { kind: 'form', form: 'rtp' }, { db });
     expect(rtp).toMatchObject({
       compositionKey: null,
       form: { key: 'rtp' },

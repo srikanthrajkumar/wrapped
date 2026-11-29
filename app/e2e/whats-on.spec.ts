@@ -5,7 +5,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { finishFirstLaunch, tab } from './helpers';
+import { finishFirstLaunch, storeSchedule, tab } from './helpers';
 
 const DAY = '2026-12-19';
 const at = (time: string, date = DAY) => new Date(`${date}T${time}:00`);
@@ -40,33 +40,12 @@ const SATURDAY = [
   entry('friday', '18:00', { date: '2026-12-18' }),
 ];
 
-async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
-
 /** What's on at `time`, opened from the hub's first section, with Saturday's Schedule stored. */
 async function whatsOnAt(page: Page, time: Date, viaHub = true) {
   await page.clock.setFixedTime(time);
   await page.goto('/');
   await finishFirstLaunch(page);
-  await storeEntries(page, SATURDAY);
+  await storeSchedule(page, SATURDAY);
   await page.reload();
   await page.locator('main h1').waitFor();
   if (viaHub) await page.locator('main a[href="/whats-on"]').first().click();
@@ -139,22 +118,6 @@ test('at the peak, what is on now folds, and the next start is on the first scre
   await expect(fold(page, /^On now/)).toHaveAttribute('aria-expanded', 'false');
   await expect(fold(page, /^Earlier today/)).toHaveAttribute('aria-expanded', 'false');
 });
-
-test('fewer than three under way show as rows, with no fold', async ({ page }) => {
-  await whatsOnAt(page, at('15:30'));
-  await expect(fold(page, /^On now/)).toHaveCount(0);
-  expect(await lines(page)).toEqual([
-    'Earlier today',
-    'Singer three',
-    'Singer four-a',
-    'Singer four-b',
-    'Singer four-c',
-    'Singer six',
-    'Singer seven',
-  ]);
-  await expect(today(page).getByRole('img', { name: 'On now' })).toHaveCount(1);
-});
-
 test('under a filter, today keeps its folds and dot, and an only fold starts open', async ({
   page,
 }) => {

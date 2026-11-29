@@ -10,7 +10,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { EventKind, ScheduleEntry } from '../src/model';
 import { harnessScript } from './harness/build';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, readTable, storeSchedule } from './helpers';
 import type { Harness } from './harness/entry';
 
 /** A date `days` from today on this machine's clock, as the phone reads it. */
@@ -66,27 +66,6 @@ async function daysGone(page: Page, n: number) {
 }
 
 /** Store entries as a fetched file would leave them. */
-async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
-
 interface NewOwn {
   days: number;
   planned?: boolean;
@@ -276,7 +255,7 @@ test('the strip: Today, each date ahead; a tap jumps to its day, and it follows 
 }) => {
   await open(page);
   // A long Season: four listings a day for ten days, and one day gone.
-  await storeEntries(page, [
+  await storeSchedule(page, [
     entry('gone', -2),
     ...Array.from({ length: 10 }, (_, d) =>
       Array.from({ length: 4 }, (_, i) => entry(`e-${d}-${i}`, d + 1, { startTime: `1${i}:00` })),
@@ -339,9 +318,11 @@ test('the strip: Today, each date ahead; a tap jumps to its day, and it follows 
 
 // The Maintainer's iPhone, 2026-11-09: the first row under a day's label read dimmer than the
 // rest when nothing had passed under the label, as a jump leaves a day.
-test('a stuck day label fades only the rows that have passed under it', async ({ page }) => {
+test('a stuck day label fades only the rows that have passed under it, and spans the screen under the strip', async ({
+  page,
+}) => {
   await open(page);
-  await storeEntries(page, [
+  await storeSchedule(page, [
     ...Array.from({ length: 10 }, (_, d) =>
       Array.from({ length: 4 }, (_, i) => entry(`e-${d}-${i}`, d + 1, { startTime: `1${i}:00` })),
     ).flat(),
@@ -363,21 +344,9 @@ test('a stuck day label fades only the rows that have passed under it', async ({
   await expect.poll(fade).toBeCloseTo(0.5, 1);
   await restAt(40);
   await expect.poll(fade).toBe(1);
-});
 
-// The Maintainer's iPhone, 2026-11-17: a stuck label's ground and fade were only as wide as the
-// 24px column, so the panel under it showed at both sides.
-test('a stuck day label’s ground and fade span the screen, under the strip', async ({ page }) => {
-  await open(page);
-  await storeEntries(page, [
-    ...Array.from({ length: 5 }, (_, d) =>
-      Array.from({ length: 4 }, (_, i) => entry(`e-${d}-${i}`, d + 1, { startTime: `1${i}:00` })),
-    ).flat(),
-  ]);
-  await whatsOn(page);
-  await expect.poll(() => listed(page)).toHaveLength(5);
-  const label = page.locator(`#day-${dayFromToday(2)}`);
-  await bringUnder(page, dayHeadingText(2), 40);
+  // The Maintainer's iPhone, 2026-11-17: a stuck label's ground and fade were only as wide as the
+  // 24px column, so the panel under it showed at both sides. They span the screen, under the strip.
   await expect.poll(async () => (await label.boundingBox())!.y).toBe(await stripBottom(page));
   const width = page.viewportSize()!.width;
   const drawn = await label.evaluate((h) => {
@@ -406,7 +375,7 @@ test('a stuck day label’s ground and fade span the screen, under the strip', a
   const y = (await label.boundingBox())!.y + 8;
   for (const x of [2, width - 2])
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, { x, y })).toBe(
-      `day-${dayFromToday(2)}`,
+      `day-${dayFromToday(3)}`,
     );
   // And it never runs over the strip: the strip's foot is the strip's, drawn above the label.
   const foot = (await stripBottom(page)) - 2;
@@ -426,7 +395,7 @@ test('no day label sits inside paint containment, so it holds through a fling', 
   page,
 }) => {
   await open(page);
-  await storeEntries(page, [entry('e-1', 1), entry('e-2', 2), entry('e-3', 3)]);
+  await storeSchedule(page, [entry('e-1', 1), entry('e-2', 2), entry('e-3', 3)]);
   await whatsOn(page);
   await expect.poll(() => listed(page)).toHaveLength(3);
   const clipped = await page.locator('[data-list] section h2').evaluateAll((labels) =>
@@ -453,7 +422,7 @@ test('no day label sits inside paint containment, so it holds through a fling', 
 // bars work": it takes the search field's shape, its corners, mark and text where the field's are.
 test('the search bar has the search field’s shape', async ({ page }) => {
   await open(page);
-  await storeEntries(page, [entry('e-1', 1)]);
+  await storeSchedule(page, [entry('e-1', 1)]);
   await whatsOn(page);
   await expect(searchBar(page)).toBeVisible();
   // The filled box's corners and height, and where its mark and its text start inside it.
@@ -489,7 +458,7 @@ test('the search sheet’s toggles stay put as they turn on, on one line at 390p
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await storeEntries(page, [
+  await storeSchedule(page, [
     entry('c', 1),
     entry('d', 1, { kind: 'dance' }),
     entry('l', 2, { kind: 'lecdem' }),
@@ -536,7 +505,7 @@ test('the days gone, through the calendar: newest first, in place of the list; T
   page,
 }) => {
   await open(page);
-  await storeEntries(page, [
+  await storeSchedule(page, [
     entry('next-1', 1),
     entry('next-2', 2),
     entry('gone-1', -1, { startTime: '20:00' }),
@@ -580,7 +549,7 @@ test('the search bar and its sheet: one sort widens, two narrow, Aliases find a 
     aliases: ['KGS', 'Sri Krishna Gana Sabha'],
   });
   const sings = (name: string) => [{ name, role: 'vocal' as const, group: null }];
-  await storeEntries(page, [
+  await storeSchedule(page, [
     entry('tmk-academy', 1, { billed: sings('TM Krishna'), startTime: '16:00' }),
     entry('tmk-kgs', 1, { billed: sings('TM Krishna'), sabha: 'Sri Krishna Gana Sabha' }),
     entry('sanjay-academy', 2, { billed: sings('Sanjay Subrahmanyan') }),
@@ -705,7 +674,7 @@ test('the calendar: a month with a dot on each day on, a tap jumping there or to
 }) => {
   await open(page);
   const sings = (name: string) => [{ name, role: 'vocal' as const, group: null }];
-  await storeEntries(page, [
+  await storeSchedule(page, [
     entry('soon', 1),
     ...Array.from({ length: 4 }, (_, i) => entry(`mid-${i}`, 8, { startTime: `1${i}:00` })),
     entry('far', 20, { billed: sings('Far Singer') }),
@@ -793,7 +762,7 @@ test('back from an Event finds What’s on where it was left, on the days gone, 
         },
       ],
     });
-  await storeEntries(
+  await storeSchedule(
     page,
     [-1, -2, -3, -4].flatMap((days) =>
       ['10:00', '13:00', '16:00'].map((time) => long(`p${days}${time}`, days, time)),
@@ -847,7 +816,7 @@ test('back from an Event finds What’s on where it was left, on the days gone, 
 
 test('the old Earlier page opens What’s on, on its days gone, at its top', async ({ page }) => {
   await open(page);
-  await storeEntries(page, [entry('next-1', 1), entry('past-1', -1), entry('past-2', -3)]);
+  await storeSchedule(page, [entry('next-1', 1), entry('past-1', -1), entry('past-2', -3)]);
   await page.goto('/earlier');
   await expect(page.getByRole('region', { name: 'Past', exact: true })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/whats-on');
@@ -881,7 +850,7 @@ test('an entry whose Shortlisted Event was deleted is Shortlisted again, once', 
   page,
 }) => {
   await open(page);
-  await storeEntries(page, [brothers]);
+  await storeSchedule(page, [brothers]);
   await whatsOn(page);
   const row = page.getByRole('main').getByRole('button', { name: /^Malladi Brothers/ });
   const sheet = page.getByRole('dialog', { name: 'Malladi Brothers' });
@@ -917,7 +886,7 @@ test('going into an Event, or a listing’s sheet, and back finds What’s on wh
   const listings = Array.from({ length: 14 }, (_, d) =>
     Array.from({ length: 4 }, (_, i) => entry(`e-${d}-${i}`, d + 1, { startTime: `1${i}:00` })),
   ).flat();
-  await storeEntries(page, listings);
+  await storeSchedule(page, listings);
   await makeEvents(page, [{ days: 9, planned: true, time: '20:00' }]);
   await whatsOn(page);
 

@@ -313,9 +313,12 @@ describe('often heard (docs/design/search.md, decision 2)', () => {
   ];
   const keys = (names: SeasonName[]) => names.map((name) => name.name);
 
-  it('counts leads by the concerts they led, most first, ties to the latest', () => {
+  it('counts leads by the concerts they led, most first, ties to the latest, and no one else', () => {
     // Music Academy: 3, TM Krishna: 2, then one each, latest first: Narada (and the Malladi
-    // Brothers) on the 4th, Krishna Gana Sabha and Sanjay on the 3rd.
+    // Brothers) on the 4th, Krishna Gana Sabha and Sanjay on the 3rd. The whole list, so it also
+    // holds that an accompanist is never named, however often heard (Patri Satish Kumar); that a
+    // name with nothing left to hear is left out, gone or only cancelled (Ranjani, Bombay
+    // Jayashri, Mylapore Fine Arts); and that a group is counted once, in its members' place.
     expect(keys(oftenHeard(mine, ahead, lookup, TODAY, [], 10))).toEqual([
       'Music Academy',
       'T M Krishna',
@@ -324,25 +327,6 @@ describe('often heard (docs/design/search.md, decision 2)', () => {
       'Sanjay Subrahmanyan',
       'Krishna Gana Sabha',
     ]);
-  });
-
-  it('leaves out accompanists, however often heard', () => {
-    expect(keys(oftenHeard(mine, ahead, lookup, TODAY, [], 10))).not.toContain(
-      'Patri Satish Kumar',
-    );
-  });
-
-  it('leaves out a name with nothing left to hear: gone, or only cancelled', () => {
-    const found = keys(oftenHeard(mine, ahead, lookup, TODAY, [], 10));
-    expect(found).not.toContain('Ranjani');
-    expect(found).not.toContain('Bombay Jayashri');
-    expect(found).not.toContain('Mylapore Fine Arts');
-  });
-
-  it('counts a group once, in its members’ place', () => {
-    const found = keys(oftenHeard(mine, ahead, lookup, TODAY, [], 10));
-    expect(found).toContain('Malladi Brothers');
-    expect(found).not.toContain('Malladi Sreeramprasad');
   });
 
   it('leaves out what is picked, and shows five at most', () => {

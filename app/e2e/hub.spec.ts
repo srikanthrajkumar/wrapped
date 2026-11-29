@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
 import { harnessScript } from './harness/build';
 import type { Harness } from './harness/entry';
-import { finishFirstLaunch, openHub, readTable, tab } from './helpers';
+import { finishFirstLaunch, openHub, readTable, storeSchedule, tab } from './helpers';
 
 const DAY = '2026-12-20';
 const NEXT_DAY = '2026-12-21';
@@ -53,33 +53,12 @@ const SUNDAY = [
   entry('z', '09:00', { date: NEXT_DAY }),
 ];
 
-async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
-
 /** The app opened at `time`, past first launch, with Sunday's Schedule stored. */
 async function openAt(page: Page, time: Date, entries: ScheduleEntry[] = SUNDAY) {
   await page.clock.setFixedTime(time);
   await page.goto('/');
   await finishFirstLaunch(page);
-  await storeEntries(page, entries);
+  await storeSchedule(page, entries);
   await page.reload();
   await page.locator('main h1').waitFor();
 }
@@ -106,8 +85,11 @@ async function shortlist(page: Page, name: string) {
   await expect(sheet(page)).toHaveCount(0);
 }
 
-test('day one: the title and the +, three sections, and nothing listed', async ({ page }) => {
+test('day one: first launch once, the title and the +, three sections, and nothing listed', async ({
+  page,
+}) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'carnatic.live' })).toBeVisible();
   await finishFirstLaunch(page);
   await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
   // The +: a 28px mark in a 48px target. Settings has left the curtain for the tab bar.
@@ -125,12 +107,16 @@ test('day one: the title and the +, three sections, and nothing listed', async (
   await expect(chevrons(page)).toHaveCount(3);
   await expect(page.locator('main a[href="/shortlist"]')).toContainText('Nothing yet');
   await expect(page.locator('main a[href="/diary"]')).toContainText('Nothing heard yet');
-  // No panel without rows, and no search bar on the hub.
+  // No panel without rows, no row, and no bottom bar: no search bar on the hub (2026-11-08).
   await expect(page.locator('main .panel')).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
   await expect(page.locator('footer [data-season-bar]')).toHaveCount(0);
+  await expect(page.locator('footer [data-slot="button"]')).toHaveCount(0);
 
-  // Four tabs. Settings is one, with a plain header and no way back to give.
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveCount(4);
+  // Four tabs, Season on. Settings is one, with a plain header and no way back to give.
+  const tabs = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+  await expect(tabs).toHaveText(['Season', 'Shortlist', 'Diary', 'Settings']);
+  await expect(tabs.first()).toHaveAttribute('aria-current', 'page');
   await tab(page, 'Settings').click();
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await expect(tab(page, 'Settings')).toHaveAttribute('aria-current', 'page');
@@ -146,6 +132,11 @@ test('day one: the title and the +, three sections, and nothing listed', async (
   await tab(page, 'Diary').click();
   await expect(page.getByRole('heading', { name: 'Diary', exact: true })).toBeVisible();
   await expect(page.getByText('Nothing heard yet')).toBeVisible();
+
+  // Once done, first launch never shows again.
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'carnatic.live' })).toHaveCount(0);
 });
 
 test('at 3:40 the hub shows today’s next slot, how close it is, and What’s on one tap away', async ({
@@ -450,30 +441,6 @@ test('a lapse row opens its concert, and its "Yes" only answers', async ({ page 
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-// The user, 2026-11-17: under a slot's time, where no time shows, a concert under way says so.
-test('under a Shortlist slot, a concert under way reads "● On now · Sabha"', async ({ page }) => {
-  await openAt(page, at('15:40'));
-  await shortlist(page, 'Singer f4');
-  await shortlist(page, 'Singer g4');
-  await page.clock.setFixedTime(at('16:10'));
-  await page.reload();
-  await page.locator('main h1').waitFor();
-  // In the hero, under way is the start time with no dot: its word says it (the hub spec's
-  // decision 3).
-  const pick = page.getByRole('region', { name: 'Pick your dusk' });
-  await expect(pick.getByRole('link').first()).toContainText('4:00 pm · Sabha f4');
-  await expect(pick.locator('.rounded-full')).toHaveCount(0);
-  await tab(page, 'Shortlist').click();
-  const row = page.locator('main [data-row="concert"]', { hasText: 'Singer f4' });
-  const facts = row.locator('[data-facts]');
-  await expect(facts).toHaveText('On now · Sabha f4');
-  // Led by the dot, the words in 600 ink.
-  await expect(facts.locator('.rounded-full')).toHaveCount(1);
-  expect(
-    await facts.getByText('On now').evaluate((node) => getComputedStyle(node).fontWeight),
-  ).toBe('600');
-});
-
 test('with nothing left today, Tomorrow leads, and a concert under way reads "On now"', async ({
   page,
 }) => {
@@ -523,11 +490,23 @@ test('an hour in, a concert under way reads "● Started at 12:30 pm", on the hu
   // Under the slot's time, before it starts, the row says no time and no "in 30 min".
   await expect(slotFacts).toHaveText(long);
 
-  // 59 minutes in: "On now".
+  // 59 minutes in: "On now", led by the dot, in 600 ink (the user, 2026-11-17: under a slot's
+  // time, where no time shows, a concert under way says so).
   await page.clock.setFixedTime(at('13:29'));
   await page.reload();
   await page.locator('main h1').waitFor();
   await expect(slotFacts).toHaveText(`On now · ${long}`);
+  await expect(slotFacts.locator('.rounded-full')).toHaveCount(1);
+  expect(
+    await slotFacts.getByText('On now').evaluate((node) => getComputedStyle(node).fontWeight),
+  ).toBe('600');
+  // In the hero, under way is the start time with no dot: its word says it (the hub spec's
+  // decision 3).
+  await tab(page, 'Season').click();
+  const pick = page.getByRole('region', { name: /^Pick your/ });
+  await expect(pick.getByRole('link').first()).toContainText('12:30 pm · ');
+  await expect(pick.locator('.rounded-full')).toHaveCount(0);
+  await tab(page, 'Shortlist').click();
 
   // 61 minutes in: "Started at 12:30 pm", led by the dot, in 600 ink, on one line.
   await page.clock.setFixedTime(at('13:31'));
@@ -851,7 +830,7 @@ test('the tab bar stays at the foot of the screen through the hub’s states', a
   await expect(page.getByText('Nothing listed yet')).toBeVisible();
   await expectNavAtFoot(page);
 
-  await storeEntries(page, SUNDAY);
+  await storeSchedule(page, SUNDAY);
   await page.reload();
   await expect(soon(page).getByRole('listitem').first()).toBeVisible();
   await expectNavAtFoot(page);

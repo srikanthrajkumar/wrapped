@@ -9,7 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Role, ScheduleEntry } from '../src/model';
 import { harnessScript } from './harness/build';
 import type { Harness } from './harness/entry';
-import { finishFirstLaunch, standInKeyboard } from './helpers';
+import { finishFirstLaunch, standInKeyboard, storeSchedule } from './helpers';
 
 /** A date `days` from today on this machine's clock, as the phone reads it. */
 function dayFromToday(days: number): string {
@@ -39,27 +39,6 @@ const entry = (
 });
 
 /** Store entries as a fetched file would leave them. */
-async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
-
 interface Heard {
   days: number;
   sabha: string;
@@ -190,7 +169,7 @@ test.describe('What’s on before typing', () => {
         ],
       },
     ]);
-    await storeEntries(page, [
+    await storeSchedule(page, [
       entry('m', 1, [
         ['Malladi Sreeramprasad', 'vocal', 'Malladi Brothers'],
         ['Malladi Ravikumar', 'vocal', 'Malladi Brothers'],
@@ -233,7 +212,7 @@ test.describe('What’s on before typing', () => {
   test('with nothing heard, shows only the toggles and the box', async ({ page }) => {
     await page.goto('/');
     await finishFirstLaunch(page);
-    await storeEntries(page, [
+    await storeSchedule(page, [
       entry('m', 1, [['TM Krishna', 'vocal']]),
       entry('d', 2, [['Alarmel Valli', 'dancer']], 'Narada Gana Sabha', { kind: 'dance' }),
     ]);
@@ -252,7 +231,7 @@ test('picks stay pinned at the top, also while typing, and one taken off stays p
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await storeEntries(page, [
+  await storeSchedule(page, [
     entry('m', 1, [['Malladi Sreeramprasad', 'vocal', 'Malladi Brothers']]),
     entry('k', 1, [['TM Krishna', 'vocal']], 'Krishna Gana Sabha'),
   ]);
@@ -309,7 +288,7 @@ test('picks stay pinned at the top, also while typing, and one taken off stays p
 test('one no-match line, by the box, in every search', async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await storeEntries(page, [entry('m', 1, [['TM Krishna', 'vocal']])]);
+  await storeSchedule(page, [entry('m', 1, [['TM Krishna', 'vocal']])]);
 
   // What's on.
   await page.goto('/whats-on');
@@ -438,7 +417,7 @@ test.describe('when the room is short', () => {
     await page.goto('/');
     await finishFirstLaunch(page);
     const many = Array.from({ length: 8 }, (_, i) => `Sabha ${i + 1}`);
-    await storeEntries(page, [
+    await storeSchedule(page, [
       ...many.map((sabha, i) => entry(`s${i}`, 1, [[`Singer ${i + 1}`, 'vocal']], sabha)),
       entry('a', 2, [['Abhishek Raghuram', 'vocal']]),
       entry('b', 2, [['Bombay Jayashri', 'vocal']], 'Brahma Gana Sabha'),

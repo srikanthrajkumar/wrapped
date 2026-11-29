@@ -2,7 +2,7 @@
 // decision 2): the Hub's word, and What's on's label with the date.
 
 import { describe, expect, it } from 'vitest';
-import { dayLabel, dayName } from '../../src/screens/day-words';
+import { dayLabel } from '../../src/screens/day-words';
 
 const at = (iso: string) => new Date(iso);
 
@@ -31,14 +31,5 @@ describe('dayLabel', () => {
     expect(dayLabel('2026-12-15', at('2026-12-15T00:00:00')).text).toBe('Today · Tue 15 Dec');
     // Across a month and a year.
     expect(dayLabel('2027-01-01', at('2026-12-31T21:00:00')).text).toBe('Tomorrow · Fri 1 Jan');
-  });
-});
-
-describe('dayName', () => {
-  it("says the Hub's word, as before", () => {
-    const now = at('2026-12-14T19:30:00');
-    expect(dayName('2026-12-14', now)).toBe('Today');
-    expect(dayName('2026-12-15', now)).toBe('Tomorrow');
-    expect(dayName('2026-12-16', now)).toBe('Wed 16 Dec');
   });
 });
