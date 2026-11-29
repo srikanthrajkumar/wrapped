@@ -89,6 +89,7 @@ const near = (listings: ScheduleListing[], when: Date, summaries: EventSummary[]
   keys(nearListings(concerts(summaries, listings, when), when));
 
 describe('the listings near the Concert’s time', () => {
+  // More than four are near at 4:10 (two left out below, two more come in): four at most show.
   it('offers the four 4:00 concerts at 4:10, nearest first, a slot in Sabha order', () => {
     expect(near(afternoon, at('16:10'))).toEqual([
       'S. Mahathi',
@@ -144,27 +145,12 @@ describe('the listings near the Concert’s time', () => {
     expect(near([listing('No time', null, 'Music Academy')], at('16:10'))).toEqual([]);
   });
 
-  it('re-centres on a late log: the Concert’s time set back to 4:00 the next morning', () => {
-    // Logged at 9 am Sunday, the time set to Saturday 4:00 pm.
-    const when = at('16:00');
-    expect(near(afternoon, when)).toEqual([
-      'S. Mahathi',
-      'NJ Nandini',
-      'Sriram Parasuram',
-      'Bombay Jayashri',
-    ]);
-  });
-
   it('reaches across midnight', () => {
     const late = [
       listing('Late', '23:00', 'Music Academy'),
       listing('Early', '00:45', 'Music Academy', { date: '2026-12-20' }),
     ];
     expect(near(late, at('00:30', '2026-12-20'))).toEqual(['Early', 'Late']);
-  });
-
-  it('shows at most four', () => {
-    expect(nearListings(concerts([], afternoon, at('16:10')), at('16:10'))).toHaveLength(4);
   });
 });
 

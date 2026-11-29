@@ -5,7 +5,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, readTable, storeSchedule } from './helpers';
 
 const DAY = '2026-12-19';
 const at = (time: string, date = DAY) => new Date(`${date}T${time}:00`);
@@ -47,32 +47,11 @@ const SATURDAY = [
   }),
 ];
 
-async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
-
 async function openAt(page: Page, time: Date, entries: ScheduleEntry[] = SATURDAY) {
   await page.clock.setFixedTime(time);
   await page.goto('/');
   await finishFirstLaunch(page);
-  await storeEntries(page, entries);
+  await storeSchedule(page, entries);
   await page.reload();
   await page.locator('main h1').waitFor();
 }

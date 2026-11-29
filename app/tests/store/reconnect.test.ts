@@ -89,6 +89,19 @@ function answerOpensLate(ms: number): () => void {
   };
 }
 
+/**
+ * Run `body` on a stand-in clock: only setTimeout, clearTimeout and Date, so the store's waits
+ * (REOPEN_LIMIT_MS) pass in no real time while fake-indexeddb, on setImmediate, runs as ever.
+ */
+async function onFakeClock(body: () => Promise<void>): Promise<void> {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  try {
+    await body();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 /** No new connection will open. */
 function refuseOpens(db: WrappedDB) {
   return vi.spyOn(db, 'open').mockImplementation(() => Promise.reject(lostError()) as never);
@@ -179,17 +192,23 @@ describe('a lost connection, before the rescue screen', () => {
     // WebKit's open request that never answers.
     vi.spyOn(db, 'open').mockImplementation(() => new Promise(() => undefined) as never);
 
-    const started = Date.now();
-    const saving = editEvent(event.id, { note: 'stranded' }, { db });
-    await expect(saving).rejects.toMatchObject({ name: 'UnknownError' });
-    expect(Date.now() - started).toBeLessThan(REOPEN_LIMIT_MS + 1_500);
+    await onFakeClock(async () => {
+      const saving = editEvent(event.id, { note: 'stranded' }, { db });
+      const outcome = saving.then(
+        () => 'saved',
+        (error: unknown) => error,
+      );
+      // Given up within REOPEN_LIMIT_MS and a little: the rescue screen, never a wait forever.
+      await vi.advanceTimersByTimeAsync(REOPEN_LIMIT_MS + 1_500);
+      expect(await outcome).toMatchObject({ name: 'UnknownError' });
+    });
     expect(storeHealth()).toMatchObject({ state: 'failed' });
     expect(latestRescueCause()).toMatchObject({
       kind: 'store',
       name: 'OpenTimeoutError',
       detail: 'open timed out',
     });
-  }, 15_000);
+  });
 
   it('screens that broke wait for a reopen that never opens only until it is given up', async () => {
     const db = await watched();
@@ -198,9 +217,14 @@ describe('a lost connection, before the rescue screen', () => {
 
     // RescueBoundary draws nothing while this runs, then the rescue screen once it is false.
     expect(mayHealCrash(lostError())).toBe(true);
-    await expect(healAfterCrash()).resolves.toBe(false);
+    await onFakeClock(async () => {
+      const healed = vi.fn();
+      void healAfterCrash().then(healed);
+      await vi.advanceTimersByTimeAsync(REOPEN_LIMIT_MS + 1_500);
+      expect(healed).toHaveBeenCalledWith(false);
+    });
     expect(storeHealth()).toMatchObject({ state: 'failed' });
-  }, 15_000);
+  });
 
   it('a value entered across the lost connection: saved after the reopen, else kept as "Not saved"', async () => {
     const db = await watched();
@@ -255,19 +279,24 @@ describe('an open that answers after the rescue screen', () => {
     loseConnection(db);
     const restore = answerOpensLate(REOPEN_LIMIT_MS + 500);
 
-    // The save that finds the connection lost, and one made while the reopen waits on the open.
-    const first = journal.track(note, 'typed first', () =>
-      editEvent(event.id, { note: 'typed first' }, { db }),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-    const queued = journal.track(title, '19:00', () =>
-      editEvent(event.id, { startTime: '19:00' }, { db }),
-    );
-    await Promise.all([first, queued]);
-    expect(storeHealth()).toMatchObject({ state: 'failed' });
+    await onFakeClock(async () => {
+      // The save that finds the connection lost, and one made while the reopen waits on the open.
+      const first = journal.track(note, 'typed first', () =>
+        editEvent(event.id, { note: 'typed first' }, { db }),
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      const queued = journal.track(title, '19:00', () =>
+        editEvent(event.id, { startTime: '19:00' }, { db }),
+      );
+      // Past REOPEN_LIMIT_MS: both given up.
+      await vi.advanceTimersByTimeAsync(REOPEN_LIMIT_MS);
+      await Promise.all([first, queued]);
+      expect(storeHealth()).toMatchObject({ state: 'failed' });
 
-    // The late open answers, behind the rescue screen: Dexie takes its connection all the same.
-    await vi.waitFor(() => expect(db.backendDB()).not.toBeNull(), { timeout: 3_000 });
+      // The late open answers, behind the rescue screen: Dexie takes its connection all the same.
+      await vi.advanceTimersByTimeAsync(1_000);
+      await vi.waitFor(() => expect(db.backendDB()).not.toBeNull());
+    });
     // Nothing writes until a reload: a save, and a write of the store's own.
     await expect(editEvent(event.id, { note: 'after' }, { db })).rejects.toMatchObject({
       name: 'DatabaseClosedError',
@@ -293,7 +322,7 @@ describe('an open that answers after the rescue screen', () => {
     ]);
     expect([...storage.values()].filter((copy) => copy.includes('typed first'))).toHaveLength(1);
     expect([...storage.values()].filter((copy) => copy.includes('19:00'))).toHaveLength(1);
-  }, 20_000);
+  });
 });
 
 describe('back in the foreground', () => {

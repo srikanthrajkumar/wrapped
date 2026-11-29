@@ -85,71 +85,84 @@ for (const viewport of [
       await inColumn(page, page.getByRole('navigation', { name: 'Main' }));
       await noSidewaysScroll(page);
     });
-
-    test('a wheel over the sides scrolls the page; the column draws its own thin scrollbar', async ({
-      page,
-    }) => {
-      await page.goto('/');
-      await finishFirstLaunch(page);
-      // The empty hub, made tall enough to scroll.
-      await page.evaluate(() => {
-        const room = document.createElement('div');
-        room.style.height = '3000px';
-        document.querySelector('main')!.append(room);
-      });
-      const box = await column(page);
-      // Over the left side, outside the column.
-      await page.mouse.move(box.x / 2, viewport.height / 2);
-      await page.mouse.wheel(0, 400);
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-      await noSidewaysScroll(page);
-
-      // The window's own scrollbar is hidden; the column's thumb stands inside its right edge.
-      const thumb = page.locator('[data-column-scrollbar] > div');
-      await expect(thumb).toBeAttached();
-      expect(await thumb.evaluate((node) => (node as HTMLElement).hidden)).toBe(false);
-      await inColumn(page, thumb, false);
-      expect(
-        await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth),
-      ).toBe('none');
-    });
-
-    test('the sides are one even tint, the whole page down, at any scroll, on every tab', async ({
-      page,
-    }) => {
-      await page.goto('/');
-      await finishFirstLaunch(page);
-      const box = await column(page);
-      // Halfway across the left side, and the right.
-      const sides = [Math.round(box.x / 2), Math.round(box.x + box.width + box.x / 2)];
-      for (const name of ['Season', 'Shortlist', 'Diary', 'Settings']) {
-        await tab(page, name).click();
-        await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-        // Each tab made three windows tall, so the page scrolls.
-        await page.evaluate((height) => {
-          const room = document.createElement('div');
-          room.style.height = `${height * 3}px`;
-          document.querySelector('main')!.append(room);
-        }, viewport.height);
-        // The whole page in one picture (a full-page capture, as a laptop's screenshot tool
-        // takes it), and the window scrolled to the foot: the sides never change tone.
-        const tones = [
-          ...(await tonesDown(await page.screenshot({ fullPage: true }), sides)),
-          ...(await page
-            .evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-            .then(async () => tonesDown(await page.screenshot(), sides))),
-        ];
-        expect(new Set(tones), `${name}: ${[...new Set(tones)].join(' | ')}`).toEqual(
-          new Set([tones[0]]),
-        );
-        // And that tone is the sides' tint, a step from the column's page colour.
-        const columnTone = (await tonesDown(await page.screenshot(), [box.x + 8]))[0];
-        expect(tones[0]).not.toBe(columnTone);
-        await page.evaluate(() => window.scrollTo(0, 0));
-      }
-    });
   });
 }
+
+// The sides' tint and the column's own scrollbar are the same CSS at any laptop width: one size
+// is enough. The column itself is checked at both sizes above.
+test.describe('at 1440x900', () => {
+  const viewport = { width: 1440, height: 900 };
+  test.use({
+    viewport,
+    isMobile: false,
+    hasTouch: false,
+    deviceScaleFactor: 1,
+    userAgent: devices['Desktop Chrome'].userAgent,
+  });
+
+  test('a wheel over the sides scrolls the page; the column draws its own thin scrollbar', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await finishFirstLaunch(page);
+    // The empty hub, made tall enough to scroll.
+    await page.evaluate(() => {
+      const room = document.createElement('div');
+      room.style.height = '3000px';
+      document.querySelector('main')!.append(room);
+    });
+    const box = await column(page);
+    // Over the left side, outside the column.
+    await page.mouse.move(box.x / 2, viewport.height / 2);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await noSidewaysScroll(page);
+
+    // The window's own scrollbar is hidden; the column's thumb stands inside its right edge.
+    const thumb = page.locator('[data-column-scrollbar] > div');
+    await expect(thumb).toBeAttached();
+    expect(await thumb.evaluate((node) => (node as HTMLElement).hidden)).toBe(false);
+    await inColumn(page, thumb, false);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth),
+    ).toBe('none');
+  });
+
+  test('the sides are one even tint, the whole page down, at any scroll, on every tab', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await finishFirstLaunch(page);
+    const box = await column(page);
+    // Halfway across the left side, and the right.
+    const sides = [Math.round(box.x / 2), Math.round(box.x + box.width + box.x / 2)];
+    for (const name of ['Season', 'Shortlist', 'Diary', 'Settings']) {
+      await tab(page, name).click();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      // Each tab made three windows tall, so the page scrolls.
+      await page.evaluate((height) => {
+        const room = document.createElement('div');
+        room.style.height = `${height * 3}px`;
+        document.querySelector('main')!.append(room);
+      }, viewport.height);
+      // The whole page in one picture (a full-page capture, as a laptop's screenshot tool
+      // takes it), and the window scrolled to the foot: the sides never change tone.
+      const tones = [
+        ...(await tonesDown(await page.screenshot({ fullPage: true }), sides)),
+        ...(await page
+          .evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+          .then(async () => tonesDown(await page.screenshot(), sides))),
+      ];
+      expect(new Set(tones), `${name}: ${[...new Set(tones)].join(' | ')}`).toEqual(
+        new Set([tones[0]]),
+      );
+      // And that tone is the sides' tint, a step from the column's page colour.
+      const columnTone = (await tonesDown(await page.screenshot(), [box.x + 8]))[0];
+      expect(tones[0]).not.toBe(columnTone);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+  });
+});
 
 /** The colour at each of `xs`, every 50px down a screenshot. */
 async function tonesDown(png: Buffer, xs: number[]): Promise<string[]> {

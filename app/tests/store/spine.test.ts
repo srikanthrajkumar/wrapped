@@ -4,7 +4,7 @@
 // by an ordinary save with its outbox entry and is never deleted; a Missed one is kept, in the
 // store and in the Export, and can be Shortlisted again as the same Event.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Event, ScheduleEntry } from '../../src/model';
 import type { WrappedDB } from '../../src/store/db';
 import { createEvent, removeShortlisted, setStatus } from '../../src/store/events';
@@ -369,14 +369,25 @@ describe('the lapse', () => {
   });
 
   it('writes nothing until the rasika answers: reading the lapsed changes no row', async () => {
-    const db = freshDb();
-    await season(db);
-    const before = { events: await db.events.toArray(), outbox: await db.outbox.toArray() };
-    await listEventSummaries(db);
-    await listSchedule('', db);
-    expect({ events: await db.events.toArray(), outbox: await db.outbox.toArray() }).toEqual(
-      before,
-    );
+    // The clock the morning after, so the season's Events have truly lapsed when read. Only Date
+    // is faked: the store's own timers run as ever.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(at('09:00', '2026-12-21'));
+    try {
+      const db = freshDb();
+      const made = await season(db);
+      const before = { events: await db.events.toArray(), outbox: await db.outbox.toArray() };
+      await listEventSummaries(db);
+      await listSchedule('', db);
+      expect({ events: await db.events.toArray(), outbox: await db.outbox.toArray() }).toEqual(
+        before,
+      );
+      // They had lapsed: settling them now does write.
+      expect(await settleLapsed({ db, now: new Date() })).toEqual([made.evening.id]);
+      expect((await db.events.get(made.sameSlot.id))!.status).toBe('missed');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('takes the rasika’s word: there makes it Heard, even over a Missed set meanwhile', async () => {

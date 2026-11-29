@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { finishFirstLaunch, standInKeyboard } from './helpers';
+import { finishFirstLaunch, standInKeyboard, storeSchedule } from './helpers';
 
 // The bottom bar is the shell's (DESIGN.md "Motion"): moving between an Event and an Item never
 // empties it or changes its height, so the tab bar never jumps. The hub has none (its search bar
@@ -145,27 +145,6 @@ const LONG_SCHEDULE: ScheduleEntry[] = DAYS.flatMap((date, d) =>
     cancelled: false,
   })),
 );
-
-async function storeSchedule(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
 
 /** How far the stack's foot is from the screen's: 0 when it is on the bottom edge. */
 const footerLift = (page: Page) =>

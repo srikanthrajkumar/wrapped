@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
 import { harnessScript } from './harness/build';
 import type { Harness } from './harness/entry';
-import { finishFirstLaunch, openSettings } from './helpers';
+import { finishFirstLaunch, openSettings, storeSchedule } from './helpers';
 
 const DAY = '2026-12-20';
 
@@ -51,23 +51,7 @@ async function open(page: Page) {
   await page.clock.setFixedTime(new Date(`${DAY}T08:00:00`));
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onsuccess = () => {
-          const tx = request.result.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            request.result.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-        request.onerror = () => reject(request.error);
-      }),
-    SCHEDULE,
-  );
+  await storeSchedule(page, SCHEDULE);
   await page.reload();
   await page.locator('main h1').first().waitFor();
 }

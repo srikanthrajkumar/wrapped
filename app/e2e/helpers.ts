@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import type { ScheduleEntry } from '../src/model';
 
 /**
  * Go through first launch as it stands before sign-in exists (design D10): Welcome, then
@@ -104,6 +105,28 @@ export function readTable<T = Record<string, unknown>>(page: Page, table: string
         };
       }),
     table,
+  );
+}
+
+/** Put Schedule entries straight into the store, as a Schedule download would leave them. */
+export async function storeSchedule(page: Page, entries: ScheduleEntry[]): Promise<void> {
+  await page.evaluate(
+    (entries) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('carnatic-wrapped');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('schedule', 'readwrite');
+          for (const one of entries) tx.objectStore('schedule').put(one);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    entries,
   );
 }
 

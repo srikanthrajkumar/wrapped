@@ -76,42 +76,47 @@ describe('the Artists a Concert is known by', () => {
     return summary!.knownBy;
   }
 
-  it('are its vocal, veena or flute Artists, joined for a duo', async () => {
-    expect(
-      await concertWith('concert', [
+  it.each<[string, 'concert' | 'lecdem', [string, Role | null][], string | null]>([
+    [
+      'its vocal Artists, joined for a duo',
+      'concert',
+      [
         ['Akkarai Sornalatha', 'violin'],
         ['Ranjani', 'vocal'],
         ['Gayatri', 'vocal'],
-      ]),
-    ).toBe('Ranjani & Gayatri');
-    expect(
-      await concertWith('concert', [
+      ],
+      'Ranjani & Gayatri',
+    ],
+    [
+      'its veena Artist',
+      'concert',
+      [
         ['Mridangist', 'mridangam'],
         ['Jayanthi Kumaresh', 'veena'],
-      ]),
-    ).toBe('Jayanthi Kumaresh');
-  });
-
-  it('are the first Artist in Stage order without vocal, veena or flute', async () => {
-    expect(
-      await concertWith('concert', [
+      ],
+      'Jayanthi Kumaresh',
+    ],
+    [
+      'the first Artist in Stage order without vocal, veena or flute',
+      'concert',
+      [
         ['Ghatam', 'ghatam'],
         ['Violinist', 'violin'],
-      ]),
-    ).toBe('Violinist');
-  });
-
-  it("are a Lecdem's presenters", async () => {
-    expect(
-      await concertWith('lecdem', [
+      ],
+      'Violinist',
+    ],
+    [
+      "a Lecdem's presenters",
+      'lecdem',
+      [
         ['Singer', 'vocal'],
         ['T. M. Krishna', 'presenter'],
-      ]),
-    ).toBe('T. M. Krishna');
-  });
-
-  it('are nobody before any Artist', async () => {
-    expect(await concertWith('concert', [])).toBeNull();
+      ],
+      'T. M. Krishna',
+    ],
+    ['nobody before any Artist', 'concert', [], null],
+  ])('are %s', async (_, kind, cast, knownBy) => {
+    expect(await concertWith(kind, cast)).toBe(knownBy);
   });
 
   it('reads three or more as a listing does', () => {

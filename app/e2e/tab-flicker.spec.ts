@@ -5,7 +5,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { finishFirstLaunch, tab } from './helpers';
+import { finishFirstLaunch, storeSchedule, tab } from './helpers';
 
 const DAY = '2026-12-20';
 
@@ -27,27 +27,6 @@ const entry = (id: string, startTime: string): ScheduleEntry => ({
 const LISTINGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map((id, n) =>
   entry(id, `${String(9 + n).padStart(2, '0')}:00`),
 );
-
-async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('carnatic-wrapped');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const one of entries) tx.objectStore('schedule').put(one);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
-}
 
 interface Frame {
   path: string;
@@ -111,7 +90,7 @@ test('a tab comes back with its content on its first frame', async ({ page }) =>
   await page.clock.setFixedTime(new Date(`${DAY}T10:30:00`));
   await page.goto('/');
   await finishFirstLaunch(page);
-  await storeEntries(page, LISTINGS);
+  await storeSchedule(page, LISTINGS);
   await page.reload();
   await expect(page.locator('#hub-diary')).toBeVisible();
   // Settled: the motif painted and the rows drawn.

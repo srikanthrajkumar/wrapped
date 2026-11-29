@@ -140,14 +140,6 @@ describe('todayParts', () => {
     expect(keys(todayParts(day(cancelled), none, at('15:00')).ahead)).toEqual([cancelled.key]);
   });
 
-  it('splits a filtered day by the same rules (decision 4)', () => {
-    // Filtered to one Artist: his 4:00 pm concert, over at 7:30 pm.
-    const parts = todayParts(day(row('sanjay', '16:00')), none, at('19:30'));
-    expect(parts.over).toHaveLength(1);
-    expect(parts.on).toHaveLength(0);
-    expect(parts.ahead).toHaveLength(0);
-  });
-
   it('moves rows from one fold to the next with the clock, nothing else', () => {
     // At 6:30 pm the 4:00 pm ones are over, and the 6:00 pm ones under way.
     const parts = todayParts(peak, none, at('18:30'));
@@ -159,7 +151,12 @@ describe('todayParts', () => {
 
 describe('onlyEarlier', () => {
   it('opens "Earlier today" when it would be all the list shows', () => {
+    // A filtered day splits by the same rules (decision 4): filtered to one Artist, his 4:00 pm
+    // concert is over at 7:30 pm.
     const parts = todayParts(day(row('sanjay', '16:00')), none, at('19:30'));
+    expect(parts.over).toHaveLength(1);
+    expect(parts.on).toHaveLength(0);
+    expect(parts.ahead).toHaveLength(0);
     expect(onlyEarlier(parts, 1)).toBe(true);
     // With days ahead after it, it stays closed.
     expect(onlyEarlier(parts, 2)).toBe(false);

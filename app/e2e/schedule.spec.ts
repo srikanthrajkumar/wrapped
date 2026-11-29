@@ -5,7 +5,13 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { failWritesOnDemand, finishFirstLaunch, readTable, setFailingWrites } from './helpers';
+import {
+  failWritesOnDemand,
+  finishFirstLaunch,
+  readTable,
+  setFailingWrites,
+  storeSchedule,
+} from './helpers';
 
 /** A date `days` from today on this machine's clock, as the phone reads it. */
 function dayFromToday(days: number): string {
@@ -52,24 +58,7 @@ const called: ScheduleEntry = {
 
 /** Store entries as a fetched file would leave them, then load the app again to read them. */
 async function storeEntries(page: Page, entries: ScheduleEntry[]) {
-  await page.evaluate(
-    (entries) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('carnatic-wrapped');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction('schedule', 'readwrite');
-          for (const entry of entries) tx.objectStore('schedule').put(entry);
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    entries,
-  );
+  await storeSchedule(page, entries);
   await page.reload();
 }
 

@@ -10,7 +10,7 @@ import {
   nextSummary,
   summaryShown,
 } from '../../src/store/concert-summary';
-import { createEvent, setStatus } from '../../src/store/events';
+import { createEvent } from '../../src/store/events';
 import { addItem, removeItem } from '../../src/store/items';
 import type { LoggingNote } from '../../src/store/logging-note';
 import { listItems } from '../../src/store/queries';
@@ -76,6 +76,10 @@ describe('nextSummary', () => {
     expect(nextSummary([event('b')], logged, none, counts(), now)).toBe(null);
     expect(nextSummary([event('d')], logged, none, counts('d'), now)).toBe(null);
     expect(nextSummary([event('c', { status: 'missed' })], logged, none, counts('c'), now)).toBe(
+      null,
+    );
+    // A Planned Event never started.
+    expect(nextSummary([event('c', { status: 'planned' })], logged, none, counts('c'), now)).toBe(
       null,
     );
     const gone = event('c', { deletedAt: '2026-12-14T21:00:00Z' });
@@ -241,13 +245,5 @@ describe('dueSummary and markSummaryShown', () => {
     expect(await summaryShown(ahead.id, db)).toBe(false);
     expect(await open(db, later(3 * HOUR))).toBe(null);
     expect(await summaryShown(ahead.id, db)).toBe(false);
-  });
-
-  it('shows nothing for a Planned Event never started', async () => {
-    const db = freshDb();
-    await dueSummary({ db });
-    const concert = await loggedConcert(db);
-    await setStatus(concert.id, 'planned', { db });
-    expect(await open(db, later(HOUR + 1000))).toBe(null);
   });
 });
