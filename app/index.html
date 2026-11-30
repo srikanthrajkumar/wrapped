@@ -76,6 +76,13 @@
           document.documentElement.setAttribute('data-ios-app', '');
         }
       } catch (error) {}
+      // Before anything draws: an Android phone, whose browser tab keeps the whole bottom inset
+      // under the tabs (app/src/styles/base.css `--foot-room`).
+      try {
+        if (/Android/.test(navigator.userAgent)) {
+          document.documentElement.setAttribute('data-android', '');
+        }
+      } catch (error) {}
     </script>
   </head>
   <body>

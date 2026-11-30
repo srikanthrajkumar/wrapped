@@ -7,6 +7,7 @@
 
 import { IconX } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
+import { useCloseOnBack } from '../../back';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -103,15 +104,16 @@ export function ConcertSummary() {
     return () => document.removeEventListener('visibilitychange', look);
   }, []);
 
+  const openChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) showing.current = false;
+  };
+  // Android's back closes the summary, as it closes a sheet, rather than leaving the page.
+  useCloseOnBack(open && summary !== null, () => openChange(false));
+
   if (!summary) return null;
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) showing.current = false;
-      }}
-    >
+    <Dialog open={open} onOpenChange={openChange}>
       <DialogContent
         showCloseButton={false}
         className="gap-0 p-0"

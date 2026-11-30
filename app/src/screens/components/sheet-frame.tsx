@@ -11,6 +11,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset';
+import { useCloseOnBack } from '@/back';
 import { cn } from '@/lib/utils';
 
 export function SheetFrame({
@@ -43,6 +44,8 @@ export function SheetFrame({
   children: ReactNode;
 }) {
   const inset = useKeyboardInset();
+  // Android's back closes the sheet, rather than leaving the page under it (back.ts).
+  useCloseOnBack(open, () => onOpenChange(false));
   // What opened the sheet, given focus back as it closes without scrolling the page to it: a
   // control in the fixed bottom bar is already in view.
   const opener = useRef<HTMLElement | null>(null);
