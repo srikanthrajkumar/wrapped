@@ -172,53 +172,62 @@ test('storage the browser hasn’t promised to keep reads "Storage not protected
   ).toBeVisible();
 });
 
-test('"Send feedback" is a mailto: link with the version and the phone, and nothing else', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await finishFirstLaunch(page);
-  await openSettings(page);
-  const link = page.getByRole('link', { name: /^Send feedback/ });
-  await expect(link).toBeVisible();
-  await expect(link).toContainText('info@carnatic.live');
-  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
-  const href = new URL((await link.getAttribute('href'))!);
-  expect(href.protocol).toBe('mailto:');
-  expect(href.pathname).toBe('info@carnatic.live');
-  expect(href.searchParams.get('subject')).toBe('carnatic.live feedback');
-  // The phone's Safari, in a browser tab.
-  expect(href.searchParams.get('body')).toBe(
-    `\r\n\r\n\r\n—\r\ncarnatic.live ${version}\r\niPhone · Safari · browser tab`,
-  );
-  // It sits above the Maintainer's link, which still closes the rows.
-  const below = await page.getByRole('link', { name: 'Maintainer' }).boundingBox();
-  expect((await link.boundingBox())!.y).toBeLessThan(below!.y);
+// The mail names the phone it is sent from: an iPhone here (Android has its own, android.spec.ts).
+test.describe('on an iPhone', () => {
+  test.use(device('iPhone 13'));
+
+  test('"Send feedback" is a mailto: link with the version and the phone, and nothing else', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await finishFirstLaunch(page);
+    await openSettings(page);
+    const link = page.getByRole('link', { name: /^Send feedback/ });
+    await expect(link).toBeVisible();
+    await expect(link).toContainText('info@carnatic.live');
+    const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+    const href = new URL((await link.getAttribute('href'))!);
+    expect(href.protocol).toBe('mailto:');
+    expect(href.pathname).toBe('info@carnatic.live');
+    expect(href.searchParams.get('subject')).toBe('carnatic.live feedback');
+    // The phone's Safari, in a browser tab.
+    expect(href.searchParams.get('body')).toBe(
+      `\r\n\r\n\r\n—\r\ncarnatic.live ${version}\r\niPhone · Safari · browser tab`,
+    );
+    // It sits above the Maintainer's link, which still closes the rows.
+    const below = await page.getByRole('link', { name: 'Maintainer' }).boundingBox();
+    expect((await link.boundingBox())!.y).toBeLessThan(below!.y);
+  });
 });
 
 test.describe('the install row', () => {
-  test('an iPhone browser tab shows Safari’s steps on every screen', async ({ page }) => {
-    await newConcert(page);
-    // Something entered, so the Concert is kept to come back to.
-    await page.getByRole('button', { name: 'Note' }).click();
-    await page.getByRole('textbox', { name: 'Note' }).fill('front row');
-    // The Event screen, the hub, Settings, the Shortlist and the Diary: one strip, directly
-    // above the tab bar.
-    const tabs = page.getByRole('navigation', { name: 'Main' });
-    for (const name of [null, 'Season', 'Settings', 'Shortlist', 'Diary']) {
-      if (name === 'Settings') await openSettings(page);
-      else if (name) await tab(page, name).click();
-      await expect(page.getByText(INSTALL_NAME)).toHaveCount(1);
-      await expect(page.getByText('Add to Home Screen:')).toBeVisible();
-      const strip = (await page.locator('[data-install-strip]').boundingBox())!;
-      expect(strip.y + strip.height).toBe((await tabs.boundingBox())!.y);
-    }
-    // No dismiss, and it never stands in front of Add Item.
-    await openHub(page);
-    await page.getByRole('region', { name: 'Now' }).getByRole('link').click();
-    const addItem = page.getByRole('link', { name: 'Add Item' });
-    await expect(addItem).toBeVisible();
-    await expect(addItem).toBeEnabled();
-    await expect(page.getByRole('button', { name: /dismiss/i })).toHaveCount(0);
+  test.describe('on an iPhone', () => {
+    test.use(device('iPhone 13'));
+
+    test('an iPhone browser tab shows Safari’s steps on every screen', async ({ page }) => {
+      await newConcert(page);
+      // Something entered, so the Concert is kept to come back to.
+      await page.getByRole('button', { name: 'Note' }).click();
+      await page.getByRole('textbox', { name: 'Note' }).fill('front row');
+      // The Event screen, the hub, Settings, the Shortlist and the Diary: one strip, directly
+      // above the tab bar.
+      const tabs = page.getByRole('navigation', { name: 'Main' });
+      for (const name of [null, 'Season', 'Settings', 'Shortlist', 'Diary']) {
+        if (name === 'Settings') await openSettings(page);
+        else if (name) await tab(page, name).click();
+        await expect(page.getByText(INSTALL_NAME)).toHaveCount(1);
+        await expect(page.getByText('Add to Home Screen:')).toBeVisible();
+        const strip = (await page.locator('[data-install-strip]').boundingBox())!;
+        expect(strip.y + strip.height).toBe((await tabs.boundingBox())!.y);
+      }
+      // No dismiss, and it never stands in front of Add Item.
+      await openHub(page);
+      await page.getByRole('region', { name: 'Now' }).getByRole('link').click();
+      const addItem = page.getByRole('link', { name: 'Add Item' });
+      await expect(addItem).toBeVisible();
+      await expect(addItem).toBeEnabled();
+      await expect(page.getByRole('button', { name: /dismiss/i })).toHaveCount(0);
+    });
   });
 
   test('an installed app shows nothing', async ({ page }) => {
