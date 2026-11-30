@@ -4,7 +4,7 @@
 // (ADR 0010, required: the stored status); a lapsed one is asked about once and kept as Missed;
 // each tab keeps its own back stack; and the band under the iOS status bar is the app's to paint.
 
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
 import { harnessScript } from './harness/build';
 import type { Harness } from './harness/entry';
@@ -52,6 +52,9 @@ const SUNDAY = [
   }),
   entry('z', '09:00', { date: NEXT_DAY }),
 ];
+
+/** The iPhone 13's screen, for a test whose page is laid out for it. */
+const IPHONE_SCREEN = devices['iPhone 13'].viewport;
 
 /** The app opened at `time`, past first launch, with Sunday's Schedule stored. */
 async function openAt(page: Page, time: Date, entries: ScheduleEntry[] = SUNDAY) {
@@ -614,6 +617,8 @@ test('a row keeps its lines: whole names then "+N", the type with the lead, a ti
     group: null,
     support: false,
   });
+  // Which names fit is the iPhone 13's width.
+  await page.setViewportSize(IPHONE_SCREEN);
   await openAt(page, at('15:40'), [
     entry('many', '16:00', {
       billed: [
@@ -749,6 +754,8 @@ test('the status band is clear over the hub’s curtain, and painted everywhere 
       document.documentElement.style.setProperty('--app-top-inset', '59px');
     });
   });
+  // An iPhone's screen, short enough for the page to scroll the curtain up to the band.
+  await page.setViewportSize(IPHONE_SCREEN);
   await openAt(page, at('15:40'));
   const band = page.locator('[data-status-band]');
   const paint = () => band.evaluate((node) => getComputedStyle(node).backgroundColor);

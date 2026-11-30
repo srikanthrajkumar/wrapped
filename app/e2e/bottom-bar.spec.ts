@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
 import { finishFirstLaunch, standInKeyboard, storeSchedule } from './helpers';
 
@@ -317,27 +317,32 @@ function expectGlide({ half, end }: { half: Foot; end: Foot }, from: number, to:
   expect(end.room).toBe(to);
 }
 
-test('in a browser tab the room under the tabs is half the inset, and glides as the toolbar hides and shows', async ({
-  page,
-}) => {
-  await openLongWhatsOn(page);
-  await page.evaluate((by) => window.scrollBy(0, by), 600);
-  await expect.poll(() => page.evaluate(readFoot).then((f) => f.room)).toBe(0);
-  await slowGlide(page);
+// An iPhone's tab: Android's keeps the whole inset (android.spec.ts).
+test.describe('on an iPhone', () => {
+  test.use({ userAgent: devices['iPhone 13'].userAgent });
 
-  // The toolbar hides: the screen grows by its height and the inset comes in one step.
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: size.width, height: size.height + 85 });
-  await bottomInset(page, 34);
-  const hide = await holdHalfway(page);
-  expectGlide(hide, 0, 17);
-  // Clear of the home indicator (its top about 13pt over the screen's foot).
-  expect(hide.end.words).toBeGreaterThanOrEqual(20);
+  test('in a browser tab the room under the tabs is half the inset, and glides as the toolbar hides and shows', async ({
+    page,
+  }) => {
+    await openLongWhatsOn(page);
+    await page.evaluate((by) => window.scrollBy(0, by), 600);
+    await expect.poll(() => page.evaluate(readFoot).then((f) => f.room)).toBe(0);
+    await slowGlide(page);
 
-  // The toolbar shows again.
-  await page.setViewportSize(size);
-  await bottomInset(page, 0);
-  expectGlide(await holdHalfway(page), 17, 0);
+    // The toolbar hides: the screen grows by its height and the inset comes in one step.
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.width, height: size.height + 85 });
+    await bottomInset(page, 34);
+    const hide = await holdHalfway(page);
+    expectGlide(hide, 0, 17);
+    // Clear of the home indicator (its top about 13pt over the screen's foot).
+    expect(hide.end.words).toBeGreaterThanOrEqual(20);
+
+    // The toolbar shows again.
+    await page.setViewportSize(size);
+    await bottomInset(page, 0);
+    expectGlide(await holdHalfway(page), 17, 0);
+  });
 });
 
 test('the installed app keeps the whole inset under its tabs, with nothing to glide', async ({
