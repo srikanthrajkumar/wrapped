@@ -2,7 +2,8 @@
 // with the app open in a browser tab, one thin persistent strip directly above the tab bar, the
 // same on every tab, with no dismiss. On iPhone it draws Safari's steps as marks, the Share
 // glyph and then Add to Home Screen; on Android, led by the same Add mark, it has one Install
-// button that opens the browser's prompt. Installed, or on a desktop, nothing. It is part of the
+// button that opens the browser's prompt; inside another app's browser there, it says to open
+// the page in Chrome. Installed, or on a desktop, nothing. It is part of the
 // shell's bottom stack (search bar, strip, tab bar), so it never covers or disables a screen's
 // action, and it hides with the tab bar while the Item editor is open.
 
@@ -14,7 +15,7 @@ const STRIP =
   'flex items-center gap-x-2 bg-background text-sub text-muted-foreground hairline-t pr-[calc(24px+env(safe-area-inset-right))] pl-[calc(24px+env(safe-area-inset-left))]';
 
 export function InstallStrip() {
-  const { way, canPrompt } = useInstall();
+  const { way, canPrompt, inApp } = useInstall();
   if (way === 'ios') {
     return (
       <div data-install-strip className={`${STRIP} min-h-9 flex-wrap py-2`}>
@@ -29,6 +30,15 @@ export function InstallStrip() {
           </span>
         </span>
         <span className="sr-only">{MESSAGES.install.name}</span>
+      </div>
+    );
+  }
+  // Inside another app's browser on Android nothing installs and Google won't sign in: the
+  // strip says to open the page in Chrome instead.
+  if (way === 'android' && inApp) {
+    return (
+      <div data-install-strip className={`${STRIP} min-h-9 py-2`}>
+        <span>{MESSAGES.install.inApp}</span>
       </div>
     );
   }

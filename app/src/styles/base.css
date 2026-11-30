@@ -49,6 +49,14 @@ body {
   --foot-room: env(safe-area-inset-bottom);
 }
 
+/* Android's bottom inset is its navigation bar, which Chrome draws the page under (edge to edge,
+   Android 15 on): the gesture handle, or three buttons 48dp tall. Half of it would put the tabs'
+   words under them, so an Android tab keeps the whole inset too, and still glides as Chrome's
+   bottom chin scrolls away and the inset flips (`foot-room`, app.css). */
+:root[data-android] {
+  --foot-room: env(safe-area-inset-bottom);
+}
+
 @media (display-mode: standalone) {
   :root {
     --foot-room: env(safe-area-inset-bottom);

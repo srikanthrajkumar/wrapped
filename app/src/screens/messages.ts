@@ -205,6 +205,13 @@ export const MESSAGES = {
     /** Android's Install button: the name without Safari's steps. */
     why: 'Install the app so your season stays on this phone.',
     action: 'Install',
+    /**
+     * Android, inside another app's own browser (Instagram, Facebook): Google won't sign in
+     * there, and what is logged stays in that app, apart from the phone's browser. Drafted
+     * 2026-11-30 for the Maintainer to edit.
+     */
+    inApp:
+      'This page is open inside another app. Open it in Chrome to sign in and keep your season.',
   },
   sessionEnded: 'Sign in again to keep backing up. Logging still works.',
   anotherPhone: 'Your season is now being logged on another phone. Changes here are kept.',

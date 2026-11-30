@@ -30,6 +30,7 @@ import {
   under,
   WHATS_ON,
 } from '../nav';
+import { backTo } from '../../back';
 import { SeasonFeedback } from './feedback';
 import { UndoBar } from './UndoBar';
 
@@ -215,7 +216,11 @@ export function TopBar({
       <div className="flex min-h-12 items-center justify-between gap-2">
         <Link
           href={back.href}
-          onClick={onBack}
+          onClick={(event) => {
+            onBack?.();
+            // Android: back to the page under this one, rather than it again on top (back.ts).
+            if (backTo(back.href)) event.preventDefault();
+          }}
           className="fill-hover -ml-2 flex min-h-12 min-w-0 items-center gap-1 rounded-xl pr-2 text-body text-foreground"
         >
           <IconChevronLeft className="size-[22px] shrink-0" stroke={2} aria-hidden />

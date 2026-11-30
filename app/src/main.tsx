@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { watchHistory } from './back';
 import { openCatalog } from './catalog/current';
 import { watchInstall } from './install';
 import { startServiceWorker } from './pwa';
@@ -28,6 +29,8 @@ if (!root) throw new Error('Missing #root element');
 
 // Android's install prompt can come before the first render; it is kept for the install row.
 watchInstall();
+// The pages the rasika came by, so Android's back chevrons go back through them (back.ts).
+watchHistory();
 
 // The home screen renders first, with nothing awaited (constitution I). If the store won't open,
 // the rescue screen still offers the values not saved for Export.

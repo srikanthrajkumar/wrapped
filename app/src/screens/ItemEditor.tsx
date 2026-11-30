@@ -71,6 +71,7 @@ import { isRtp } from '../store/rules';
 import { WriteGate } from './write-gate';
 import { detailText, ragasText, spokenDetail, talaText } from './format';
 import { MESSAGES } from './messages';
+import { backTo } from '../back';
 
 /** The Event's name for the back chevron: its Sabha, or "Concert" until it has one. */
 function useBack(eventId: string) {
@@ -753,7 +754,16 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
             </Link>
           </Button>
           <Button size="lg" className="min-w-32 flex-1" asChild>
-            <Link href={`/event/${eventId}`}>Done</Link>
+            {/* Android: back to the Event the editor was opened from (back.ts), so back from it
+                doesn't open the Item again. */}
+            <Link
+              href={`/event/${eventId}`}
+              onClick={(event) => {
+                if (backTo(`/event/${eventId}`)) event.preventDefault();
+              }}
+            >
+              Done
+            </Link>
           </Button>
         </div>
       </BottomDock>

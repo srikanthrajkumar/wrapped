@@ -22,6 +22,18 @@ function installWay(userAgent: string, touchPoints: number): InstallWay | null {
   return null;
 }
 
+/**
+ * Android, inside another app's own browser: a WebView (`; wv)`) or one that names its app
+ * (Instagram, Facebook, Line, Snapchat). Google refuses to sign in there, the browser never
+ * offers to install, and the season is kept in that app, apart from the phone's browser.
+ */
+export function inAppBrowser(userAgent: string): boolean {
+  return (
+    /Android/.test(userAgent) &&
+    (/; wv\)/.test(userAgent) || /\b(FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat)/.test(userAgent))
+  );
+}
+
 const STANDALONE = '(display-mode: standalone)';
 
 function runsInstalled(): boolean {
@@ -36,16 +48,23 @@ export interface InstallState {
   way: InstallWay | null;
   /** Android only: the browser has offered its prompt, so the Install button can open it. */
   canPrompt: boolean;
+  /** Android only: open inside another app's browser (`inAppBrowser`). */
+  inApp: boolean;
 }
 
 let offered: InstallPromptEvent | null = null;
-let state: InstallState = { way: null, canPrompt: false };
+let state: InstallState = { way: null, canPrompt: false, inApp: false };
 const listeners = new Set<() => void>();
 
 function refresh() {
   const way = runsInstalled() ? null : installWay(navigator.userAgent, navigator.maxTouchPoints);
-  const next = { way, canPrompt: way === 'android' && offered !== null };
-  if (next.way === state.way && next.canPrompt === state.canPrompt) return;
+  const next = {
+    way,
+    canPrompt: way === 'android' && offered !== null,
+    inApp: way === 'android' && inAppBrowser(navigator.userAgent),
+  };
+  if (next.way === state.way && next.canPrompt === state.canPrompt && next.inApp === state.inApp)
+    return;
   state = next;
   listeners.forEach((listener) => listener());
 }

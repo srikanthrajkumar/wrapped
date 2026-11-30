@@ -8,8 +8,10 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { inAppBrowser } from '../../install';
 import { googleNonce } from '../../store/auth';
 import { useTheme } from '../../theme';
+import { MESSAGES } from '../messages';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -154,7 +156,7 @@ export function GoogleButton({
   // differs from its page's is painted opaque), which showed as a white box round the pill,
   // 10px wider on each side, as Google's frame is. Light here matches Google's page, so the
   // frame stays clear in either theme.
-  return (
+  const button = (
     <div
       ref={parent}
       data-google-button
@@ -163,5 +165,15 @@ export function GoogleButton({
         size === 'large' ? 'flex w-full justify-center' : 'flex shrink-0',
       )}
     />
+  );
+  // Inside another app's browser on Android, Google refuses to sign in: say where it will.
+  if (!inAppBrowser(navigator.userAgent)) return button;
+  return (
+    <div className={size === 'large' ? 'flex w-full flex-col gap-2' : 'flex flex-col gap-2'}>
+      {button}
+      <p data-in-app className="text-sub text-muted-foreground">
+        {MESSAGES.install.inApp}
+      </p>
+    </div>
   );
 }
