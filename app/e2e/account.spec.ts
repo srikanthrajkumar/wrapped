@@ -54,7 +54,15 @@ test('the first view has one Account row; deletion and signing out others are on
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Continue with Google' }).click();
+    // Each question is waited for: the first one's Yes stays while its answer saves, and a
+    // second tap there would answer it again and leave the second unanswered (CI, PR #85).
+    await expect(
+      page.getByRole('heading', { name: /^Help us keep the app's lists complete/ }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: /^Count your concerts in the December season totals/ }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Yes', exact: true }).click();
     await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
