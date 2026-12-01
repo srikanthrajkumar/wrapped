@@ -310,11 +310,17 @@ export function DockedSearch({
         >
           {note && <div className="py-2 text-sub text-muted-foreground">{note}</div>}
           {pinned && (
-            // Stepped aside, the rows keep their size to be measured by, and take no room.
+            // Stepped aside, the rows keep their size to be measured by, and take no room. None
+            // may shrink into the zero height: a row that scrolls sideways (the Item editor's
+            // chips) would, measure short, step back in, and step aside again, round and round
+            // until React gives up and the screen fails.
             <div
               ref={aside}
               data-pinned
-              className={cn('flex flex-col', fit === 'aside' && 'invisible h-0 overflow-hidden')}
+              className={cn(
+                'flex flex-col *:shrink-0',
+                fit === 'aside' && 'invisible h-0 overflow-hidden',
+              )}
             >
               {pinned}
             </div>
