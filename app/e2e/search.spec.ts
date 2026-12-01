@@ -412,6 +412,47 @@ test.describe('when the room is short', () => {
     await expect(chip).toBeVisible();
   });
 
+  // The chips scroll sideways in their row. Stepped aside, they once measured short, so the rows
+  // stepped back in, measured whole, stepped aside again, and so on until React gave up: the
+  // screen failed at any keyboard that put the room in that band, on iPhone and Android alike.
+  test('the Item editor’s chips step aside and come back at every keyboard height', async ({
+    page,
+  }) => {
+    await standInKeyboard(page);
+    await page.goto('/');
+    await finishFirstLaunch(page);
+    await page.getByRole('button', { name: 'Log a Concert' }).click();
+    await page.getByRole('link', { name: 'Add Item' }).click();
+    const box = page.getByRole('searchbox', { name: 'Search songs and Ragas' });
+    await box.fill('a');
+    const chip = page.getByRole('button', { name: 'RTP' });
+    const typed = page.getByRole('button', { name: 'Use what I typed: “a”' });
+    await expect(chip).toBeVisible();
+
+    // Up and down again, 4px at a time, noting the fit the search takes at each height. It runs
+    // in the page, two frames a step: a round trip a step is too slow for a busy machine.
+    const steps = Array.from({ length: 101 }, (_, i) => i * 4);
+    const fits = await page.evaluate(
+      async (heights) => {
+        const frame = () => new Promise((settled) => requestAnimationFrame(settled));
+        const seen: (string | null)[] = [];
+        for (const px of heights) {
+          (window as unknown as { keyboard(px: number, tell: boolean): void }).keyboard(px, true);
+          await frame();
+          await frame();
+          seen.push(document.querySelector('[data-fit]')?.getAttribute('data-fit') ?? null);
+        }
+        return seen;
+      },
+      [...steps, ...[...steps].reverse()],
+    );
+    // The screen held, and the way down passed through the room where only the chips step aside.
+    await expect(box).toBeVisible();
+    expect(fits).toContain('aside');
+    await expect(typed).toBeVisible();
+    await expect(chip).toBeVisible();
+  });
+
   test('What’s on’s picks step aside for the best match, and come back', async ({ page }) => {
     const keyboard = await standInKeyboard(page);
     await page.goto('/');
