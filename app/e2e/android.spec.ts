@@ -248,11 +248,11 @@ test.describe('the back gesture', () => {
     await expect(page).toHaveURL(event);
     expect(await page.evaluate(() => history.length)).toBe(entries);
 
-    // The Concert's chevron goes back to the hub it was opened from.
-    await page.locator('main').getByRole('link', { name: 'Season' }).click();
-    await expect(page).toHaveURL(/\/$/);
+    // The Concert's chevron goes back to What's on, where its calendar + started it.
+    await page.locator('main').getByRole('link', { name: "What's on" }).click();
+    await expect(page).toHaveURL(/\/whats-on$/);
     expect(await page.evaluate(() => history.length)).toBe(entries);
-    await expect(page.getByRole('link', { name: 'Log a Concert' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log a Concert' })).toBeVisible();
   });
 
   // Nothing lost (constitution IV): back mid-typing leaves the editor at once, and the note is
