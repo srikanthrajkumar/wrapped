@@ -6,7 +6,7 @@
 // the rescue screen show, with its cause.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, logConcert, readTable } from './helpers';
 
 /**
  * From the next load: `window.loseConnections()`, `window.failOpens` (an open is refused) and
@@ -83,7 +83,7 @@ const opens = (page: Page) => page.evaluate(() => (window as unknown as { opens:
 async function newItem(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   const tala = page.getByRole('button', { name: /^Tala,/ });

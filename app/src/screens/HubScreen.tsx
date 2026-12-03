@@ -7,7 +7,7 @@
 // below on a panel. Above them, when a Shortlisted concert's time has passed, the question about
 // it, in the same pattern. The bottom stack holds no search bar: that is What's on's.
 
-import { IconLoader2, IconMoon, IconPlus } from '@tabler/icons-react';
+import { IconArrowRight, IconLoader2, IconMoon, IconPlus } from '@tabler/icons-react';
 import {
   Fragment,
   useEffect,
@@ -16,7 +16,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { Link, useLocation } from 'wouter';
+import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -45,7 +45,6 @@ import { WHATS_ON } from './nav';
 import { dayName, tomorrowOf } from './day-words';
 import { saveFeedback } from './save-feedback';
 import { sweepNewConcerts } from './new-concert';
-import { startConcert } from './start-concert';
 import {
   diary,
   hubHero,
@@ -180,7 +179,6 @@ function HubView() {
   const offline = useOfflineState();
   const update = useUpdate();
   const [later, setLater] = useState(updateLater);
-  const [, navigate] = useLocation();
   const feedback = useSaveFeedback();
   // Update reloads the page: while a value lives only in memory, it asks to Export first.
   const updating = useReloadGuard(updateNow);
@@ -197,17 +195,14 @@ function HubView() {
   // answers it (store/lapse.ts): the hub opening never changes a status by itself.
   const lapsed = useMemo(() => (data ? lapsedToAsk(data.summaries, data.now) : []), [data]);
 
-  // A blank Concert dated now (screens/start-concert.ts), opened at once.
-  const logNow = async () => {
-    const event = await startConcert();
-    if (event) navigate(`/event/${event.id}`);
-  };
-
-  // The +, larger (the Maintainer, 2026-11-13): a 28px mark in its 48px target. Settings is a
-  // tab now.
+  // The +, larger (the Maintainer, 2026-11-13): a 28px mark in its 48px target. It opens What's
+  // on at today (the Maintainer, 2026-12-03), where a concert is picked, or started beside the
+  // search when it isn't listed. Settings is a tab now.
   const actions = (
-    <Button variant="ghost" size="icon" aria-label="Log a Concert" onClick={() => void logNow()}>
-      <IconPlus aria-hidden className="size-7" />
+    <Button asChild variant="ghost" size="icon">
+      <Link href={WHATS_ON} aria-label={MESSAGES.spine.logConcert}>
+        <IconPlus aria-hidden className="size-7" />
+      </Link>
     </Button>
   );
 
@@ -541,16 +536,26 @@ function FirstSection({
 }) {
   const today = isoDay(now);
   const day = soon.day ?? today;
+  // Another day's list opens What's on at that day.
+  const openAtDay = day === today ? undefined : () => startWhatsOnAt(day);
+  const when =
+    day === today
+      ? MESSAGES.spine.seeAllWhen.today
+      : day === tomorrowOf(now)
+        ? MESSAGES.spine.seeAllWhen.tomorrow
+        : MESSAGES.spine.seeAllWhen.on(dayText(day));
+  const rows = soon.rows.length > 0;
   return (
     <section aria-labelledby="hub-first">
+      {/* With rows, the list's last row is the one way to the rest of the day (the Maintainer,
+          2026-12-03: "someone thinks that there are only 4 kutcheris in the day"); with none,
+          the header keeps its count and chevron. */}
       <SectionHeader
         id="hub-first"
         label={dayName(day, now)}
-        count={soon.count}
-        href={WHATS_ON}
-        onClick={day === today ? undefined : () => startWhatsOnAt(day)}
+        {...(rows ? {} : { count: soon.count, href: WHATS_ON, onClick: openAtDay })}
       />
-      {soon.rows.length > 0 ? (
+      {rows ? (
         <Panel>
           {soon.rows.map((concert) => (
             <ConcertRow
@@ -563,6 +568,21 @@ function FirstSection({
               onHint={onHint}
             />
           ))}
+          {/* An Action row's shape across the panel, in ink, with an arrow as it goes to
+              another page. */}
+          <li>
+            <Link
+              href={WHATS_ON}
+              onClick={openAtDay}
+              data-see-all
+              className="-mx-4 flex min-h-12 items-center gap-2 px-4 py-3 text-body font-semibold text-foreground focus-visible:-outline-offset-2"
+            >
+              <span className="min-w-0 flex-1 break-words">
+                {MESSAGES.spine.seeAll(soon.count, when)}
+              </span>
+              <IconArrowRight aria-hidden className="size-5 shrink-0" />
+            </Link>
+          </li>
         </Panel>
       ) : (
         <Empty className="pt-6">

@@ -1,11 +1,11 @@
-// Starting a log (docs/design/log-entry.md, decided by the user on 2026-11-22). Season's + still
-// makes a blank Concert in one tap, and the blank Concert offers the listings near its time: one
-// tapped fills it as "I'm here" does, with Undo. "Search What's on…" finds any listing of the
-// Season; What's on's search with no match offers "Not listed? Start a Concert".
+// Starting a log (docs/design/log-entry.md, decided by the user on 2026-11-22 and 2026-12-03).
+// Season's + opens What's on; the calendar mark beside its search makes a blank Concert, and the
+// blank Concert offers the listings near its time: one tapped fills it as "I'm here" does, with
+// Undo. What's on's search with no match offers "Not listed? Start a Concert".
 
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { finishFirstLaunch, readTable, storeSchedule } from './helpers';
+import { finishFirstLaunch, logConcert, readTable, storeSchedule } from './helpers';
 
 const DAY = '2026-12-19';
 const at = (time: string, date = DAY) => new Date(`${date}T${time}:00`);
@@ -56,9 +56,9 @@ async function openAt(page: Page, time: Date, entries: ScheduleEntry[] = SATURDA
   await page.locator('main h1').waitFor();
 }
 
-/** Season's +: a blank Concert, opened. */
+/** Season's + to What's on, then the mark beside its search: a blank Concert, opened. */
 async function plus(page: Page) {
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
 }
 
@@ -81,14 +81,17 @@ test('the + offers the four 4:00 concerts at 4:10, and one tapped fills the Conc
 }) => {
   await openAt(page, at('16:10'));
   await plus(page);
-  await expect(offer(page)).toContainText('On now or within the hour · tap to fill it in');
+  // Its time is now: no line under the title, as the rows show their times (2026-12-03).
+  await expect(offer(page)).not.toContainText('Near');
+  await expect(offer(page)).not.toContainText('tap to fill it in');
   expect(await offerRows(page)).toEqual([
     'S. Mahathi',
     'NJ Nandini',
     'Sriram Parasuram',
     'Bombay Jayashri',
   ]);
-  await expect(page.getByRole('button', { name: "Search What's on…" })).toBeVisible();
+  // No search of its own: it was started from What's on, where its back chevron goes.
+  await expect(page.getByRole('button', { name: "Search What's on…" })).toHaveCount(0);
 
   await offer(page)
     .getByRole('button', { name: /^NJ Nandini/ })
@@ -114,9 +117,9 @@ test('the + offers the four 4:00 concerts at 4:10, and one tapped fills the Conc
     .poll(async () => (await readTable<StoredEvent>(page, 'events'))[0]?.status)
     .toBe('attended');
 
-  // Back goes to Season, where the + was tapped, never to the blank one.
-  await page.getByRole('main').getByRole('link', { name: 'Season', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
+  // Back goes to What's on, where the Concert was started, never to the blank one.
+  await page.getByRole('main').getByRole('link', { name: "What's on", exact: true }).click();
+  await expect(page.getByRole('heading', { name: "What's on", exact: true })).toBeVisible();
 });
 
 test('Undo brings the blank Concert back, offer and all; left, it leaves no trace', async ({
@@ -141,8 +144,8 @@ test('Undo brings the blank Concert back, offer and all; left, it leaves no trac
     )
     .toHaveLength(1);
 
-  await page.getByRole('main').getByRole('link', { name: 'Season', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: "What's on", exact: true }).click();
+  await expect(page.getByRole('heading', { name: "What's on", exact: true })).toBeVisible();
   // The blank one is taken back; the Event the fill made stays only as a tombstone to sync.
   await expect
     .poll(async () =>
@@ -151,41 +154,12 @@ test('Undo brings the blank Concert back, offer and all; left, it leaves no trac
     .toEqual([]);
 });
 
-test('"Search What\'s on…" finds a listing on another day, and fills from it', async ({ page }) => {
-  await openAt(page, at('16:10'));
-  await plus(page);
-  await page.getByRole('button', { name: "Search What's on…" }).click();
-  const search = page.getByRole('dialog');
-  await search.getByRole('searchbox').fill('Sanjay');
-  await search.getByRole('button', { name: /Sanjay Subrahmanyan/ }).click();
-  await expect(page.locator('main h1')).toContainText('Sanjay Subrahmanyan');
-  await expect(page.getByText('Music Academy · Tue 22 Dec · 6:00 pm')).toBeVisible();
-  expect(await readTable<StoredEvent>(page, 'events')).toMatchObject([
-    { scheduleEntryId: 'ss', deletedAt: null },
-  ]);
-});
-
-test('with no match, "Not listed? Fill it in yourself" goes back to the blank Concert', async ({
-  page,
-}) => {
-  await openAt(page, at('16:10'));
-  await plus(page);
-  await page.getByRole('button', { name: "Search What's on…" }).click();
-  const search = page.getByRole('dialog');
-  await search.getByRole('searchbox').fill('Kapali');
-  await expect(search.getByText('Nothing matches “Kapali”')).toBeVisible();
-  await search.getByRole('button', { name: 'Not listed? Fill it in yourself' }).click();
-  await expect(search).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add Artist' })).toBeVisible();
-});
-
 test('the offer goes once a Sabha is set, and shows nothing near at 11:30 pm', async ({ page }) => {
   await openAt(page, at('23:30'));
   await plus(page);
-  // Nothing near: no section, only the link, under "No Items yet".
+  // Nothing near: no section, only "No Items yet".
   await expect(offer(page)).toHaveCount(0);
   await expect(page.getByText('No Items yet')).toBeVisible();
-  await expect(page.getByRole('button', { name: "Search What's on…" })).toBeVisible();
 
   await page.clock.setFixedTime(at('16:10'));
   await page.goto('/');
@@ -199,7 +173,6 @@ test('the offer goes once a Sabha is set, and shows nothing near at 11:30 pm', a
     .first()
     .click();
   await expect(offer(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: "Search What's on…" })).toHaveCount(0);
 });
 
 test("What's on's search with no match starts a Concert, which goes back to What's on", async ({

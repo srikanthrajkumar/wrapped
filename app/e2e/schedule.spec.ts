@@ -8,6 +8,7 @@ import type { ScheduleEntry } from '../src/model';
 import {
   failWritesOnDemand,
   finishFirstLaunch,
+  logConcert,
   readTable,
   setFailingWrites,
   storeSchedule,
@@ -254,7 +255,7 @@ test('Add Artist finds an Artist the Schedule bills, and adds them once', async 
   await page.goto('/');
   await finishFirstLaunch(page);
   await storeEntries(page, [brothers()]);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('button', { name: 'Add Artist' }).click();
   await page.getByRole('searchbox', { name: 'Search Artists' }).fill('ramad');
   const sheet = page.getByRole('dialog', { name: 'Add Artist' });

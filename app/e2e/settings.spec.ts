@@ -7,16 +7,17 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import {
+  tab,
   failWritesOnDemand,
   finishFirstLaunch,
   holdOfflineReady,
+  logConcert,
   openHub,
   openSettings,
   readMeta,
   releaseOfflineReady,
   setFailingWrites,
   storagePersisted,
-  tab,
 } from './helpers';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -76,7 +77,7 @@ async function rowOnEachTab(page: Page, row: Locator): Promise<boolean> {
 async function newConcert(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
 }
 

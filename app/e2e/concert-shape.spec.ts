@@ -3,7 +3,7 @@
 // Role chosen for a known Artist, and "Log a Concert" in reach while a Concert is open.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch } from './helpers';
+import { finishFirstLaunch, logConcert } from './helpers';
 
 async function addArtist(page: Page, name: string) {
   await page.getByRole('button', { name: 'Add Artist' }).click();
@@ -15,7 +15,7 @@ test('the Artists it is known by, the Stage by Role, a rename, and a second Conc
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
 
   // Before any Artist, the heading adds one.
   const heading = page.getByRole('heading', { level: 1 });
@@ -65,9 +65,12 @@ test('the Artists it is known by, the Stage by Role, a rename, and a second Conc
   await expect(stage.nth(1)).toContainText('Akkarai Subbalakshmi');
 
   // Season: the open Concert is the hero, and another Concert can be started.
-  await page.getByRole('main').getByRole('link', { name: 'Season' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Season' })
+    .click();
   await expect(page.getByRole('region', { name: 'Now' }).getByRole('link')).toHaveText(/^Ranjani/);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await expect(heading).toHaveText('Add Artist');
 
   // The old name still finds the Artist, and their usual Role is chosen for them.
@@ -86,7 +89,7 @@ test('the Artists it is known by, the Stage by Role, a rename, and a second Conc
 test('the Concert reads Items, Stage, Note, and Colours is a dot', async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await addArtist(page, 'Ranjani');
   await page.getByRole('button', { name: 'Add “Ranjani” as a new Artist' }).click();
   await page.getByRole('button', { name: 'Vocal' }).click();

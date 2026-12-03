@@ -5,12 +5,12 @@
 
 import { devices, expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { finishFirstLaunch, openSettings, readTable, tab } from './helpers';
+import { tab, finishFirstLaunch, logConcert, openSettings, readTable } from './helpers';
 
 async function newConcert(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
 }
 
@@ -252,7 +252,7 @@ test.describe('the back gesture', () => {
     await page.locator('main').getByRole('link', { name: 'Season' }).click();
     await expect(page).toHaveURL(/\/$/);
     expect(await page.evaluate(() => history.length)).toBe(entries);
-    await expect(page.getByRole('button', { name: 'Log a Concert' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Log a Concert' })).toBeVisible();
   });
 
   // Nothing lost (constitution IV): back mid-typing leaves the editor at once, and the note is

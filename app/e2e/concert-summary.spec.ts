@@ -3,7 +3,7 @@
 // still editable after, with every Item kept.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readMeta, readTable } from './helpers';
+import { finishFirstLaunch, logConcert, readMeta, readTable } from './helpers';
 
 const START = new Date('2026-12-14T18:30:00');
 const MINUTE = 60 * 1000;
@@ -21,7 +21,7 @@ test('the summary shows once, after the Concert ends, and the Concert stays edit
   await page.clock.setFixedTime(START);
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   await page.getByRole('link', { name: 'Done' }).click();
