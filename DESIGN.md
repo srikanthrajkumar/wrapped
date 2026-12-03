@@ -383,7 +383,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     label (Remove Layavinyasam, Edit order) starts or ends on the gutter.
 - **Thumb zone.** Primary actions sit in the bottom third: the fixed "Add Item" bar, the
   docked search box, "Done" and "Next Item →". What's on's bottom bar holds its search bar
-  (2026-11-09); Season's + sits at the hero's right. The page keeps room for everything docked at the
+  (2026-11-09) and the calendar + (2026-12-03); Season's + sits at the hero's right. The page keeps room for everything docked at the
   bottom (the action, any Undo bars, the tab bar): a field moved to behind them scrolls up above
   them.
 - **Pushed screens' top bar** (decided 2026-11-01). The top centre belongs to the Dynamic Island,
@@ -412,12 +412,13 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     "Wrapped" names only the stats and Cards that come later at the Diary's top, and "Season"
     only the tab. The store keeps `planned` for Shortlisted (ADR 0010).
   - **Only the hub has a curtain.** Shortlist and Diary take the plain tab header.
-  - **Three chevrons on the hub, and no more:** one on each section's header, Today (What's
-    on), Shortlist and Diary ("The section pattern"). A chevron means "this opens a page". The
-    hero has none, though the whole hero opens its Event; rows have none.
+  - **Two chevrons on the hub, and no more:** on the Shortlist's and the Diary's headers ("The
+    section pattern"). A chevron means "this opens a page". Today's header has one only when
+    Today has no rows; with rows, its list's last row opens What's on (2026-12-03). The hero
+    has none, though the whole hero opens its Event; rows have none.
   - **The bottom stack** is one frame, the same on every tab: the search bar (What's on
     only; the Maintainer took it off the hub on seeing the mockup, since it filtered nothing
-    the hub shows), then the install strip (FB-46: thin, only in a browser tab), then the tab
+    the hub shows) with What's on's calendar + beside it ("What's on"), then the install strip (FB-46: thin, only in a browser tab), then the tab
     bar. It is fixed to the screen's bottom edge, with its height kept as room at the page's
     end; never sticky, which Safari on iOS 26 leaves where its toolbar was once the toolbar
     hides.
@@ -505,16 +506,22 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     before 3:30, dusk before 5:30, then evening; placeholder words), and each concert is its
     own way in, 12px apart: its name in `title` 600 over its line. A Heard concert is never
     part of a choice: it is the one the rasika chose.
-  - **The +** (the Maintainer, 2026-11-08 and 2026-11-13) starts a Concert that is not on the
-    Schedule straight into logging, spoken "Log a Concert": a 28px mark in a 48px target, its
-    right arm on the hub's column. It still starts another, a past one included, while one is
-    in progress, one per tap. Settings has left the curtain for the tab bar ("Navigation").
-    The blank Concert it opens offers the Schedule's listings near its time, so a listed
-    concert is one more tap (decided 2026-11-22; "Event screen", docs/design/log-entry.md).
+  - **The +** (the Maintainer, 2026-11-08, 2026-11-13 and 2026-12-03), spoken "Log a Concert":
+    a 28px mark in a 48px target, its right arm on the hub's column. It opens What's on at
+    today, as Today's last row does (the Maintainer, 2026-12-03: "It is two buttons then
+    expected to take you to what's on"): a listed concert is picked there ("I'm here"), and one
+    not listed is started with the calendar + beside What's on's search, which makes the blank
+    Concert the + used to make (docs/design/log-entry.md). Settings has left the curtain for the
+    tab bar ("Navigation").
   - **Today** (SF-D26, SF-D27, SF-D37; the Maintainer, 2026-11-13, replacing "Starting soon"
     and its door): the first section, always labelled "Today" while anything is on or ahead.
-    Its header opens What's on and counts today's concerts not yet over; its panel holds up to
-    four rows ("The row"), each saying how close it is. Only concerts under way or in the next
+    Its panel holds up to four rows ("The row"), each saying how close it is, and ends in one
+    more: "See all 8 left today", `body` 600 in ink with an arrow at its end, which opens
+    What's on and counts today's concerts not yet over ("See the 1 left today" for one). The
+    header is the word alone, with no count and no chevron (the Maintainer, 2026-12-03: "I can
+    imagine that someone thinks that there are only 4 kutcheris in the day and misses the 7";
+    the A of the mockups, https://claude.ai/artifact/JufFM1isNuFy3QCszbQEFL). With no rows (the empty
+    state), the header keeps its count and chevron and is the way in. Only concerts under way or in the next
     slot qualify: the next start time today and any within 30 minutes of it, however far off
     (at 4:10 it shows the 6:00 to 6:30 slot, never nothing while today has one). The rasika's
     Shortlisted ones among them come first, then the rest of the next slot by time and Sabha,
@@ -523,13 +530,13 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     two (docs/design/screens/hub.md, decision 1, the user, 2026-11-21, over the Maintainer's
     "always labelled Today" of 2026-11-13): the hub never shows one concert twice. Once nothing
     besides the hero is left today, the section is the next day's, as it was already while the
-    hero was being logged. The header's count is still the day's, the hero's included.
+    hero was being logged. The last row's count is still the day's, the hero's included.
   - **Tomorrow** (the Maintainer, 2026-11-13): once nothing is left today the first section is
     the next day's with a concert, labelled "Tomorrow", or by its day when it is further off:
     its first four rows in start order, with their clock times, a Shortlisted one marked where
     it falls; **the hero's concerts taken out first** (decision 1, 2026-11-21), and a day whose
-    only concert is the hero's passed over for the next. The header counts that day's concerts
-    and opens What's on at that day. No large empty state stands there.
+    only concert is the hero's passed over for the next. Its last row counts that day's
+    concerts ("See all 5 tomorrow", "See all 5 on Tue 22 Dec") and opens What's on at that day. No large empty state stands there.
   - **Shortlist**: its header alone, as it has no rows ("The section pattern"). Its count, and
     under its label when: today's by slot ("1 in 20 min" and "1 on now" in full ink, "2 at
     6:45 pm"), tomorrow's as "1 tomorrow", the days further ahead by day ("1 on Wed"); three
@@ -541,7 +548,8 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     2026-11-21), so with only the hero heard it is the header and its count alone. With nothing heard it is the header alone,
     saying "Nothing heard yet", so the hub is the same three sections on day one (the council,
     2026-11-13). No graph and no stats (the Maintainer, 2026-11-11).
-  - **Three chevrons, and no more**: one on each of the three headers.
+  - **Two chevrons, and no more**: the Shortlist's and the Diary's headers; Today's only when it
+    has no rows.
   - **One word for one day** (docs/design/screens/hub.md, decision 2, the user, 2026-11-21):
     wherever the hub names today or tomorrow, it says "Today" or "Tomorrow" (the hero, the
     first section's header, the lapse question, the Shortlist line, the Diary row). Other days
@@ -573,7 +581,14 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
 - **What's on** (Part 3; the Maintainer, 2026-11-09 and 2026-11-11): the full list, one tap
   below Season, never a tab, and it must breathe: it is the most important list. A pushed page:
   its top bar ("‹ Season"), its name in `heading` 700, the strip of days, then every day from
-  today on, by day; in the bottom stack, its search bar. Opened from the hub it starts from
+  today on, by day; in the bottom stack, its search bar and, beside it, the calendar +.
+  **The calendar +** (the Maintainer, 2026-12-03, their pick of six marks) logs a concert that
+  isn't listed: a 48px round button in the search bar's own fill, the calendar-with-a-plus mark
+  in ink, never the contrast colour, as it isn't a call to action; spoken "Log a Concert". One
+  tap makes a blank Concert dated now and opens it, its back chevron "‹ What's on"
+  ("Event screen"); it starts another, a past one included, while one is in progress, one per
+  tap. With nothing listed at all (after the season, or no Schedule on the phone), it stands
+  alone at the bottom stack's right, so a concert can always be logged. Opened from the hub it starts from
   today, at its very top, whatever was picked before; coming back from an Event, a sheet or
   another tab finds it as it was left, on the days gone or from today, at the same place: kept
   by the day at the top of the screen as the page goes and held there before the first paint
@@ -854,12 +869,13 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     heading. Nothing follows the last Item: a Concert ends on its own (walkthrough S13; see
     "Finishing a Concert").
   - **A blank Concert offers its listings** (G, decided by the user 2026-11-22,
-    docs/design/log-entry.md). On a Concert the + made (or What's on's "Not listed? Start a
-    Concert"), while it has no Artist and no Sabha and is still a Concert with no title, its
+    docs/design/log-entry.md). On a Concert What's on's calendar + made (or its "Not listed?
+    Start a Concert"), while it has no Artist and no Sabha and is still a Concert with no title, its
     empty middle holds one section in the
     section pattern, in place of "No Items yet" (above the Items once there are some): "Is it
-    one of these?", with "On now or within the hour · tap to fill it in" under it while its time
-    is now (else "Near 4:00 pm · tap to fill it in"), and a panel of up to four listings near
+    one of these?", with nothing under it while its time is now (the rows show their times, and a
+    row looks like it can be tapped: the Maintainer, 2026-12-03) and "Near 4:00 pm" when it isn't,
+    and a panel of up to four listings near
     its own date and time (started up to 2½ hours before it or starting within the hour after
     it; none cancelled or heard), drawn as What's on draws them: the rasika's Shortlisted ones
     first, then nearest to its time, a slot's concerts in Sabha order. They are worked out when
@@ -868,13 +884,9 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     "I'm here" does, or opens the rasika's own if Shortlisted; anything entered in the blank one
     (Items, a Note, an Item being typed) moves to it, and the blank one is taken back, in one
     transaction, with an Undo bar named for the listing ("NJ Nandini · Undo") that brings it back
-    as it was until the Event is next changed. Under the panel, or alone under "No Items yet"
-    with nothing near, a quiet Action row, "Search What's on…" (its magnifier on the 24px column,
-    `body`, muted, regular weight), shows while the Concert's date is in the Schedule's span (its
-    first listing's day to a week after its last; a builder's call); it opens the docked search
-    over the whole Season, by Artist or Sabha, the Concert's own day first, and with no match
-    pins "Not listed? Fill it in yourself" (builder's words), which closes it. Outside the span,
-    or with no Schedule on the phone, the blank Concert is as it was.
+    as it was until the Event is next changed. It has no search of its own (the Maintainer,
+    2026-12-03: "we can't ask them to search there"): it was started from What's on, and its back
+    chevron goes there. With nothing near, it is as it was.
   - Its top bar's back chevron names the page it was opened from, in its tab: "‹ Season",
     "‹ What's on", "‹ Shortlist" or "‹ Diary" ("Navigation"). The tab bar stays in view.
 - **Item editor (DD4):** top bar "‹ Music Academy" (the Event's Sabha). The bottom bar holds
@@ -1229,7 +1241,7 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
   panel in the best match's place, the same words in every search, so "Use what I typed" or
   "Add new" is one row up; screen readers hear "No matches". On What's on, a search with no match pins
   "Not listed? Start a Concert" there (E2, decided 2026-11-22): a + on the 24px column, `body`,
-  muted, regular weight; it makes a blank Concert dated now, as Season's + does, and opens it,
+  muted, regular weight; it makes a blank Concert dated now, as the calendar + does, and opens it,
   its back chevron "‹ What's on". What was typed is put in no field. Without the catalog on the phone,
   the box still works and one muted line at the top reads "Catalog not on this phone yet. What
   you type is kept and can be matched later in Tidy."
@@ -1533,8 +1545,7 @@ matches", "Show Past", "What's on",
 | Home                         | New catalog (FR-038)                                                                                                                                                                                           | "An updated song catalog is ready."                                                                                                                                                                                       | Update · Later             |
 | Any search                   | No match                                                                                                                                                                                                       | "Nothing matches “…”"                                                                                                                                                                                                     |                            |
 | What's on search             | No match (E2)                                                                                                                                                                                                  | "Nothing matches “…”"                                                                                                                                                                                                     | Not listed? Start a Concert |
-| Event, blank Concert         | Listings near its time, while it has no Artist and no Sabha; under the label, while its time is not now, Near 4:00 pm · tap to fill it in                                                                     | "Is it one of these?" · "On now or within the hour · tap to fill it in"                                                                                                                                                   | Search What's on…          |
-| Search What's on             | No match, from a blank Concert                                                                                                                                                                                 | "Nothing matches “…”"                                                                                                                                                                                                     | Not listed? Fill it in yourself |
+| Event, blank Concert         | Listings near its time, while it has no Artist and no Sabha; under the label, while its time is not now, Near 4:00 pm                                                                                        | "Is it one of these?"                                                                                                                                                   |                            |
 | Undo bar                     | A blank Concert filled from a listing: the bar names who the listing is known by, as NJ Nandini                                                                                                                | The listing's name                                                                                                                                                                                                        | Undo                       |
 | Item search                  | No catalog                                                                                                                                                                                                     | "Catalog not on this phone yet. What you type is kept and can be matched later in Tidy."                                                                                                                                  |                            |
 | Undo bar                     | After a delete                                                                                                                                                                                                 | "Item 5 deleted" (or "Artist removed", "Concert deleted")                                                                                                                                                                 | Undo                       |
@@ -1639,3 +1650,4 @@ in the phase that builds it):
 | 2026-11-28 | A wide screen stays a phone: over 600px, one centred 430px column (`--column`) with everything fixed kept inside it, the sides a quiet tint of the page a step darker than the column (B of three, the council unanimous; near-black and Silk rejected), the column's own thin scrollbar, and hover states for a mouse only. Not a desktop layout. |
 | 2026-11-28 | Settings' first view, the Maintainer's pick of three (B): one Account row first (name, email, chevron) opening an Account page with who is signed in, "Sign out other devices", Privacy (moved from the first view's account panel) and "Request account deletion" as a mailto: to privacy@carnatic.live; signed out, only "Not signed in". Send feedback and the Maintainer's link share a panel. One council round at 390px (two Claude reviewers and Codex; B 8.0, A 7.3, C 6.5) built two fixes: the deletion row says it opens mail ("Delete account · Write to" read as deleting in the app), and the Account row's email stays on one line. Not built: Privacy back into the first panel (one reviewer), a "This phone" label (one reviewer; Codex against). The wide screen's sides are now the root's background, so a full-page capture or a scroll past the window no longer shows the page colour above the window's height. |
 | 2026-11-28 | First launch's Welcome redesigned after the Maintainer found it bland and the Google button ugly (it sat in a hard white box). The box: Google's button frame holds a light page, and a frame whose colour scheme differs from its page's gets an opaque backdrop; its holder is now `color-scheme: light`, checked in WebKit and Chromium, dark and light, at 390px and in the laptop column. The page: three variants at 390px in both themes, A (today's layout tuned), B (Silk over the whole screen, the kolam as a seal on it), C (Silk in a rounded window, the kolam across its foot); a Codex council read scored them 6, 8 and 7. The Maintainer first picked B with its seal lowered, then changed to C: Silk in a window at the top of every first-launch step, the kolam on a disc across its foot, the name and sentence centred under it. Google's white `outline` button in both themes at a fill's width, and one muted line under it, "Signing in keeps your diary backed up." A sharper Silk (`mixing` 0 to 0.28) was tried and dropped: the folds stayed soft, so Silk is unchanged. |
+| 2026-12-03 | The home page's way to the rest of the day, and the +, from the Maintainer's "the main CTA is way too surreptitious ... someone thinks that there are only 4 kutcheris in the day and misses the 7", decided one decision at a time on mockups at 390px (https://claude.ai/artifact/JufFM1isNuFy3QCszbQEFL; Codex's critique of four), with real users now, so nothing on the page moves: Today's list ends in a row, "See all 8 left today" with an arrow, opening What's on, and its header is the word alone (A; a filled button, a band, and cards for each section not chosen). The + opens What's on at today ("It is two buttons then expected to take you to what's on"); a concert not listed is logged with a calendar + beside What's on's search, in the search bar's fill (their pick of six marks: plus, plus with no fill, pencil plus, note plus, calendar plus, pencil), which makes the blank Concert the + used to make. Weighed against the 2026-11-22 reasons for a one-tap +: a listed concert at the hall is 3 taps (was 2), one not listed 2 (was 1). The blank Concert keeps "Is it one of these?" as built, with no line under it while its time is now ("tap to fill it in" read as filler) and no search of its own ("we can't ask them to search there"). Not chosen: the + straight to What's on with no mark beside the search (an unlisted concert 3 taps and typing); the nearby concerts as the blank Concert's title. |

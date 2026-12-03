@@ -5,13 +5,19 @@
 
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { failWritesOnDemand, finishFirstLaunch, readMeta, setFailingWrites } from './helpers';
+import {
+  failWritesOnDemand,
+  finishFirstLaunch,
+  logConcert,
+  readMeta,
+  setFailingWrites,
+} from './helpers';
 
 test('a failed save stays on screen as "Not saved", exports, and retries', async ({ page }) => {
   await failWritesOnDemand(page);
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   const tala = page.getByRole('button', { name: /^Tala,/ });

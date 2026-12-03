@@ -67,6 +67,8 @@ export const MESSAGES = {
    */
   spine: {
     whatsOn: "What's on",
+    /** The hub's +, and What's on's mark beside its search (the Maintainer, 2026-12-03). */
+    logConcert: 'Log a Concert',
     /** The hero's choice between Shortlisted concerts in one slot. */
     pick: (slot: string) => `Pick your ${slot}`,
     /** A concert inside the hour, on a row, the hero and the Shortlist's line. */
@@ -91,6 +93,10 @@ export const MESSAGES = {
     onNowCount: (count: number) => `${count} on now`,
     /** Tomorrow, as the hub names it everywhere (the hub spec's decision 2). */
     tomorrowCount: (count: number) => `${count} tomorrow`,
+    /** The last row of the hub's Today, into What's on (the Maintainer, 2026-12-03). */
+    seeAll: (count: number, when: string) =>
+      count === 1 ? `See the 1 ${when}` : `See all ${count} ${when}`,
+    seeAllWhen: { today: 'left today', tomorrow: 'tomorrow', on: (day: string) => `on ${day}` },
     /** Earlier today, folded to one line on What's on. */
     earlier: 'Earlier today',
     /** The lapse card (SF-D24). */
@@ -161,13 +167,8 @@ export const MESSAGES = {
   /** A blank Concert offering the listings near its time (G, docs/design/log-entry.md). */
   offer: {
     title: 'Is it one of these?',
-    onNow: 'On now or within the hour · tap to fill it in',
-    near: (time: string) => `Near ${time} · tap to fill it in`,
-    search: "Search What's on…",
-    searchLabel: "Search What's on",
-    results: 'Listings, best match last',
-    /** Pinned over a search of What's on that finds nothing: back to the blank Concert. */
-    notListed: 'Not listed? Fill it in yourself',
+    /** Only when the Concert's time isn't now: the rows are near it, not near the clock. */
+    near: (time: string) => `Near ${time}`,
   },
   /** Home, while the app isn't ready for offline; Settings shows it always. */
   offline: {

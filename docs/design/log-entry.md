@@ -7,6 +7,27 @@ Codex). Built the same day (see "As built").
 **Review page:** https://claude.ai/artifact/H8iD2Q1xyytaYP49zCdaku (the renders, the mocks, the
 measurements and the council's scores).
 
+## Changed 2026-12-03
+
+The Maintainer, on the home page's mockups (https://claude.ai/artifact/JufFM1isNuFy3QCszbQEFL),
+one decision at a time, with these reasons weighed:
+
+- **The + opens What's on at today** ("It is two buttons then expected to take you to what's
+  on"), as Today's "See all 8 left today" does. A listed concert is picked there.
+- **A concert not listed** is logged with the **calendar +** beside What's on's search: a
+  round button in the search bar's own fill, never the contrast colour (their pick of six
+  marks). It makes the blank Concert the + used to make, its back chevron "‹ What's on". With
+  nothing listed at all, it stands alone in the bottom stack, so a concert can always be logged.
+- **The blank Concert** keeps "Is it one of these?" as built, with no line under it while its
+  time is now ("tap to fill it in" read as filler; "Near 4:00 pm" stays when the time is
+  changed), and **no search of its own** ("we can't ask them to search there"): it was started
+  from What's on. "Search What's on…" and its "Not listed? Fill it in yourself" are gone.
+
+What it costs, against the table below: a listed concert at the hall is 3 taps (+ › the
+concert › "I'm here"), was 2; one not listed is 2 (+ › calendar +), was 1; after the season, 2,
+was 1; a listed one logged later the same day, 4. The sections below are the 2026-11-22
+decision as it was; where they differ, this section wins.
+
 ## Decisions
 
 | # | Decision | Chosen | Council, round 2 |

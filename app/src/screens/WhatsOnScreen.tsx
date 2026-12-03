@@ -13,6 +13,7 @@
 import {
   IconCalendar,
   IconCalendarMonth,
+  IconCalendarPlus,
   IconCheck,
   IconChevronDown,
   IconChevronLeft,
@@ -64,12 +65,18 @@ import {
   type SeasonName,
 } from './season-filter';
 import { byStart, listed, owned, underWay, type Concert, type Notes } from './spine';
+import { sweepNewConcerts } from './new-concert';
 import { startConcert } from './start-concert';
 import { timeline, type TimelineDay } from './timeline';
 import { onlyEarlier, todayParts } from './today-folds';
 import { useConcertSheets, useSeason } from './use-season';
 
 export function WhatsOnScreen() {
+  // A new Concert left untouched, whose take-back hasn't happened yet, goes now: blank Concerts
+  // are started here and come back here (the Maintainer, 2026-12-03), as Season does.
+  useEffect(() => {
+    void sweepNewConcerts();
+  }, []);
   // Opened from the hub, What's on starts afresh: from today, at its top. Come back to from an
   // Event, or switched back to from another tab, it is as it was left.
   useState(() => {
@@ -358,6 +365,15 @@ function WhatsOnView() {
       {/* A new Concert checked on its way out is set aside meanwhile: if it is kept, the Season
           was never empty, so the bottom bar keeps the search bar it showed. */}
       {bare && data.settling && <BarHold />}
+      {/* With nothing listed (after the season, say), the mark alone, so a concert can still be
+          logged: the hub's + comes here. */}
+      {bare && !data.settling && (
+        <BottomDock>
+          <div className="flex justify-end">
+            <LogConcert />
+          </div>
+        </BottomDock>
+      )}
       {!bare && (
         <>
           <DayStrip
@@ -373,11 +389,16 @@ function WhatsOnView() {
             onCalendar={setCalendar}
           />
           <BottomDock>
-            <SearchBar
-              filter={filter}
-              onOpen={() => setSearching(true)}
-              onClear={() => setFilter(NO_FILTER)}
-            />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <SearchBar
+                  filter={filter}
+                  onOpen={() => setSearching(true)}
+                  onClear={() => setFilter(NO_FILTER)}
+                />
+              </div>
+              <LogConcert />
+            </div>
           </BottomDock>
           <SearchSheet
             open={searching}
@@ -868,6 +889,30 @@ const filterParts = (filter: Filter) => [
   ...filter.picks.map((pick) => pick.name),
   ...filter.kinds.map(kindName),
 ];
+
+/**
+ * Beside the search, the way to log a concert that isn't listed (the Maintainer, 2026-12-03): a
+ * blank Concert dated now (screens/start-concert.ts), opened at once, as the hub's + did. In the
+ * search bar's own fill, so it isn't a call to action; the calendar with a plus, the Maintainer's
+ * pick of six.
+ */
+function LogConcert() {
+  const [, navigate] = useLocation();
+  return (
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label={MESSAGES.spine.logConcert}
+      className="shrink-0 rounded-full text-foreground"
+      onClick={async () => {
+        const event = await startConcert();
+        if (event) navigate(`/event/${event.id}`);
+      }}
+    >
+      <IconCalendarPlus aria-hidden className="size-6" />
+    </Button>
+  );
+}
 
 /**
  * The search bar (the Maintainer, 2026-11-09, "Maps-style"): one rounded bar in the shell's

@@ -4,13 +4,13 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
-import { finishFirstLaunch } from './helpers';
+import { finishFirstLaunch, logConcert } from './helpers';
 
 /** A new Concert's facts sheet, open. */
 async function openFacts(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('button', { name: /Sat|Sun|Mon|Tue|Wed|Thu|Fri/ }).click();
   return page.getByRole('dialog');
 }
@@ -35,7 +35,7 @@ test('a kind chip is named once, and a Lecdem waiting on its title raises no key
 test("every child of the Item's Ragas list is a list item", async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   const ragas = page.getByRole('list', { name: 'Ragas, in order' });
