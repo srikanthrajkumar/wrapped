@@ -158,14 +158,19 @@ Not chosen:
   Items.
 - **Spoken:** each Raga is "Kanada, Raga 2 of 3", with ", guess" when it is one.
 - With no Raga, the line shows a lone "?", spoken "Raga, unknown", as built.
+- **While every Raga is "?"** (an RTP starts with one), the + is not shown: the first Raga is
+  picked from its "?", never added after it. On Android a tap on the narrow "?" landed on the +'s
+  48px target, so a rasika's Raga went in as Raga 2 after a "?" (2026-12-09).
 
 **The Raga's sheet** (Raga 2 of 3, say):
 
-- The title "Raga 2", spoken "Raga 2 of 3". Then "Now: Kanada", the chips, and the box, whose
-  placeholder follows the title ("Raga 2…").
+- The title "Raga 2", spoken "Raga 2 of 3". Then "Now: Kanada", the move line, the chips, and
+  the box, whose placeholder follows the title ("Raga 2…").
 - **The chips:** with two or more Ragas, "?" and "Not sure". "N/A" means nothing for one Raga of
   several; "Remove" does that job. A lone Raga keeps "?", "Not sure" and "N/A", as built.
-- **"← Earlier", "Later →" and "Remove"** share one line under the chips:
+- **"← Earlier", "Later →" and "Remove"** share one line in the sheet's header, under "Now:"
+  (2026-12-09; it was under the chips, which step aside when the keyboard leaves little room, and
+  took Remove out of reach on Android):
   - "Earlier" and "Later" keep fixed places, each a whole 48px target. At the ends one is dimmed
     and aria-disabled, never removed, so the next tap never lands on the wrong control.
   - "Remove" sits at the right, at least 24px clear of "Later". At 200% text it drops to its own
@@ -179,9 +184,8 @@ Not chosen:
 - **After "Remove",** the sheet closes and the Raga is removed at once, saved, with no Undo
   (2026-11-25).
   - Focus goes to the Raga that took its place, or to the + if the last one went.
-- **When the room is short** (search.md, signed off), the move line steps aside only once
-  something is typed in the box and the best match would be cut. It comes back when the box is
-  cleared or the keyboard falls. Moving needs no typing, so the line is always there for a move.
+- **When the room is short** (search.md, signed off), the chips step aside only once something
+  is typed in the box and the best match would be cut. The move line, in the header, never does.
 
 Not chosen:
 
@@ -248,9 +252,9 @@ fold's panel, in the order a concert takes them.
   - One is selected: 600, ink, underlined. The others are in ink with the faint value
     underline, never muted, so they read as tappable. The first is selected by default, and
     tapping another selects it. It is spoken "Kalyani, selected, 2 of 3".
-  - Under the line, "?" and "Not sure", acting on the selected Raga. Then "← Earlier", "Later →"
-    and "Remove", acting on it too, in fixed places, as decision 2's sheet orders them: changing
-    before reordering.
+  - Under the line, "← Earlier", "Later →" and "Remove", acting on the selected Raga, in fixed
+    places, in the header as decision 2's sheet has them, so the keyboard never hides them. Then
+    "?" and "Not sure", acting on it too.
   - A quiet "+ Another Raga" adds one at the end and selects it.
   - The Action row "Use the Item’s Raga only" sends the whole part back to following, at once,
     with no Undo.

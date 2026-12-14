@@ -290,18 +290,21 @@ export function PartSheet({
         }
         onSave(ragas.map((raga, index) => (index === at ? value : raga)));
       }}
+      // Move and Remove in the header, always in reach, as for the Item's own Ragas.
+      kept={
+        !adding && (
+          <MoveLine
+            index={at}
+            count={ragas.length}
+            name={slotText(current)}
+            onMove={move}
+            onRemove={() => onRemove(at)}
+          />
+        )
+      }
       extra={
-        // One group on a 48px rhythm: the move line, "+ Another Raga", the Action row.
+        // One group on a 48px rhythm: "+ Another Raga", the Action row.
         <div className="flex flex-col">
-          {!adding && (
-            <MoveLine
-              index={at}
-              count={ragas.length}
-              name={slotText(current)}
-              onMove={move}
-              onRemove={() => onRemove(at)}
-            />
-          )}
           {another}
           <ActionRow onClick={onFollow}>Use the Item’s Raga only</ActionRow>
         </div>
