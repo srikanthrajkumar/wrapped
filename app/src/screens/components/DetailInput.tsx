@@ -145,6 +145,7 @@ export function DetailInput({
   onChange,
   extra,
   head,
+  kept,
   na = true,
   placeholder,
   description,
@@ -169,8 +170,14 @@ export function DetailInput({
   /** What the Composition says, to offer "Use catalog value" on an Override. */
   suggested?: DetailValue | null;
   onChange(value: DetailValue): void;
-  /** More controls under the chips: the Nadai row for a Tala, move and remove for a Raga. */
+  /** More controls under the chips: the Nadai row for a Tala, "+ Another Raga". */
   extra?: ReactNode;
+  /**
+   * Controls that are always in reach, in the header under the title: move and remove for one
+   * Raga of several. The chips under the box step aside when the keyboard leaves little room,
+   * and took Remove with them (a rasika's RTP on Android, 2026-12-09).
+   */
+  kept?: ReactNode;
 }) {
   const catalogState = useCatalog();
   const catalog = catalogState.status === 'ready' ? catalogState.catalog : null;
@@ -222,7 +229,16 @@ export function DetailInput({
         ) : undefined
       }
       description={description === null ? undefined : (description ?? now)}
-      below={head}
+      below={
+        head && kept ? (
+          <div className="flex flex-col">
+            {head}
+            {kept}
+          </div>
+        ) : (
+          (head ?? kept)
+        )
+      }
     >
       {value.state === 'override' && suggested && (
         <div className="flex flex-wrap items-center gap-x-2 pb-2 text-sub text-muted-foreground">
