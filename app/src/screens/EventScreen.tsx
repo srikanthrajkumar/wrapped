@@ -14,7 +14,6 @@ import {
   IconClock,
   IconDots,
   IconGripVertical,
-  IconMetronome,
   IconMusic,
   IconPlus,
   IconTrash,
@@ -77,6 +76,7 @@ import { SheetFrame, useLingering } from './components/sheet-frame';
 import { Fold } from './components/fold';
 import { Chip } from './components/DockedSearch';
 import { KindMark } from './components/kind-mark';
+import { IconMridangam } from './components/mridangam';
 import { ListingOffer } from './components/ListingOffer';
 import { fillFromListing } from './listing-event';
 import { isNewConcert } from './new-concert';
@@ -948,12 +948,13 @@ function ItemLabel({ item, oneLine = false }: { item: Item; oneLine?: boolean })
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cn('flex items-center gap-2', !oneLine && 'flex-wrap')}>
           <span className={cn('font-semibold', fit)}>{itemTitle(item)}</span>
-          {/* A mark, not a pill, so the row keeps its height (FB-27). */}
+          {/* A mark, not a pill, so the row keeps its height (FB-27): the mridangam, in rose, so
+              the main piece, where the thani is played, is the first thing seen (2026-12-10). */}
           {item.layaVinyasam && (
-            <IconMetronome
+            <IconMridangam
               role="img"
               aria-label="Layavinyasam"
-              className="size-5 shrink-0 text-muted-foreground"
+              className="size-5 shrink-0 text-(--motif-rose)"
             />
           )}
         </span>

@@ -18,6 +18,7 @@ import {
 import { nadaiName, PART_NAMES, partRagasText, valueLine } from '../item-words';
 import { DetailInput, NadaiChips } from './DetailInput';
 import { ActionRow, ROW_SHAPE } from './rows';
+import { IconMridangam } from './mridangam';
 import { SheetFrame } from './sheet-frame';
 import { AnotherButton, MoveLine, PickLine } from './values';
 
@@ -354,6 +355,8 @@ export function LayavinyasamRow({
           }}
           className={ROW_SHAPE}
         >
+          {/* The running order's mark, beside its word, so it is learnt where it is set. */}
+          <IconMridangam aria-hidden className="size-5 shrink-0 text-muted-foreground" />
           Layavinyasam
         </button>
       </li>
@@ -375,8 +378,13 @@ export function LayavinyasamRow({
           onClick={() => !guard.held('laya') && onOpen()}
           className={cn(ROW_SHAPE, 'flex-1 flex-col items-stretch gap-0')}
         >
-          <span>Layavinyasam</span>
-          <span className="flex flex-wrap items-center gap-x-4 text-sub">
+          <span className="flex items-center gap-2">
+            {/* Rose once it is on, as the running order shows it. */}
+            <IconMridangam aria-hidden className="size-5 shrink-0 text-(--motif-rose)" />
+            Layavinyasam
+          </span>
+          {/* Under the word, past the mark (20px and the 8px gap). */}
+          <span className="flex flex-wrap items-center gap-x-4 pl-7 text-sub">
             {set ? (
               <span className="break-words text-foreground">{listed.join(', ')}</span>
             ) : (

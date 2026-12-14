@@ -298,7 +298,9 @@ outside the fold, so one tap turns it on.
 
 **The row:**
 
-- **Off:** one line, "Layavinyasam", 48px. A tap turns it on.
+- **Off:** one line, "Layavinyasam", 48px. A tap turns it on. The word follows the running
+  order's mark, the mridangam, muted; once on, the mark is rose, as in the running order, and
+  the second line starts under the word (2026-12-10).
 - **On:** its nadais are shown more plainly than a part's Ragas. The second line, in sub:
   - While no nadai is set: the Tala's nadai muted, then "+ Nadai" in ink, 16px apart, so they
     never read as a sum ("Chatusra   + Nadai"). With the Tala "?" or "N/A", just "+ Nadai".

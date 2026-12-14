@@ -80,3 +80,17 @@ test('Remove is in reach in a Raga’s sheet, with the keyboard up or down', asy
   await remove.click();
   await expect.poll(() => ragas(page)).toEqual(['Kalyani']);
 });
+
+test('the Layavinyasam shows as the mridangam: in its editor row, then in the running order', async ({
+  page,
+}) => {
+  await newRtp(page);
+  await ragaList(page).getByRole('button', { name: '?, Raga 1 of 1' }).click();
+  await pick(page, 'Kalyani');
+  await page.getByRole('switch', { name: 'Layavinyasam' }).click();
+  await expect(page.getByRole('switch', { name: 'Layavinyasam', checked: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Done' }).click();
+  // The row's mark, spoken by its name, so a screen reader hears what the drum means.
+  const row = page.getByRole('link', { name: /^1 RTP/ });
+  await expect(row.getByRole('img', { name: 'Layavinyasam' })).toBeVisible();
+});
