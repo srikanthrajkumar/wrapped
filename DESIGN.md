@@ -126,7 +126,7 @@ karnatik's "tODi" (catalog-snapshot contract).
   text (warm 0.88), so no button is brighter than the text.
 - **Restrained.** The app uses greys, the near-white (dark) or near-black (light) primary for
   actions, and the destructive red only for delete. **Rose appears only in charts** on the Wrapped
-  screen. Rose replaced the preset's emerald because black with green is Spotify's look.
+  screen, and in the Layavinyasam's mark (2026-12-10). Rose replaced the preset's emerald because black with green is Spotify's look.
 - **Amber means "something to fix"** (decided 2026-11-03), and only on Settings' season rows
   ("Storage not protected", offline logging not available): the `warning` token, oklch(0.8 0.15 75) in dark and oklch(0.53 0.12 62) in light. It is never used for a failure to save, which
   stays `destructive`.
@@ -1090,7 +1090,12 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
 - Badges: 8px.
 - Icons: Tabler, 20–22px, 2px stroke, always next to a text label unless the meaning is
   universal (back chevron, search). One exception (FB-27): an Item row marks its Layavinyasam
-  with the muted metronome mark, named "Layavinyasam" to screen readers, in place of the pill.
+  with the mridangam mark in rose, named "Layavinyasam" to screen readers, in place of the pill.
+  The thani follows the main piece, so the mark also finds the main piece in a long running
+  order. Tabler has no drum: the mark is ours (`components/mridangam.tsx`), drawn to Tabler's
+  rules, and replaced the metronome, which a rasika couldn't read (2026-12-10). The Item
+  editor's Layavinyasam row carries it too, muted while off and rose once on, so it is learnt
+  where it is set.
 
 ## Components
 
@@ -1473,7 +1478,7 @@ finicky"): every change of place now moves, briefly, in CSS only, and nothing wa
 **Don't**
 
 - Don't flash white in dark mode, on launch or between screens.
-- Don't use rose, or any accent colour, outside charts and the motif.
+- Don't use rose, or any accent colour, outside charts, the motif and the Layavinyasam's mark.
 - Don't put Colours, the note or sync status between the rasika and the next Item.
 - Don't show a toast for a save, a spinner for local work, or a confirmation for a delete.
 - Don't autofocus anything except the Item editor's search box.
@@ -1651,3 +1656,4 @@ in the phase that builds it):
 | 2026-11-28 | Settings' first view, the Maintainer's pick of three (B): one Account row first (name, email, chevron) opening an Account page with who is signed in, "Sign out other devices", Privacy (moved from the first view's account panel) and "Request account deletion" as a mailto: to privacy@carnatic.live; signed out, only "Not signed in". Send feedback and the Maintainer's link share a panel. One council round at 390px (two Claude reviewers and Codex; B 8.0, A 7.3, C 6.5) built two fixes: the deletion row says it opens mail ("Delete account · Write to" read as deleting in the app), and the Account row's email stays on one line. Not built: Privacy back into the first panel (one reviewer), a "This phone" label (one reviewer; Codex against). The wide screen's sides are now the root's background, so a full-page capture or a scroll past the window no longer shows the page colour above the window's height. |
 | 2026-11-28 | First launch's Welcome redesigned after the Maintainer found it bland and the Google button ugly (it sat in a hard white box). The box: Google's button frame holds a light page, and a frame whose colour scheme differs from its page's gets an opaque backdrop; its holder is now `color-scheme: light`, checked in WebKit and Chromium, dark and light, at 390px and in the laptop column. The page: three variants at 390px in both themes, A (today's layout tuned), B (Silk over the whole screen, the kolam as a seal on it), C (Silk in a rounded window, the kolam across its foot); a Codex council read scored them 6, 8 and 7. The Maintainer first picked B with its seal lowered, then changed to C: Silk in a window at the top of every first-launch step, the kolam on a disc across its foot, the name and sentence centred under it. Google's white `outline` button in both themes at a fill's width, and one muted line under it, "Signing in keeps your diary backed up." A sharper Silk (`mixing` 0 to 0.28) was tried and dropped: the folds stayed soft, so Silk is unchanged. |
 | 2026-12-03 | The home page's way to the rest of the day, and the +, from the Maintainer's "the main CTA is way too surreptitious ... someone thinks that there are only 4 kutcheris in the day and misses the 7", decided one decision at a time on mockups at 390px (https://claude.ai/artifact/JufFM1isNuFy3QCszbQEFL; Codex's critique of four), with real users now, so nothing on the page moves: Today's list ends in a row, "See all 8 left today" with an arrow, opening What's on, and its header is the word alone (A; a filled button, a band, and cards for each section not chosen). The + opens What's on at today ("It is two buttons then expected to take you to what's on"); a concert not listed is logged with a calendar + beside What's on's search, in the search bar's fill (their pick of six marks: plus, plus with no fill, pencil plus, note plus, calendar plus, pencil), which makes the blank Concert the + used to make. Weighed against the 2026-11-22 reasons for a one-tap +: a listed concert at the hall is 3 taps (was 2), one not listed 2 (was 1). The blank Concert keeps "Is it one of these?" as built, with no line under it while its time is now ("tap to fill it in" read as filler) and no search of its own ("we can't ask them to search there"). Not chosen: the + straight to What's on with no mark beside the search (an unlisted concert 3 taps and typing); the nearby concerts as the blank Concert's title. |
+| 2026-12-10 | The Layavinyasam's mark, after a rasika on Android couldn't read the metronome: a mridangam lying as on stage, its soru on the head turned to us, in rose, so the main piece (where the thani is played) is the first thing seen in a running order. Tabler has no drum, so it is drawn to Tabler's rules from a perspective model of the drum, reviewed by Codex (https://claude.ai/artifact/5BBTrDvT2jc5bEkoBdrm3R). The Item editor's Layavinyasam row carries it, muted while off, rose once on. Not chosen: the word "Layavinyasam" on the row (too long on a phone); the drum muted; a tinted row; the head face on (reads as a radio button); a star (says main, not why). |

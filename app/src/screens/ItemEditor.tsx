@@ -657,7 +657,10 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
                 </ValueButton>
               </span>
             )}
-            {ragas.length > 0 && (
+            {/* No + while every Raga is "?": the first Raga is picked from its "?", never added
+                after it. A narrow "?" lay under the +'s 48px target, so a tap on it on Android
+                added a Raga 2 and left Raga 1 "?" (a rasika's RTP, 2026-12-09). */}
+            {ragas.some((raga) => raga.state !== 'unknown') && (
               <span role="listitem" className="flex items-center">
                 <AddButton
                   ref={takeFocus('add')}
@@ -885,9 +888,10 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
 }
 
 /**
- * A Raga's sheet (§3): "Raga 2", spoken "Raga 2 of 3", then "Now: Kanada", the chips ("?" and
- * "Not sure" with two or more; "N/A" too for a lone Raga), "← Earlier", "Later →" and "Remove"
- * with two or more, and the box. A Raga being added (from the +) has none of the three.
+ * A Raga's sheet (§3): "Raga 2", spoken "Raga 2 of 3", then "Now: Kanada", with two or more
+ * "← Earlier", "Later →" and "Remove" under it, in the header so the keyboard never hides them,
+ * then the chips ("?" and "Not sure"; "N/A" too for a lone Raga) and the box. A Raga being added
+ * (from the +) has no move line.
  */
 function RagaSheet({
   open,
@@ -924,7 +928,7 @@ function RagaSheet({
       suggested={suggested}
       na={!several}
       onChange={onChange}
-      extra={
+      kept={
         !adding && ragas.length > 1 ? (
           <MoveLine
             index={index}

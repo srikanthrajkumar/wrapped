@@ -385,7 +385,7 @@ offsets are named only where they differ from one version to the next.
 - **Where:** the Event's Items.
 - **Versions:**
   1. Normal (`event-full`).
-  2. With the Laya mark, a metronome (`event-full`, Item 6).
+  2. With the Laya mark, a mridangam in rose (`event-full`, Item 6).
   3. Ordering: a bin and a grip, one line each, truncated (`event-order`).
 - **How they differ from U14:**
   - Aligned to the top with a 12px gap, a leading number, and the title at **600**.
@@ -784,10 +784,10 @@ offsets are named only where they differ from one version to the next.
   2. Star, 16px filled.
   3. On-now dot, 8px.
   4. Cancelled, the calendar-x, 20px.
-  5. Laya metronome, 20px.
+  5. Laya mridangam, 20px, rose.
   6. Amber dot, 10px.
 - **Shots:** `whatson-pinned` (kind, star, cancelled), `hub-now` (dot, amber), `event-full`
-  (metronome).
+  (mridangam).
 - **How they differ:** the kind mark sits 6px before the name in rows and sheets, and 8px in the
   Event title.
 - **DESIGN.md:** all described, and the code matches.
