@@ -24,10 +24,11 @@ async function newRtp(page: Page) {
   await expect.poll(() => ragas(page)).toEqual(['?']);
 }
 
+// "Use what I typed", which is there with or without a catalog: CI builds with none.
 async function pick(page: Page, raga: string) {
   const box = page.getByRole('searchbox').last();
   await box.fill(raga);
-  await page.getByRole('button', { name: raga, exact: true }).click();
+  await page.getByRole('button', { name: `Use what I typed: “${raga}”` }).click();
 }
 
 const ragaList = (page: Page) => page.getByRole('list', { name: 'Ragas, in order' });
