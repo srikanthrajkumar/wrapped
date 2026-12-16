@@ -4,7 +4,7 @@
 // pressed until it is replaced or cleared.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, logConcert, readTable } from './helpers';
 
 const FIRST = ['Vocal', 'Veena', 'Flute', 'Violin', 'Mridangam', 'Ghatam', 'Kanjira', 'Morsing'];
 const REST = [
@@ -53,7 +53,7 @@ test('eight first chips, the rest under More Roles, folding back, and no Other',
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await addArtist(page, 'Debjit Patitundi');
 
   // "Not sure" after the first chips, then the quiet line that opens the rest (2026-11-20).
@@ -116,7 +116,7 @@ test('a Role stored as Other shows pressed after the last Role, and once replace
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await addArtist(page, 'V.V.S. Murari');
   await page.getByRole('button', { name: 'Not sure' }).click();
   await expect

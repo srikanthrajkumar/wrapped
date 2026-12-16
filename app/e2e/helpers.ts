@@ -6,6 +6,15 @@ import type { ScheduleEntry } from '../src/model';
  * "Getting ready to log offline" until the service worker has cached the first phase, then
  * Start, which opens the empty home.
  */
+/**
+ * Log a Concert as the rasika does now (the Maintainer, 2026-12-03): the hub's + opens What's on,
+ * and the calendar mark beside its search starts a blank Concert and opens it.
+ */
+export async function logConcert(page: Page, tap: 'click' | 'dblclick' = 'click'): Promise<void> {
+  await page.getByRole('link', { name: 'Log a Concert' }).click();
+  await page.getByRole('button', { name: 'Log a Concert' })[tap]();
+}
+
 export async function finishFirstLaunch(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 });

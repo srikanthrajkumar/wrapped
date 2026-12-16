@@ -322,7 +322,7 @@ export function holdNewConcert(id: string, deps = defaults()): (left: boolean) =
 }
 
 /**
- * Season opened: check each new Concert still noted, if no page anywhere has it open. One open
+ * Season or What's on opened: check each new Concert still noted, if no page anywhere has it open. One open
  * here or in another tab is skipped, so it is never taken back from under its page.
  */
 export async function sweepNewConcerts(deps = defaults()): Promise<void> {

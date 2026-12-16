@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, logConcert, readTable } from './helpers';
 
 interface StoredItem {
   id: string;
@@ -27,7 +27,7 @@ const notSaved = (page: Page) => page.locator('span[aria-hidden]', { hasText: /^
 async function newRtp(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: 'RTP', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Tala,/ })).toBeVisible();

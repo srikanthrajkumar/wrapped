@@ -1,6 +1,6 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { finishFirstLaunch, tab } from './helpers';
+import { tab, finishFirstLaunch, logConcert } from './helpers';
 
 // A wide screen (DESIGN.md "Layout", "A wide screen"): over 600px the app stays a phone, one
 // 430px column centred on the window, and everything that floats (the tab bar, a bottom sheet,
@@ -62,7 +62,7 @@ for (const viewport of [
       await noSidewaysScroll(page);
 
       // A bottom sheet (Add Artist) rises inside the column.
-      await page.getByRole('button', { name: 'Log a Concert' }).click();
+      await logConcert(page);
       await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
       await page.getByRole('button', { name: 'Add Artist' }).click();
       const sheet = page.locator('[data-slot="sheet-content"]');

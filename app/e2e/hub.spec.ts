@@ -68,10 +68,14 @@ async function openAt(page: Page, time: Date, entries: ScheduleEntry[] = SUNDAY)
 
 /** The hub's first section: Today, or the next day once nothing is left today. */
 const soon = (page: Page, day = 'Today') => page.getByRole('region', { name: day, exact: true });
-/** Each of its rows, by the name it leads with. */
+/** Each of its concert rows, by the name it leads with. */
 const soonRows = async (page: Page, day = 'Today') =>
-  (await soon(page, day).getByRole('listitem').allInnerTexts()).map((text) => text.split('\n')[0]);
-const door = (page: Page) => page.locator('main a[href="/whats-on"]');
+  (await soon(page, day).locator('li[data-row]').allInnerTexts()).map(
+    (text) => text.split('\n')[0],
+  );
+/** Its way into What's on: the list's last row, or the header when it has no rows. */
+const door = (page: Page) =>
+  page.locator('main section[aria-labelledby="hub-first"] a[href="/whats-on"]');
 const sheet = (page: Page) => page.getByRole('dialog');
 const chevrons = (page: Page) => page.locator('main .tabler-icon-chevron-right');
 
@@ -95,8 +99,10 @@ test('day one: first launch once, the title and the +, three sections, and nothi
   await expect(page.getByRole('heading', { name: 'carnatic.live' })).toBeVisible();
   await finishFirstLaunch(page);
   await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
-  // The +: a 28px mark in a 48px target. Settings has left the curtain for the tab bar.
-  const plus = page.getByRole('button', { name: 'Log a Concert' });
+  // The +: a 28px mark in a 48px target, into What's on (2026-12-03). Settings has left the
+  // curtain for the tab bar.
+  const plus = page.getByRole('link', { name: 'Log a Concert' });
+  await expect(plus).toHaveAttribute('href', '/whats-on');
   expect((await plus.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   expect((await plus.locator('svg').boundingBox())!.width).toBe(28);
   await expect(page.getByRole('main').getByRole('link', { name: /^Settings/ })).toHaveCount(0);
@@ -157,15 +163,16 @@ test('at 3:40 the hub shows today’s next slot, how close it is, and What’s o
     'color',
     await first.getByText('Singer d4').evaluate((lead) => getComputedStyle(lead).color),
   );
-  // The header is the way into What's on, with the count of what is left today: the two under
-  // way, the four at 4:00 and the one at 6:00.
-  await expect(door(page)).toContainText('Today');
-  await expect(door(page)).toContainText('7');
-  // No row carries a chevron or a button of its own; each section's header does: three.
+  // The list's last row is the way into What's on, with the count of what is left today: the
+  // two under way, the four at 4:00 and the one at 6:00 (the Maintainer, 2026-12-03).
+  await expect(door(page)).toHaveText('See all 7 left today');
+  await expect(soon(page).getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  // No row carries a chevron or a button of its own; the Shortlist's and the Diary's headers
+  // do: two. Today's header has none, as its last row opens What's on.
   await expect(soon(page).getByRole('listitem').locator('.tabler-icon-chevron-right')).toHaveCount(
     0,
   );
-  await expect(chevrons(page)).toHaveCount(3);
+  await expect(chevrons(page)).toHaveCount(2);
   // The rows stand on a panel, their text on the header's column, 24px from the screen's edge.
   const column = (locator: ReturnType<Page['locator']>) =>
     locator.evaluate((node) => Math.round(node.getBoundingClientRect().left));
@@ -394,7 +401,7 @@ test('the lapse card asks once: a tap makes it Heard, the rest are kept as Misse
   // The one heard is in the Diary, and on the hub's Diary block; the Missed one is nowhere.
   const diary = page.getByRole('region', { name: 'Diary', exact: true });
   await expect(diary.locator('a[href="/diary"]')).toContainText('1');
-  await expect(chevrons(page)).toHaveCount(3);
+  await expect(chevrons(page)).toHaveCount(2);
   // Heard with nothing logged yet: its row says nothing about Items, here or in the Diary.
   await expect(diary.getByRole('listitem')).toContainText('Evening Singer');
   await expect(diary.getByRole('listitem')).not.toContainText('Item');
@@ -450,7 +457,7 @@ test('with nothing left today, Tomorrow leads, and a concert under way reads "On
   // 4:10: the 4:00 slot has begun. The next slot is 6:00, then those under way, latest first.
   await openAt(page, at('16:10'));
   expect(await soonRows(page)).toEqual(['Flautist i6Flute', 'Singer g4', 'Singer f4', 'Singer e4']);
-  const rows = soon(page).getByRole('listitem');
+  const rows = soon(page).locator('li[data-row]');
   await expect(rows.nth(0)).toContainText('6:00 pm · Sabha i6');
   // The dot and "On now" lead the facts (the row spec, 2026-11-16).
   await expect(rows.nth(1)).toContainText('On now · Sabha g4');
@@ -463,9 +470,9 @@ test('with nothing left today, Tomorrow leads, and a concert under way reads "On
   await expect(page.getByText('Nothing more today')).toHaveCount(0);
   await expect(page.getByText('Nothing else ahead')).toHaveCount(0);
   expect(await soonRows(page, 'Tomorrow')).toEqual(['Singer z']);
-  await expect(soon(page, 'Tomorrow').getByRole('listitem')).toContainText('9:00 am · Sabha z');
-  // Its header opens What's on, starting at that day.
-  await expect(door(page)).toContainText('Tomorrow');
+  await expect(soon(page, 'Tomorrow').locator('li[data-row]')).toContainText('9:00 am · Sabha z');
+  // Its last row opens What's on, starting at that day.
+  await expect(door(page)).toHaveText('See the 1 tomorrow');
   await door(page).click();
   await expect(page.getByRole('heading', { name: "What's on", exact: true })).toBeVisible();
   const first = page.locator('[data-list] section[data-place]').first();
@@ -780,7 +787,7 @@ test('the status band is clear over the hub’s curtain, and painted everywhere 
   expect(field.height).toBe(59 + 96 + 18);
   // The hero's row sits below the inset, clear of the clock.
   expect(
-    (await page.getByRole('button', { name: 'Log a Concert' }).boundingBox())!.y,
+    (await page.getByRole('link', { name: 'Log a Concert' }).boundingBox())!.y,
   ).toBeGreaterThanOrEqual(59);
   // Scrolled until the sheet reaches the band: it takes the page's colour, so no row shows
   // under the clock.
