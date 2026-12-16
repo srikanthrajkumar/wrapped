@@ -188,3 +188,20 @@ export function storedHolds(
   }
   return fieldHolds(table, field, entered, { [field]: stored });
 }
+
+/**
+ * Whether the record a journal entry was entered for is live: there and not deleted. An Artist
+ * merged into another stands as the one it was merged into, which a rename writes.
+ */
+export async function recordLive(
+  entry: Pick<JournalEntry, 'table' | 'id'>,
+  db: WrappedDB = defaultDb,
+): Promise<boolean> {
+  let row = (await db.table(entry.table).get(entry.id)) as Row | undefined;
+  if (entry.table === 'artists') {
+    for (let hops = 0; row?.mergedIntoId && hops < MAX_MERGE_HOPS; hops += 1) {
+      row = (await db.artists.get(row.mergedIntoId as string)) as Row | undefined;
+    }
+  }
+  return row !== undefined && row.deletedAt == null;
+}

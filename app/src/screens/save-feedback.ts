@@ -16,6 +16,9 @@
 // - each new record is its own entry, never merged with another attempt;
 // - Clear removes only its row's entries that an Export the rasika confirmed as saved holds,
 //   matched by value and time entered;
+// - a value copied back from before a relaunch, for a record still live, offers Try again, which
+//   re-applies it through the store action its field's screen uses; one for a record not live
+//   stays offered for Export only;
 // - screens say which targets they show, so the failures shown nowhere get the season-wide line.
 
 import { browserStorage, type BrowserStorage as Storage } from '../browser-storage';
@@ -83,6 +86,10 @@ interface Entry {
   seen?: boolean;
   /** For a copy from before a relaunch, the state it was journalled in. */
   copiedState?: JournalEntry['state'];
+  /** Copied back from storage after a relaunch, rather than entered on this page. */
+  copied?: boolean;
+  /** Its write re-applies the value through the field's store action (`Reapply`). */
+  reapplied?: boolean;
   enteredAt: string;
   /** Its place in the order entered, kept by Try again. */
   place: number;
@@ -95,6 +102,10 @@ export const NOT_SAVED_PREFIX = 'wrapped.notSaved.v1:';
 type Confirm = (entry: JournalEntry) => Promise<boolean>;
 /** Whether a value a screen read from the store is the one entered (store/journal-check.ts). */
 type Matches = (target: Target, entered: unknown, stored: unknown) => boolean;
+/** Whether the entry's record is live (store/journal-check.ts recordLive). */
+type Live = (entry: JournalEntry) => Promise<boolean>;
+/** The write that re-applies an entry's value through its field's store action, if it has one. */
+export type Reapply = (entry: JournalEntry) => Write | null;
 
 interface Copy extends Omit<JournalEntry, 'state'> {
   state?: JournalEntry['state'];
@@ -151,23 +162,42 @@ export class SaveFeedback {
   private storage: Storage | null;
   private confirm: Confirm;
   private matches: Matches;
+  private live: Live;
+  private reapply: Reapply;
 
   constructor({
     storage = browserStorage(),
     // Until the app sets its check, nothing is taken as stored: an entry stays journalled.
     confirm = async () => false,
     matches = (_target, entered, stored) => sameValue(entered, stored),
-  }: { storage?: Storage | null; confirm?: Confirm; matches?: Matches } = {}) {
+    // Until the app sets them, no record is taken as live, and nothing is re-applied.
+    live = async () => false,
+    reapply = () => null,
+  }: {
+    storage?: Storage | null;
+    confirm?: Confirm;
+    matches?: Matches;
+    live?: Live;
+    reapply?: Reapply;
+  } = {}) {
     this.storage = storage;
     this.confirm = confirm;
     this.matches = matches;
+    this.live = live;
+    this.reapply = reapply;
     this.reload();
   }
 
   /** The app's checks against the phone store, set once the store module is loaded. */
-  confirmWith(confirm: Confirm, matches?: Matches): void {
+  confirmWith(
+    confirm: Confirm,
+    matches?: Matches,
+    { live, reapply }: { live?: Live; reapply?: Reapply } = {},
+  ): void {
     this.confirm = confirm;
     if (matches) this.matches = matches;
+    if (live) this.live = live;
+    if (reapply) this.reapply = reapply;
   }
 
   /**
@@ -192,6 +222,7 @@ export class SaveFeedback {
     return this.run(target, entry.feedback.value, entry.write!, entry.kind, {
       enteredAt: entry.enteredAt,
       place: entry.place,
+      reapplied: entry.reapplied,
     });
   }
 
@@ -356,9 +387,12 @@ export class SaveFeedback {
     return found;
   }
 
-  /** Whether a failed write is still held in memory for Try again: a reload would lose it. */
+  /**
+   * Whether a failed write is still held in memory for Try again: a reload would lose it. A
+   * re-applied copy's Try again comes back after a reload too.
+   */
   hasRetryableFailures(): boolean {
-    return this.failed().some((entry) => this.canRetry(entry.target));
+    return this.failed().some((entry) => !entry.reapplied && this.canRetry(entry.target));
   }
 
   /** Whether Clear may remove `target`: Try again can't save it, and `saved` holds it as it is. */
@@ -398,20 +432,32 @@ export class SaveFeedback {
 
   /**
    * Let go of the entries the store is seen holding: copied back from before a relaunch, or
-   * written and not yet read back.
+   * written and not yet read back. A copy whose record is live gets a Try again that re-applies
+   * its value; one whose record is not live stays offered for Export only.
    */
   async reconcile(): Promise<void> {
     let changed = false;
     for (const [key, entry] of [...this.entries]) {
-      const copiedBack = entry.write === null && entry.feedback.status === 'failed';
+      const copiedBack = entry.copied === true && entry.feedback.status === 'failed';
       const unread = entry.feedback.status === 'saved' && !entry.confirmed;
       if (!copiedBack && !unread) continue;
       const edit = entry.feedback.edit;
+      const current = () => this.entries.get(key)?.feedback.edit === edit;
       const holds = await this.confirm(this.toJournal(entry)).catch(() => false);
-      if (!holds || this.entries.get(key)?.feedback.edit !== edit) continue;
-      if (copiedBack) this.entries.delete(key);
-      else entry.confirmed = true;
-      this.uncopy(entry.target);
+      if (holds && current()) {
+        if (copiedBack) this.entries.delete(key);
+        else entry.confirmed = true;
+        this.uncopy(entry.target);
+        changed = true;
+        continue;
+      }
+      if (!copiedBack || entry.write !== null || entry.kind !== 'value') continue;
+      const live = await this.live(this.toJournal(entry)).catch(() => false);
+      if (!live || !current()) continue;
+      const write = this.reapply(this.toJournal(entry));
+      if (!write) continue;
+      entry.write = write;
+      entry.reapplied = true;
       changed = true;
     }
     if (changed) this.notify();
@@ -489,12 +535,19 @@ export class SaveFeedback {
     value: unknown,
     write: () => Promise<T>,
     kind: WriteKind,
-    retried?: { enteredAt: string; place: number },
+    retried?: { enteredAt: string; place: number; reapplied?: boolean },
   ): Promise<T | undefined> {
     const edit = this.nextEdit++;
     const key = keyOf(target);
     const enteredAt = retried?.enteredAt ?? new Date().toISOString();
-    const base = { target, write: write as Write, kind, enteredAt, place: retried?.place ?? edit };
+    const base = {
+      target,
+      write: write as Write,
+      kind,
+      enteredAt,
+      place: retried?.place ?? edit,
+      reapplied: retried?.reapplied,
+    };
     this.set(key, { ...base, feedback: { status: 'saving', edit, value } });
     this.inFlight.set(key, (this.inFlight.get(key) ?? 0) + 1);
     let result: T;
@@ -550,8 +603,9 @@ export class SaveFeedback {
   }
 
   /**
-   * A value copied back from storage: shown as not saved and offered for Export only, until the
-   * store is seen holding it. The Export keeps the state it was journalled in.
+   * A value copied back from storage: shown as not saved and offered for Export, until the store
+   * is seen holding it; once its record is seen live, Try again re-applies it (`reconcile`). The
+   * Export keeps the state it was journalled in.
    */
   private adopt(copy: Copy) {
     const target: Target = { table: copy.table, id: copy.id, field: copy.field };
@@ -562,6 +616,7 @@ export class SaveFeedback {
       write: null,
       enteredAt: copy.enteredAt,
       copiedState: copy.state,
+      copied: true,
       place: this.nextEdit,
       feedback: { status: 'failed', edit: this.nextEdit++, value: copy.value },
     });

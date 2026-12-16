@@ -6,6 +6,7 @@
 // gets two rows. Under the top bar of every screen, the season-wide rows list the failures no
 // field shows.
 
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   useEffect,
   useLayoutEffect,
@@ -26,6 +27,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { dayText, timeText } from '../format';
+import { fieldsWords } from '../journal-words';
 import { MESSAGES } from '../messages';
 import { saveFeedback, type Target, type WriteKind } from '../save-feedback';
 import { reloadLoses } from '../update-offer';
@@ -369,15 +371,19 @@ export function NotSavedLine({ targets, onRetry }: { targets: Target[]; onRetry?
   );
 }
 
-/** What a failed new record was, for the season-wide row: "Concert, Mon 2 Nov, 9:17 am". */
-function describe(target: Target, value: unknown): string | null {
+/**
+ * What a failure was for, in the season-wide row: a new record by what identifies it ("Concert,
+ * Mon 2 Nov, 9:17 am"), a delete by what it names, a field by its record and name ("RTP, Raga",
+ * read from the store into `fields`).
+ */
+function describe(target: Target, value: unknown, fields: Record<string, string>): string | null {
   // A delete carries what it names.
   if (target.field === 'deletedAt') {
     return (value as { label?: string } | null)?.label ?? null;
   }
   // A renamed Artist reads by the name entered.
   if (target.table === 'artists' && target.field === 'name') return value as string;
-  if (target.field !== '*') return null;
+  if (target.field !== '*') return fields[keyOf([target])] ?? null;
   if (target.table === 'events') {
     const { date, startTime } = (value ?? {}) as { date?: string; startTime?: string | null };
     return [MESSAGES.short.concert, date && dayText(date), startTime && timeText(startTime)]
@@ -389,10 +395,14 @@ function describe(target: Target, value: unknown): string | null {
   return named?.name ?? named?.label ?? null;
 }
 
+/** At most this many named in a row with several, then "1 more". */
+const NAMED = 2;
+
 /**
  * Under the top bar of every screen: the failures no field on the screen shows (a new record, a
  * delete, a move, a value from before a relaunch), one row per kind. Values read "Not saved ·
- * Concert, Mon 2 Nov, 9:17 am" for one or "3 not saved" for several; each delete has its own row,
+ * Concert, Mon 2 Nov, 9:17 am" or "Not saved · RTP, Raga" for one, "3 not saved · RTP, Raga;
+ * Concert, Mon 2 Nov, Note; 1 more" for several; each delete has its own row,
  * "Not deleted · Concert, Mon 2 Nov", whose Try again deletes and offers Undo and whose Dismiss
  * keeps it; moves and repicks
  * share a row each. "Export failed" shows when an Export couldn't be made at all.
@@ -401,6 +411,9 @@ export function SeasonFeedback() {
   const feedback = useSaveFeedback();
   const { failed: exportFailed } = useExportState();
   const unshown = feedback.unshown();
+  // A field's record and name, read from the store.
+  const fields =
+    useLiveQuery(() => fieldsWords(unshown), [keyOf(unshown)], {} as Record<string, string>) ?? {};
   // Storage refused a copy, now or of a value still held: a reload would lose it.
   const blocked = reloadLoses(feedback);
   if (unshown.length === 0 && !exportFailed && !blocked) return null;
@@ -419,21 +432,32 @@ export function SeasonFeedback() {
       {rows.map(({ kind, targets }) => {
         const only = targets.length === 1 ? targets[0]! : null;
         const words = wordsFor(kind);
-        const what = only ? describe(only, feedback.get(only)?.value) : null;
+        const named = targets
+          .map((target) => describe(target, feedback.get(target)?.value, fields))
+          .filter((name): name is string => name !== null);
+        const what = only ? (named[0] ?? null) : null;
         const several = kind === 'value' && !only;
+        const more = targets.length - Math.min(named.length, NAMED);
+        // "RTP, Raga; Concert, Mon 2 Nov, Note; 1 more": the names each row's several are for.
+        const list = several
+          ? [
+              ...named.slice(0, NAMED),
+              ...(more > 0 && named.length > 0 ? [MESSAGES.short.more(more)] : []),
+            ].join('; ')
+          : '';
         return (
           <SafetyRow
             key={only ? `${only.table}/${only.id}/${only.field}` : kind}
             label={
               several
-                ? MESSAGES.short.count(targets.length)
+                ? [MESSAGES.short.count(targets.length), list].filter(Boolean).join(' · ')
                 : what
                   ? `${words.label} · ${what}`
                   : words.label
             }
             sentence={
               several
-                ? MESSAGES.notSavedCount(targets.length)
+                ? [MESSAGES.notSavedCount(targets.length), list].filter(Boolean).join(' ')
                 : [what, words.sentence].filter(Boolean).join(': ')
             }
             {...actionsFor(feedback, kind, targets)}

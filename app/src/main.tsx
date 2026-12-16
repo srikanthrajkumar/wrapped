@@ -6,6 +6,7 @@ import { openCatalog } from './catalog/current';
 import { watchInstall } from './install';
 import { startServiceWorker } from './pwa';
 import { StoreGate } from './screens/RescueScreen';
+import { reapplyWrite } from './screens/reapply';
 import { saveFeedback } from './screens/save-feedback';
 import { failedUndoReceipts } from './screens/undo';
 import { watchAccount } from './store/auth';
@@ -17,7 +18,7 @@ import {
   watchStore,
   watchStrayErrors,
 } from './store/health';
-import { holdsValue, storedHolds } from './store/journal-check';
+import { holdsValue, recordLive, storedHolds } from './store/journal-check';
 import { ensurePersistentStorage } from './store/persist';
 import { pruneReceipts } from './store/receipts';
 import { startScheduleFetch } from './store/schedule-fetch';
@@ -68,7 +69,11 @@ void pruneReceipts(24 * 60 * 60 * 1000, db, Date.now(), failedUndoReceipts()).ca
 // A journal entry leaves once the store is read back holding its value (docs/adr/0007): those
 // from before a relaunch now, and each new one after its write.
 // Screens use the same projections to tell when what they read back is the value entered.
-saveFeedback.confirmWith((entry) => holdsValue(entry, db), storedHolds);
+// A copy from before a relaunch, for a live record, gets Try again: it re-applies the value.
+saveFeedback.confirmWith((entry) => holdsValue(entry, db), storedHolds, {
+  live: (entry) => recordLive(entry, db),
+  reapply: reapplyWrite,
+});
 void saveFeedback.reconcile().catch(() => undefined);
 // A store slow to open is checked again once it opens.
 const unwatch = subscribeStoreHealth(() => {

@@ -55,6 +55,7 @@ export default defineConfig({
               'search.spec.ts',
               'concert-summary.spec.ts',
               'rtp-editor.spec.ts',
+              'not-saved-line.spec.ts',
             ],
           }),
     },

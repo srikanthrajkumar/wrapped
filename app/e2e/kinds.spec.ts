@@ -8,6 +8,7 @@ import {
   failWritesOnDemand,
   finishFirstLaunch,
   logConcert,
+  notSavedLabel,
   readTable,
   setFailingWrites,
 } from './helpers';
@@ -143,11 +144,11 @@ test('a Lecdem chosen with its title is journalled with it, typed and after a fa
     state: 'typed',
   });
   await title.blur();
-  await expect(page.getByText('Not saved', { exact: true }).first()).toBeVisible();
+  await expect(notSavedLabel(page).first()).toBeVisible();
 
   // The app closes: the journal still has both, and so has the Export.
   await page.reload();
-  await expect(page.getByText('Not saved', { exact: true }).first()).toBeVisible();
+  await expect(notSavedLabel(page).first()).toBeVisible();
   expect(await journalled(page, concert!.id, 'kind')).toMatchObject({
     value: { kind: 'lecdem', title: 'On Todi' },
     state: 'failed',

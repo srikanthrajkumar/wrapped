@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { ScheduleEntry } from '../src/model';
 
 /**
@@ -230,3 +230,11 @@ export async function standInKeyboard(
       [px, tell] as const,
     );
 }
+
+/**
+ * A "Not saved" line's visible label, beside its field ("Not saved") or on the season row, which
+ * names what it holds ("Not saved · RTP, Raga", "2 not saved · …"). Matching the label whole,
+ * named or not, keeps a count of 0 meaning no such line at all.
+ */
+export const notSavedLabel = (scope: Page | Locator) =>
+  scope.locator('span[aria-hidden]', { hasText: /^(\d+ not|Not) saved( · .+)?$/ });
