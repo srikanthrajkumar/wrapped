@@ -4,7 +4,7 @@
 // Maintainer, 2026-11-25). Each removal is stored, and still holds after a reload.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, notSavedLabel, readTable } from './helpers';
 
 const value = (name: string) => ({ state: 'catalog', key: name, text: name, guess: false });
 const nadai = (key: string) => ({ state: 'catalog', key, text: key, guess: false });
@@ -147,7 +147,7 @@ test('a Layavinyasam whose note is cleared turns off at once with its check, no 
   await page.getByRole('switch', { name: 'Layavinyasam', checked: true }).click();
 
   await expect.poll(async () => (await theItem(page)).layaVinyasam).toBeNull();
-  await expect(page.getByText('Not saved', { exact: true })).toHaveCount(0);
+  await expect(notSavedLabel(page)).toHaveCount(0);
   await noUndoBar(page);
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Layavinyasam', checked: false })).toBeVisible();

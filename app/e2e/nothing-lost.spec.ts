@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   failWritesOnDemand,
   finishFirstLaunch,
+  notSavedLabel,
   readTable,
   setFailingWrites,
   setHangingWrites,
@@ -28,7 +29,7 @@ test('A1: a failed first pick tried again opens its Item, and the next pick make
 
   await setFailingWrites(page, true);
   await page.getByRole('button', { name: '? Don’t know' }).click();
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await setFailingWrites(page, false);
   await page.getByRole('button', { name: 'Try again' }).click();
 
@@ -177,7 +178,7 @@ test('A7: a second colour after a failed first one keeps the first as entered', 
   await page.getByRole('button', { name: /^Colours for Sanjay/ }).click();
   await setFailingWrites(page, true);
   await page.getByRole('radio', { name: 'Red' }).click();
-  await expect(page.getByText('Not saved', { exact: true }).first()).toBeVisible();
+  await expect(notSavedLabel(page).first()).toBeVisible();
   await setFailingWrites(page, false);
 
   // The sheet shows Red as entered, so a second colour can be added to it.
@@ -224,7 +225,7 @@ test('A2: a value whose Try again is still running survives a force-close', asyn
   await setFailingWrites(page, true);
   await page.getByRole('button', { name: /^Tala,/ }).click();
   await page.getByRole('button', { name: 'Not applicable' }).click();
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await page.keyboard.press('Escape');
 
   // Try again starts, and the app is swiped away before its write finishes.
@@ -236,7 +237,9 @@ test('A2: a value whose Try again is still running survives a force-close', asyn
   context = await launch();
   page = context.pages()[0] ?? (await context.newPage());
   await page.goto('/');
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  // The season row names what it holds, and its Item is live, so it offers Try again too.
+  await expect(notSavedLabel(page)).toHaveText('Not saved · ?, Tala');
+  await expect(page.getByRole('button', { name: /^Try again\./ })).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export' }).click();
   const file = JSON.parse(readFileSync((await (await download).path())!, 'utf8'));
@@ -294,7 +297,7 @@ test('A8: a failed date edit shows as entered, in the header and when the sheet 
   await setFailingWrites(page, true);
   await page.getByLabel('Date').fill('2026-12-20');
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await expect(facts).toContainText('Sun 20 Dec');
 
   await facts.click();
@@ -337,7 +340,7 @@ test('Clear asks first, and removes only what the saved Export holds', async ({ 
   await page.getByRole('button', { name: 'Add “Sanjay” as a new Artist' }).click();
   // The write has failed before writes work again: on a slow disk it can still be waiting for
   // the store, and then it saves, leaving nothing unsaved to export (CI run 46124642726).
-  await expect(page.getByRole('dialog').getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page.getByRole('dialog'))).toBeVisible();
   await page.keyboard.press('Escape');
   await setFailingWrites(page, false);
   // After a reload the value can only be exported.
@@ -535,7 +538,7 @@ test('a Layavinyasam note typed over a failed nadai keeps the nadai entered', as
   await page.getByRole('button', { name: /^Layavinyasam, / }).click();
   await page.getByRole('group', { name: 'Nadai' }).getByRole('button', { name: 'Khanda' }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await setFailingWrites(page, false);
 
   // Typed key by key, as on a phone, after the failed nadai.

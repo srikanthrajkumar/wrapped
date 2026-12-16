@@ -49,6 +49,15 @@ round's serious findings came from those parts.
   (one `localStorage` key per receipt, each read and checked on its own), so a deleted Concert's
   Undo bar survives a reload or a kill, and their deletion receipts are kept while the bar
   exists.
+- **A copy from before a relaunch, for a live record,** gets Try again (2026-12-16): it
+  re-applies the absolute value entered through the store action its field's screen uses
+  (`screens/reapply.ts`), reading the catalog as the screen does, never waiting for it, so a
+  newer value of the same field is never written over. New records, deletes, moves, repicks,
+  the Item search text and the schedule and "were you there" answers have no such action, and a
+  Concert's kind is written with its title, which may have been saved anew since: all stay
+  Export-only, as does a copy
+  whose record is not live (deleted, or not made): it stays on the season-wide line, offered for
+  Export.
 - **One window.** The app runs as one installed window, so the journal is not synchronised
   between tabs; it is only read again when the page is shown again (`pageshow`).
 

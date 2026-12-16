@@ -6,7 +6,7 @@
 // the rescue screen show, with its cause.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, notSavedLabel, readTable } from './helpers';
 
 /**
  * From the next load: `window.loseConnections()`, `window.failOpens` (an open is refused) and
@@ -102,7 +102,7 @@ test('a value entered after the connection was lost is stored, with no rescue sc
   await page.getByRole('button', { name: 'Not applicable' }).click();
 
   await expect(tala).toHaveAccessibleName('Tala, not applicable');
-  await expect(page.getByText('Not saved', { exact: true })).toHaveCount(0);
+  await expect(notSavedLabel(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: "Can't open your season" })).toHaveCount(0);
   await expect
     .poll(async () => (await readTable<{ tala: { state: string } }>(page, 'items'))[0]?.tala)
@@ -199,7 +199,7 @@ test('after the rescue screen, Try again opens the store, and the value entered 
 
   // A value copied back after a reload is shown as not saved, for Export only (ADR 0007):
   // nothing writes it by itself, so the store still holds the Tala as it was.
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   expect((await readTable<{ tala: { state: string } }>(page, 'items'))[0]?.tala).toMatchObject({
     state: 'unknown',
   });
@@ -208,7 +208,7 @@ test('after the rescue screen, Try again opens the store, and the value entered 
   // journal empty.
   await tala.click();
   await page.getByRole('button', { name: 'Not applicable' }).click();
-  await expect(page.getByText('Not saved', { exact: true })).toHaveCount(0);
+  await expect(notSavedLabel(page)).toHaveCount(0);
   await expect(tala).toHaveAccessibleName('Tala, not applicable');
   await expect
     .poll(async () => (await readTable<{ tala: { state: string } }>(page, 'items'))[0]?.tala)

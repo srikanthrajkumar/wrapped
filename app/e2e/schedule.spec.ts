@@ -8,6 +8,7 @@ import type { ScheduleEntry } from '../src/model';
 import {
   failWritesOnDemand,
   finishFirstLaunch,
+  notSavedLabel,
   readTable,
   setFailingWrites,
   storeSchedule,
@@ -176,13 +177,13 @@ test('a Shortlist whose write failed is tried again and makes the Event once', a
   await setFailingWrites(page, true);
   await add(page, 'Malladi Brothers');
   const sheet = page.getByRole('dialog', { name: 'Malladi Brothers' });
-  await expect(sheet.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(sheet)).toBeVisible();
   expect(await readTable(page, 'events')).toEqual([]);
 
   await setFailingWrites(page, false);
   await sheet.getByRole('button', { name: /Try again/ }).click();
   await expect(sheet.getByRole('button', { name: 'Shortlisted' })).toBeVisible();
-  await expect(sheet.getByText('Not saved', { exact: true })).toHaveCount(0);
+  await expect(notSavedLabel(sheet)).toHaveCount(0);
   expect(await readTable(page, 'events')).toHaveLength(1);
   expect(await readTable(page, 'artists')).toHaveLength(3);
 });

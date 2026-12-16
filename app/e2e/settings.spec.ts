@@ -10,6 +10,7 @@ import {
   failWritesOnDemand,
   finishFirstLaunch,
   holdOfflineReady,
+  notSavedLabel,
   openHub,
   openSettings,
   readMeta,
@@ -96,7 +97,7 @@ test('Export from Settings carries every record and the values not saved, and ke
   await setFailingWrites(page, true);
   await tala.click();
   await page.getByRole('button', { name: 'Not applicable' }).click();
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await setFailingWrites(page, false);
 

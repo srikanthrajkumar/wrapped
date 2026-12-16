@@ -5,7 +5,13 @@
 
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { failWritesOnDemand, finishFirstLaunch, readMeta, setFailingWrites } from './helpers';
+import {
+  failWritesOnDemand,
+  finishFirstLaunch,
+  notSavedLabel,
+  readMeta,
+  setFailingWrites,
+} from './helpers';
 
 test('a failed save stays on screen as "Not saved", exports, and retries', async ({ page }) => {
   await failWritesOnDemand(page);
@@ -23,13 +29,13 @@ test('a failed save stays on screen as "Not saved", exports, and retries', async
   await page.getByRole('button', { name: 'Not applicable' }).click();
 
   // The value stays as entered, marked not saved, with no highlight.
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await expect(tala).toHaveAccessibleName('Tala, not applicable');
   await expect(tala.locator('xpath=..')).not.toHaveClass(/save-highlight/);
   // Leaving and coming back keeps it (feedback lives outside the screen).
   await page.getByRole('link', { name: 'Done' }).click();
   await page.getByRole('link', { name: /^1/ }).click();
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
 
   // Export, while writes still fail: the stored season plus the stranded value.
   const download = page.waitForEvent('download');
@@ -52,7 +58,7 @@ test('a failed save stays on screen as "Not saved", exports, and retries', async
   // The phone can write again: Try again saves it, and the line goes.
   await setFailingWrites(page, false);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Not saved', { exact: true })).toHaveCount(0);
+  await expect(notSavedLabel(page)).toHaveCount(0);
   await expect(tala).toHaveAccessibleName('Tala, not applicable');
   expect(file.unsyncedOps).toBeGreaterThan(0);
   expect(await readMeta(page, 'firstLaunch')).toMatchObject({ doneAt: expect.any(String) });

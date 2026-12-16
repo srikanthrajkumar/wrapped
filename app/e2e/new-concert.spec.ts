@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   failWritesOnDemand,
   finishFirstLaunch,
+  notSavedLabel,
   readMeta,
   readTable,
   setFailingWrites,
@@ -110,7 +111,7 @@ test('a new Concert whose note failed to save is kept, its note still journalled
   const note = page.getByRole('textbox', { name: 'Note' });
   await note.fill('front row');
   await note.blur();
-  await expect(page.getByText('Not saved', { exact: true })).toBeVisible();
+  await expect(notSavedLabel(page)).toBeVisible();
   await setFailingWrites(page, false);
 
   await page.goBack();

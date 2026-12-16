@@ -275,6 +275,7 @@ export const MESSAGES = {
     notChanged: 'Not changed',
     exportFailed: 'Export failed',
     count: (count: number) => `${count} not saved`,
+    more: (count: number) => `${count} more`,
     stillOpening: 'Still opening your season…',
     exported: 'Exported',
     concert: 'Concert',
