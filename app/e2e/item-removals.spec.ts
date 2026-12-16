@@ -4,7 +4,7 @@
 // Maintainer, 2026-11-25). Each removal is stored, and still holds after a reload.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, logConcert, readTable } from './helpers';
 
 const value = (name: string) => ({ state: 'catalog', key: name, text: name, guess: false });
 const nadai = (key: string) => ({ state: 'catalog', key, text: key, guess: false });
@@ -55,7 +55,7 @@ test('each piece of an Item removed saves at once with no Undo bar, and holds af
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   await expect.poll(async () => (await readTable(page, 'items')).length).toBe(1);
@@ -131,7 +131,7 @@ test('a Layavinyasam whose note is cleared turns off at once with its check, no 
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   await page.getByRole('switch', { name: 'Layavinyasam' }).click();

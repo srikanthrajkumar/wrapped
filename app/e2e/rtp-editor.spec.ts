@@ -4,7 +4,7 @@
 // or down, typed into or not.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch, readTable } from './helpers';
+import { finishFirstLaunch, logConcert, readTable } from './helpers';
 
 interface StoredItem {
   ragas: { state: string; text: string | null }[];
@@ -18,7 +18,7 @@ const ragas = async (page: Page) => {
 async function newRtp(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: 'RTP', exact: true }).click();
   await expect.poll(() => ragas(page)).toEqual(['?']);

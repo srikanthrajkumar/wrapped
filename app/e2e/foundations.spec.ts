@@ -101,8 +101,12 @@ test('the hub: panels on the 8px edge, text on 24, the rhythm, the row heights',
   const edge = await box(panel);
   expect(Math.round(next.y - (edge.y + edge.height))).toBe(32);
 
-  // The count in `sub`, never a caption.
-  expect(await style(today.locator('.tabular-nums').first(), 'font-size')).toBe('15px');
+  // The list's last row into What's on: body 600 in ink, on the 24px column (2026-12-03).
+  const seeAll = today.locator('[data-see-all]');
+  await expect(seeAll).toHaveText(/^See all \d+ left today$/);
+  expect(await style(seeAll, 'font-size')).toBe('17px');
+  expect(await style(seeAll, 'font-weight')).toBe('600');
+  expect(Math.round((await box(seeAll.locator('span'))).x)).toBe(24);
 
   // Rows: 12px above and below; two lines 68px, three 88px; the name on the 24px column.
   const row = (name: string) => today.locator('[data-row="concert"]', { hasText: name });
@@ -122,7 +126,7 @@ test('the facts line stops at two lines, and a cancelled concert says so in its 
   page,
 }) => {
   await open(page);
-  await page.locator('main a[href="/whats-on"]').first().click();
+  await page.locator('main [data-see-all]').click();
   await settled(page);
   const list = page.locator('[data-list]');
   // Rows step by 20px: three lines are 88px.
@@ -144,8 +148,15 @@ test('the facts line stops at two lines, and a cancelled concert says so in its 
   const day = list.locator('section').first();
   await onFillEdge(page, day.locator('[data-panel]'));
   await strongLabel(day.locator('h2'));
-  // The search bar on the 8px edge with 16px corners.
-  await onFillEdge(page, page.locator('[data-season-bar]'));
+  // The search bar from the 8px edge with 16px corners, and the calendar + 8px beside it, its
+  // 48px round on the other 8px edge (2026-12-03).
+  const bar = await box(page.locator('[data-season-bar]'));
+  expect(Math.round(bar.x)).toBe(8);
+  expect(await style(page.locator('[data-season-bar]'), 'border-top-left-radius')).toBe('16px');
+  const mark = await box(page.getByRole('button', { name: 'Log a Concert' }));
+  expect(Math.round(mark.x - (bar.x + bar.width))).toBe(8);
+  expect(Math.round(width(page) - mark.x - mark.width)).toBe(8);
+  expect(Math.round(mark.width)).toBe(48);
 });
 
 test('an Event: the title, the Items and Stage on panels, the number box', async ({ page }) => {

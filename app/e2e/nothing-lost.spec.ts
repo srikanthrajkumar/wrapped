@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   failWritesOnDemand,
   finishFirstLaunch,
+  logConcert,
   readTable,
   setFailingWrites,
   setHangingWrites,
@@ -15,7 +16,7 @@ import {
 async function newConcert(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
 }
 
@@ -50,12 +51,12 @@ test('a failed Concert stays listed, by its time, when a later one saves', async
   await finishFirstLaunch(page);
 
   await setFailingWrites(page, true);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await expect(page.getByText(/^Not saved · Concert, /)).toBeVisible();
 
   // A later tap saves: the first Concert is still waiting, never folded into the second.
   await setFailingWrites(page, false);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await page.getByRole('button', { name: 'Log a Concert' }).click(); // on What's on, still
   await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
   await expect(page.getByText(/^Not saved · Concert, /)).toBeVisible();
 
@@ -67,7 +68,7 @@ test('a failed Concert stays listed, by its time, when a later one saves', async
 test('a double tap on "Log a Concert" makes one Concert', async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).dblclick();
+  await logConcert(page, 'dblclick');
   await expect(page.getByRole('link', { name: 'Add Item' })).toBeVisible();
   expect(await readTable(page, 'events')).toHaveLength(1);
 });
@@ -399,7 +400,7 @@ test('a failed Concert delete reads Not deleted, and Try again deletes it and of
 
   await setFailingWrites(page, false);
   await page.getByRole('button', { name: /^Try again/ }).click();
-  await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "What's on", exact: true })).toBeVisible();
   await expect(page.getByText('Concert deleted', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 });

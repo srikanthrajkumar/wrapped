@@ -9,7 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Role, ScheduleEntry } from '../src/model';
 import { harnessScript } from './harness/build';
 import type { Harness } from './harness/entry';
-import { finishFirstLaunch, standInKeyboard, storeSchedule } from './helpers';
+import { finishFirstLaunch, logConcert, standInKeyboard, storeSchedule } from './helpers';
 
 /** A date `days` from today on this machine's clock, as the phone reads it. */
 function dayFromToday(days: number): string {
@@ -302,7 +302,7 @@ test('one no-match line, by the box, in every search', async ({ page }) => {
   // A Detail picker (the Forms are the project's own list: no catalog needed), with "Use what I
   // typed" one row up.
   await page.goto('/');
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
   await page.getByRole('button', { name: '? Don’t know' }).click();
   await page.getByRole('button', { name: /^Form/ }).click();
@@ -376,7 +376,7 @@ test.describe('when the room is short', () => {
     const keyboard = await standInKeyboard(page);
     await page.goto('/');
     await finishFirstLaunch(page);
-    await page.getByRole('button', { name: 'Log a Concert' }).click();
+    await logConcert(page);
     await page.getByRole('link', { name: 'Add Item' }).click();
     await page.getByRole('button', { name: '? Don’t know' }).click();
     await page.getByRole('button', { name: /^Form/ }).click();
@@ -421,7 +421,7 @@ test.describe('when the room is short', () => {
     await standInKeyboard(page);
     await page.goto('/');
     await finishFirstLaunch(page);
-    await page.getByRole('button', { name: 'Log a Concert' }).click();
+    await logConcert(page);
     await page.getByRole('link', { name: 'Add Item' }).click();
     const box = page.getByRole('searchbox', { name: 'Search songs and Ragas' });
     await box.fill('a');

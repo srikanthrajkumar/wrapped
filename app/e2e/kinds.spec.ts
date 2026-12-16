@@ -4,13 +4,19 @@
 // never hidden once chosen.
 
 import { expect, test, type Page } from '@playwright/test';
-import { failWritesOnDemand, finishFirstLaunch, readTable, setFailingWrites } from './helpers';
+import {
+  failWritesOnDemand,
+  finishFirstLaunch,
+  logConcert,
+  readTable,
+  setFailingWrites,
+} from './helpers';
 
 /** A new Concert's facts sheet, open. */
 async function openFacts(page: Page) {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('button', { name: /Sat|Sun|Mon|Tue|Wed|Thu|Fri/ }).click();
   return page.getByRole('dialog');
 }
@@ -28,7 +34,7 @@ test('a kind and its title, a title taken with no Undo, and the Roles under More
 }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   const heading = page.getByRole('heading', { level: 1 });
 
   // At a Dance, Dancer is in the first row; the rest wait under More Roles.
@@ -69,7 +75,10 @@ test('a kind and its title, a title taken with no Undo, and the Roles under More
   await page.keyboard.press('Escape');
 
   // The Season row carries the mark too.
-  await page.getByRole('main').getByRole('link', { name: 'Season' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Season' })
+    .click();
   await expect(
     page.getByRole('region', { name: 'Now' }).getByRole('img', { name: 'Dance' }),
   ).toBeVisible();

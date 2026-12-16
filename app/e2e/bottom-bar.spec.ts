@@ -4,7 +4,8 @@ import { finishFirstLaunch, standInKeyboard, storeSchedule } from './helpers';
 
 // The bottom bar is the shell's (DESIGN.md "Motion"): moving between an Event and an Item never
 // empties it or changes its height, so the tab bar never jumps. The hub has none (its search bar
-// is What's on's since 2026-11-11), so the bar comes and goes in one step. Sampled every
+// is What's on's since 2026-11-11), so the bar comes and goes in one step; from What's on, where a
+// new Concert is started (2026-12-03), it never empties on the way. Sampled every
 // animation frame across each move, as the iPhone walkthrough's flicker was seen (2026-11-06).
 
 type Sample = { bar: number; footer: number; buttons: number; labels: string };
@@ -81,12 +82,16 @@ test('the bottom bar never empties or shrinks between Event and Item, and goes i
   await finishFirstLaunch(page);
   const main = page.getByRole('main');
 
-  // Season to a new Concert.
+  // Season's + to What's on, then What's on to a new Concert.
+  await page.getByRole('link', { name: 'Log a Concert' }).click();
+  await expect(page.getByRole('button', { name: 'Log a Concert' })).toBeVisible();
   let samples = await sample(page, async () => {
     await page.getByRole('button', { name: 'Log a Concert' }).click();
     await expect(page.getByRole('button', { name: 'Add Sabha' })).toBeVisible();
   });
-  expectOneStep(samples, 'Add Item');
+  // What's on's calendar + (a mark, no words), then Add Item, with no empty frame between.
+  expect(samples.filter((s) => s.buttons === 0)).toEqual([]);
+  expect(steps(samples.map((s) => s.labels))).toEqual(['', 'Add Item']);
 
   // An Item to come back from and go into. The new Item's search has no bar of its own.
   await page.getByRole('link', { name: 'Add Item' }).click();
@@ -115,7 +120,10 @@ test('the bottom bar never empties or shrinks between Event and Item, and goes i
   // Event to Season: the hub has no action of its own (its search bar went to What's on,
   // 2026-11-11), so the bar goes in one step, never half there.
   samples = await sample(page, async () => {
-    await main.getByRole('link', { name: 'Season' }).click();
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Season' })
+      .click();
     await expect(page.getByRole('region', { name: 'Now' })).toBeVisible();
   });
   expectOneStep(samples, null);

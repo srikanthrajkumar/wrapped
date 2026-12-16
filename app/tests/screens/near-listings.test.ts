@@ -1,15 +1,10 @@
 // What a blank Concert offers (docs/design/log-entry.md): the listings near its own date and
-// time, the Schedule's span for "Search What's on…", and that search's order. Cases from the
+// time. Cases from the
 // real 2026-27 feed's shapes: Sat 19 Dec at 4:10 pm, four concerts began at 4:00.
 
 import { describe, expect, it } from 'vitest';
 import type { Event, ScheduleEntry } from '../../src/model';
-import {
-  inScheduleSpan,
-  isNow,
-  nearListings,
-  searchListings,
-} from '../../src/screens/near-listings';
+import { isNow, nearListings } from '../../src/screens/near-listings';
 import { concerts } from '../../src/screens/spine';
 import type { EventSummary, ScheduleListing } from '../../src/store/queries';
 
@@ -158,65 +153,5 @@ describe('the Concert’s time read as now', () => {
   it('is now within five minutes of the clock', () => {
     expect(isNow(at('16:10'), at('16:14'))).toBe(true);
     expect(isNow(at('16:00'), at('16:10'))).toBe(false);
-  });
-});
-
-describe('the Schedule’s span', () => {
-  const span = [
-    listing('a', '16:00', 'x', { date: '2026-11-04' }),
-    listing('b', '16:00', 'x', { date: '2027-01-17' }),
-  ];
-  it('runs from the first listing’s day to a week after the last', () => {
-    expect(inScheduleSpan(span, '2026-11-03')).toBe(false);
-    expect(inScheduleSpan(span, '2026-11-04')).toBe(true);
-    expect(inScheduleSpan(span, '2027-01-24')).toBe(true);
-    expect(inScheduleSpan(span, '2027-01-25')).toBe(false);
-  });
-  it('is never, with no Schedule on the phone', () => {
-    expect(inScheduleSpan([], '2026-12-19')).toBe(false);
-  });
-});
-
-describe('searching What’s on from a blank Concert', () => {
-  const season = [
-    ...afternoon,
-    listing('NJ Nandini', '18:00', 'Kartik Fine Arts', { date: '2026-12-22' }),
-    listing('Nandini Sharma', '10:00', 'Music Academy', { date: '2026-12-19' }),
-  ].map((one, i) => ({ ...one, entry: { ...one.entry, id: `${one.entry.id}#${i}` } }));
-  const all = concerts([], season, at('09:00', '2026-12-20'));
-  const found = (query: string, day = DAY) =>
-    searchListings(all, query, day).map((c) => `${c.listing!.entry.billed[0]!.name} ${c.date}`);
-
-  it('finds by Artist, the Concert’s own day first, then by time', () => {
-    expect(found('nandini')).toEqual([
-      'Nandini Sharma 2026-12-19',
-      'NJ Nandini 2026-12-19',
-      'NJ Nandini 2026-12-22',
-    ]);
-    expect(found('nandini', '2026-12-22')[0]).toBe('NJ Nandini 2026-12-22');
-  });
-
-  it('finds by Sabha, and by initials typed either way', () => {
-    expect(found('kartik')).toEqual(['Anahita 2026-12-19', 'NJ Nandini 2026-12-22']);
-    expect(found('t.m. krishna')).toEqual(['TM Krishna 2026-12-19']);
-  });
-
-  it('puts the concert known by the name before one where it is an accompanist’s', () => {
-    const accompanied = [
-      listing('Rishabh Kaushik', '14:00', 'Bharat Kalachar', {
-        date: '2026-12-27',
-        billed: [
-          { name: 'Rishabh Kaushik', role: 'vocal', group: null, support: false },
-          { name: 'Sanjay Swami', role: 'violin', group: null, support: false },
-        ],
-      }),
-      listing('Sanjay Subrahmanyan', '18:45', 'Music Academy', { date: '2026-12-27' }),
-    ];
-    const rows = searchListings(concerts([], accompanied, at('09:00')), 'sanjay', DAY);
-    expect(rows.map((c) => c.lead)).toEqual(['Sanjay Subrahmanyan', 'Rishabh Kaushik']);
-  });
-
-  it('finds nothing for a name not listed', () => {
-    expect(found('Kapali')).toEqual([]);
   });
 });
