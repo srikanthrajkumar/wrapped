@@ -99,6 +99,9 @@ const readiness = new ReadinessTracker({
       await navigator.serviceWorker.register(SW_URL, { scope: import.meta.env.BASE_URL });
     }
   },
+  async installing() {
+    return Boolean((await navigator.serviceWorker.getRegistration())?.installing);
+  },
 });
 
 // The dev server has no service worker to wait for; a browser without one (Firefox private
@@ -145,7 +148,28 @@ function followFirstDownload() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     void readiness.workerChanged();
   });
+  // The phone may hold a page in the background, and its download with it (opened from another
+  // app, the screen locked): the stall clock counts only while the page is shown.
+  const visibility = () => (document.hidden ? readiness.hide() : readiness.show());
+  document.addEventListener('visibilitychange', visibility);
+  visibility();
   void readiness.start();
+}
+
+/**
+ * Ask again whenever an install ends, whether it waits, takes over or fails, so the page never
+ * depends on the worker's progress messages alone to learn that its download is done.
+ */
+function followInstalls(registration: ServiceWorkerRegistration) {
+  const follow = (worker: ServiceWorker | null) => {
+    worker?.addEventListener('statechange', () => {
+      if (worker.state === 'installed' || worker.state === 'redundant') {
+        void readiness.workerChanged();
+      }
+    });
+  };
+  follow(registration.installing);
+  registration.addEventListener('updatefound', () => follow(registration.installing));
 }
 
 // One check at a time: two overlapping runs could finish out of order and leave a late "not
@@ -190,6 +214,7 @@ export function startServiceWorker(): void {
     onRegisteredSW(_url, registration) {
       if (!registration) return;
       registered = registration;
+      followInstalls(registration);
       const check = () => void navigator.serviceWorker.ready.then(() => checkOffline(registration));
       check();
       // A first open without signal can't fetch the second download; try again when it returns.

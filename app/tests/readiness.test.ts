@@ -14,16 +14,20 @@ const status = (cached: number, total = 5): ReadyStatus => ({
   catalogFile: null,
 });
 
-/** A worker that answers with whatever `answer` holds, or null while there is none. */
+/**
+ * A worker that answers with whatever `answer` holds, or null while there is none; `installing`
+ * says whether another worker's install is under way.
+ */
 function setup(first: ReadyStatus | null) {
   vi.useFakeTimers();
-  const worker = { answer: first };
+  const worker = { answer: first, installing: false };
   const remembered: (ReadyStatus | null)[] = [];
   const repair = vi.fn(async () => undefined);
   const tracker = new ReadinessTracker({
     ask: async () => worker.answer,
     remember: async (s) => void remembered.push(s),
     repair,
+    installing: async () => worker.installing,
   });
   return { tracker, worker, remembered, repair };
 }
@@ -105,11 +109,13 @@ describe('first-launch readiness', () => {
   });
 
   it('cache removal: a stored "ready" is not trusted; the worker\'s check decides', async () => {
-    const { tracker, remembered } = setup(status(2));
+    const { tracker, remembered, repair } = setup(status(2));
     // Whatever an earlier launch stored, this launch asks, and the cache was cleared.
     await tracker.start();
     expect(tracker.get()).toEqual({ state: 'downloading', cached: 2, total: 5 });
-    expect(remembered.at(-1)).toEqual(status(2));
+    expect(remembered[0]).toEqual(status(2));
+    // The repair it starts finds no connection: the download stopped, and Try again says so.
+    expect(repair).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(STALL_MS);
     expect(tracker.get()).toEqual({ state: 'stopped' });
   });
@@ -122,6 +128,7 @@ describe('first-launch readiness', () => {
       ask: () => new Promise((resolve) => answers.push(resolve)),
       remember: async () => undefined,
       repair: async () => undefined,
+      installing: async () => false,
     });
     const first = tracker.start();
     // A new worker takes over while the first check waits: its check asks again.
@@ -187,6 +194,109 @@ describe('first-launch readiness', () => {
     }
     expect(tracker.get()).toEqual({ state: 'checking' });
     await vi.advanceTimersByTimeAsync(STALL_MS);
+    expect(tracker.get()).toEqual({ state: 'stopped' });
+  });
+
+  describe('a worker from an earlier visit (iPhone Chrome from Instagram, 16 Dec)', () => {
+    it('with its files gone and nothing installing, fetches them at once, without Try again', async () => {
+      const { tracker, worker, repair } = setup(status(0, 13));
+      repair.mockImplementation(async () => {
+        worker.answer = status(13, 13);
+      });
+      await tracker.start();
+      await settle();
+      expect(repair).toHaveBeenCalledOnce();
+      expect(tracker.get()).toEqual({ state: 'ready' });
+    });
+
+    it('never says stopped while that repair still brings bytes', async () => {
+      const { tracker, worker, repair } = setup(status(0, 13));
+      let finish = () => undefined as void;
+      repair.mockImplementation(
+        () =>
+          new Promise<undefined>((resolve) => {
+            finish = () => resolve(undefined);
+          }),
+      );
+      await tracker.start();
+      await settle();
+      for (let second = 0; second < 40; second += 1) {
+        await vi.advanceTimersByTimeAsync(1000);
+        tracker.bytes();
+      }
+      expect(tracker.get()).toEqual({ state: 'downloading', cached: 0, total: 13 });
+      worker.answer = status(13, 13);
+      finish();
+      await settle();
+      expect(tracker.get()).toEqual({ state: 'ready' });
+    });
+
+    it('waits for a newer build that is installing, then has the waiting build take over', async () => {
+      // The earlier build's files are gone, and this visit's newer build is downloading.
+      const { tracker, worker, repair } = setup(status(2, 12));
+      worker.installing = true;
+      await tracker.start();
+      await settle();
+      expect(repair).not.toHaveBeenCalled();
+      // Its install ends and it waits behind the earlier worker, whose files are still gone.
+      tracker.progress(13, 13);
+      worker.installing = false;
+      repair.mockImplementation(async () => {
+        // The repair finds the newer build and has it take over (pwa.ts reloads into it).
+        worker.answer = status(13, 13);
+      });
+      await tracker.workerChanged();
+      await settle();
+      expect(repair).toHaveBeenCalledOnce();
+      expect(tracker.get()).toEqual({ state: 'ready' });
+    });
+
+    it('a repair finishing after the stall turns "stopped" into ready', async () => {
+      const { tracker, worker, repair } = setup(status(0, 13));
+      let finish = () => undefined as void;
+      repair.mockImplementation(
+        () =>
+          new Promise<undefined>((resolve) => {
+            finish = () => resolve(undefined);
+          }),
+      );
+      await tracker.start();
+      await vi.advanceTimersByTimeAsync(STALL_MS);
+      expect(tracker.get()).toEqual({ state: 'stopped' });
+      // Try again while it runs waits for the same repair, not a second one.
+      const again = tracker.retry();
+      worker.answer = status(13, 13);
+      finish();
+      await again;
+      expect(repair).toHaveBeenCalledOnce();
+      expect(tracker.get()).toEqual({ state: 'ready' });
+    });
+
+    it("starts the repair only once a launch; after that it is Try again's", async () => {
+      const { tracker, repair } = setup(status(0, 13));
+      await tracker.start();
+      await settle();
+      await tracker.workerChanged();
+      await settle();
+      expect(repair).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(STALL_MS);
+      expect(tracker.get()).toEqual({ state: 'stopped' });
+      await tracker.retry();
+      expect(repair).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('a page held in the background counts no stall; shown again, it has 15 s', async () => {
+    const { tracker } = setup(null);
+    await tracker.start();
+    tracker.progress(2, 5);
+    tracker.hide();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(tracker.get()).toEqual({ state: 'downloading', cached: 2, total: 5 });
+    tracker.show();
+    await vi.advanceTimersByTimeAsync(STALL_MS - 1);
+    expect(tracker.get().state).toBe('downloading');
+    await vi.advanceTimersByTimeAsync(1);
     expect(tracker.get()).toEqual({ state: 'stopped' });
   });
 });

@@ -59,14 +59,15 @@ export default defineConfig({
             ],
           }),
     },
-    // The iPhone's own engine, for what shows frame by frame (the bottom bar). Opt in with
+    // The iPhone's own engine, for what shows frame by frame (the bottom bar) and for first
+    // launch's download, which iPhone Safari and Chrome both run in WebKit. Opt in with
     // WEBKIT=1 once `npx playwright install --with-deps webkit` has run.
     ...(process.env.WEBKIT
       ? [
           {
             name: 'iphone-webkit',
             use: { ...devices['iPhone 13'] },
-            testMatch: 'bottom-bar.spec.ts',
+            testMatch: ['bottom-bar.spec.ts', 'first-launch.spec.ts'],
           },
         ]
       : []),
