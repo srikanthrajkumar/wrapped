@@ -3,7 +3,9 @@
 // (the Maintainer, 2026-11-28: no deletion contact or "Sign out other devices" on the first
 // view). Then the season, as icon-led rows whose words are their accessible names, amber when
 // something is wrong: offline readiness, persisted storage, the backup (with a server), and
-// Export with the day of the last one. Then the theme; then "Send feedback" (a mailto: row) and
+// Export with the day of the last one. "Storage not protected" is not amber (the Maintainer,
+// 2026-12-17: an iPhone tab is always refused): it says what helps, the install strip's step or
+// signing in. Then the theme; then "Send feedback" (a mailto: row) and
 // the Maintainer's link on one panel; then the app and catalog versions, small and muted.
 // Settings can always be reached, offline too (FR-019). The Account page holds who is signed in,
 // "Sign out other devices" (FR-021), Privacy, a page of its own with both consents (changeable at
@@ -12,6 +14,7 @@
 
 import {
   IconAlertCircle,
+  IconChevronRight,
   IconCloudCheck,
   IconCloudUp,
   IconDevicesX,
@@ -20,14 +23,17 @@ import {
   IconMessageCircle,
   IconTool,
   IconPlaneTilt,
+  IconShare2,
+  IconShield,
   IconShieldCheck,
-  IconShieldExclamation,
+  IconSquarePlus,
   IconTrash,
   IconUserCircle,
 } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { cn } from '@/lib/utils';
+import { useInstall } from '../install';
 import type { MeResponse } from '../model';
 import { useOfflineState } from '../pwa';
 import { ACCOUNT_KEY, CONSENT_KEY, type Consent, type ConsentName } from '../store/account';
@@ -48,6 +54,7 @@ import { currentDeviceFacts, describeDevice, feedbackMailto } from './feedback-l
 import { useSyncStatus } from './sync-status';
 import { shortDayText } from './format';
 import { MESSAGES } from './messages';
+import { storageAdvice, type StorageRoute } from './storage-advice';
 
 const ICON = 'size-5 shrink-0';
 /** Fixed for the build: a build without a server has no backup or account to show. */
@@ -96,12 +103,11 @@ function useStorageProtected(): boolean | undefined {
 
 /**
  * Whether a Settings row is amber, for the hub's Settings mark (DESIGN.md "Colors"): offline
- * logging isn't available, or the browser hasn't promised to keep the storage.
+ * logging isn't available. Storage the browser hasn't promised to keep is not amber
+ * (2026-12-17), so it lights no mark.
  */
 export function useSettingsToFix(): boolean {
-  const offline = useOfflineState();
-  const persisted = useStorageProtected();
-  return offline === 'unavailable' || persisted === false;
+  return useOfflineState() === 'unavailable';
 }
 
 /** A row's place while its answer is read, so the rows under it never move. */
@@ -156,17 +162,91 @@ function OfflineRow() {
   );
 }
 
+/** A pause for a screen reader between the row's lines, which are read as one. */
+const Stop = () => <span className="sr-only">. </span>;
+
+/** The install strip's step, as the strip draws it, under "Storage not protected". */
+function RouteLine({ route }: { route: Exclude<StorageRoute, null> }) {
+  if (route === 'ios') {
+    return (
+      <span className="block">
+        {/* The marks stand for words, so they grow with the text, and the two steps wrap
+            together, never apart. */}
+        <span aria-hidden className="flex flex-wrap items-center gap-x-2">
+          <span>{MESSAGES.install.iPhone}</span>
+          <span className="flex items-center gap-x-2">
+            <IconShare2 className="size-[1.33em] shrink-0" />
+            <IconChevronRight className="size-[1.07em] shrink-0" />
+            <IconSquarePlus className="size-[1.33em] shrink-0" />
+          </span>
+        </span>
+        <span className="sr-only">{MESSAGES.install.name}</span>
+      </span>
+    );
+  }
+  if (route === 'android') {
+    return (
+      <span className="flex items-center gap-x-2">
+        <IconSquarePlus aria-hidden className="size-[1.33em] shrink-0" />
+        <span>
+          {MESSAGES.install.android}
+          <Stop />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className="block">
+      {MESSAGES.storage.openInChrome}
+      <Stop />
+    </span>
+  );
+}
+
+/**
+ * Persisted storage (FR-023). Not protected, it is drawn as any other row (the Maintainer,
+ * 2026-12-17: amber alarmed on an iPhone, which refuses a browser tab), with what helps under
+ * it: the install strip's step, and signing in when nobody is (storage-advice.ts).
+ */
 function StorageRow() {
   const persisted = useStorageProtected();
+  const install = useInstall();
+  const identity = useMeta<Identity>(IDENTITY_KEY);
+  const ended = useSessionEnded();
   if (persisted === undefined) return <Pending />;
-  return persisted ? (
-    <SeasonRow icon={<IconShieldCheck aria-hidden className={ICON} />}>
-      {MESSAGES.storage.protected}
-    </SeasonRow>
-  ) : (
-    <SeasonRow wrong icon={<IconShieldExclamation aria-hidden className={ICON} />}>
-      {MESSAGES.storage.notProtected}
-    </SeasonRow>
+  if (persisted) {
+    return (
+      <SeasonRow icon={<IconShieldCheck aria-hidden className={ICON} />}>
+        {MESSAGES.storage.protected}
+      </SeasonRow>
+    );
+  }
+  // While the store is read, nobody is taken for signed out.
+  const { route, signIn } = storageAdvice({
+    install,
+    hasServer: AUTH_CONFIG !== null,
+    signedIn: identity === undefined || (identity !== null && !ended),
+  });
+  const line =
+    route || signIn ? (
+      <>
+        {route && <RouteLine route={route} />}
+        {signIn && <span className="block">{MESSAGES.storage.signIn}</span>}
+      </>
+    ) : undefined;
+  return (
+    <li className={ROW}>
+      <ListRowBody
+        mark={<IconShield aria-hidden className={ICON} />}
+        title={
+          <>
+            {MESSAGES.storage.notProtected}
+            {line && <Stop />}
+          </>
+        }
+        line={line}
+      />
+    </li>
   );
 }
 

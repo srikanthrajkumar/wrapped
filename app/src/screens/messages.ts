@@ -179,6 +179,12 @@ export const MESSAGES = {
   storage: {
     protected: 'Storage protected',
     notProtected: 'Storage not protected',
+    /**
+     * Under "Storage not protected", what helps (the Maintainer, 2026-12-17). On iPhone the line
+     * shows the install strip's words and marks, read as its name; on Android, its words.
+     */
+    openInChrome: 'Open this page in Chrome',
+    signIn: 'Sign in to back up your season',
   },
   /** Settings' Export row: the day of the last Export, as "2 Nov". */
   lastExport: (day: string) => `Last: ${day}`,

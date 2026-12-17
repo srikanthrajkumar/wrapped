@@ -128,7 +128,7 @@ karnatik's "tODi" (catalog-snapshot contract).
   actions, and the destructive red only for delete. **Rose appears only in charts** on the Wrapped
   screen, and in the Layavinyasam's mark (2026-12-10). Rose replaced the preset's emerald because black with green is Spotify's look.
 - **Amber means "something to fix"** (decided 2026-11-03), and only on Settings' season rows
-  ("Storage not protected", offline logging not available): the `warning` token, oklch(0.8 0.15 75) in dark and oklch(0.53 0.12 62) in light. It is never used for a failure to save, which
+  (offline logging not available; "Storage not protected" was amber until 2026-12-17): the `warning` token, oklch(0.8 0.15 75) in dark and oklch(0.53 0.12 62) in light. It is never used for a failure to save, which
   stays `destructive`.
 - **Depth by lightness, not shadow** (dark): background → panel (a section's rows, the
   quietest step: "The section pattern") → surface (the Now card) → surface-raised (chips, the
@@ -964,22 +964,31 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     The frame's holder is `color-scheme: light`: a frame whose colour scheme differs from its
     page's is painted with an opaque backdrop, which on the dark page showed as a white box
     round the button, 10px wider than it on each side (2026-11-28).
-- **Settings** (laid out 2026-11-03 for Phase 4; the fourth tab since 2026-11-13, with a
-  plain tab header, its name in `heading`, and no way back to give): with a server, first **one
-  Account row** (the Maintainer, 2026-11-28, B of three layouts); then the season, as three
-  icon-led rows (four with the backup), each with its words in its accessible name and amber
-  when something is wrong: offline readiness ("Ready offline"), persisted storage ("Storage
-  protected", amber "Storage not protected" when the browser hasn't promised to keep it), and
-  Export with the date of the last one ("Last: 2 Nov", or "—" before the first). Then the theme,
-  as one track holding both choices. Then "Send feedback" and the Maintainer's `/admin` link on
-  one panel, and last the app and catalog versions, small and muted (reordered 2026-11-04, UI
-  hill-climb). As built and accepted 2026-11-03:
+- **Settings** (laid out 2026-11-03 for Phase 4; the fourth tab since 2026-11-13, with a plain tab
+  header, its name in `heading`, and no way back to give): with a server, first **one Account
+  row** (the Maintainer, 2026-11-28, B of three layouts); then the season, as three icon-led rows
+  (four with the backup), each with its words in its accessible name and amber when something is
+  wrong: offline readiness ("Ready offline"), persisted storage ("Storage protected", or "Storage
+  not protected", not amber, when the browser hasn't promised to keep it), and Export with the
+  date of the last one ("Last: 2 Nov", or "—" before the first). Then the theme, as one track
+  holding both choices. Then "Send feedback" and the Maintainer's `/admin` link on one panel, and
+  last the app and catalog versions, small and muted (reordered 2026-11-04, UI hill-climb). As
+  built and accepted 2026-11-03:
   - **Ready offline** leads with an airplane mark. "Getting ready for offline…" has a muted
     spinner and is not amber, since it clears on its own. In a browser with no service worker
     the row is amber, with the alert mark and "Offline logging isn't available in this
     browser…".
-  - **Storage** leads with a shield, with a check when protected and the exclamation when not.
-    It is asked of the browser each time Settings opens.
+  - **Storage** leads with a shield, with a check when protected and plain when not. It is asked
+    of the browser each time Settings opens. Not protected, it is drawn as any other row, in ink,
+    and lights no dot on Settings' tab (the Maintainer, 2026-12-17: an iPhone refuses a browser
+    tab, so nearly every iPhone saw an amber row it could do nothing about). Under it, in `sub`,
+    muted, what helps: the install strip's step (on iPhone "Add to Home Screen:" and the Share ›
+    Add marks, read as the strip's name; on Android, while Chrome offers to install, the Add mark
+    and "Install on this phone"; inside another app's browser, "Open this page in Chrome"), and,
+    with a server and nobody signed in, "Sign in to back up your season". With neither (installed
+    and still refused, a desktop, Android before Chrome's offer) it has no line; a signed-in
+    season's backup shows on the row under it. The row holds no button: the strip below holds
+    Install and Sign in.
   - **Export** leads with the download mark, which takes the check badge once a file goes out
     from this page; its name is then "Exported. Last: 3 Nov". It is never amber. The date is
     kept once a file holding the season is handed over, a rescue Export from a readable store
@@ -1522,7 +1531,7 @@ matches", "Show Past", "What's on",
 | Any screen, top              | Open in a phone's browser tab, not installed                                                                                                                                                                 | iPhone: "Add to Home Screen:" with the Share and Add marks. Android: the Add mark and "Install on this phone". Accessible name: "Install the app so your season stays on this phone. Tap Share, then Add to Home Screen." | Install (Android)          |
 | Any screen, top              | Android's Install button, its name after "Install."                                                                                                                                                          | "Install the app so your season stays on this phone."                                                                                                                                                                     |                            |
 | Settings                     | Offline readiness                                                                                                                                                                                            | "Ready offline" · not ready: "Getting ready for offline…" · amber, no service worker: "Offline logging isn't available in this browser. You can still log while you have signal."                                         |                            |
-| Settings                     | Persisted storage                                                                                                                                                                                            | "Storage protected" · amber: "Storage not protected"                                                                                                                                                                      |                            |
+| Settings                     | Persisted storage                                                                                                                                                                                            | "Storage protected" · not protected, in ink: "Storage not protected", under it the install strip's step ("Open this page in Chrome" inside another app's browser) and, signed out: "Sign in to back up your season"          |                            |
 | Settings                     | Export                                                                                                                                                                                                       | "Export" with "Last: 2 Nov", or "—" before the first; after a handover its name begins "Exported"                                                                                                                         | Export                     |
 | Settings                     | Account row, then its page                                                                                                                                                                                   | Google's name, the email under it · signed out: "Not signed in" · the page's title "Account"                                                                                                                             |                            |
 | Account                      | Deletion contact, a mailto: link                                                                                                                                                                             | "Request account deletion" · its line: "Email privacy@carnatic.live" · subject "Delete my carnatic.live account"                                                                                                          |                            |
@@ -1657,3 +1666,4 @@ in the phase that builds it):
 | 2026-11-28 | First launch's Welcome redesigned after the Maintainer found it bland and the Google button ugly (it sat in a hard white box). The box: Google's button frame holds a light page, and a frame whose colour scheme differs from its page's gets an opaque backdrop; its holder is now `color-scheme: light`, checked in WebKit and Chromium, dark and light, at 390px and in the laptop column. The page: three variants at 390px in both themes, A (today's layout tuned), B (Silk over the whole screen, the kolam as a seal on it), C (Silk in a rounded window, the kolam across its foot); a Codex council read scored them 6, 8 and 7. The Maintainer first picked B with its seal lowered, then changed to C: Silk in a window at the top of every first-launch step, the kolam on a disc across its foot, the name and sentence centred under it. Google's white `outline` button in both themes at a fill's width, and one muted line under it, "Signing in keeps your diary backed up." A sharper Silk (`mixing` 0 to 0.28) was tried and dropped: the folds stayed soft, so Silk is unchanged. |
 | 2026-12-03 | The home page's way to the rest of the day, and the +, from the Maintainer's "the main CTA is way too surreptitious ... someone thinks that there are only 4 kutcheris in the day and misses the 7", decided one decision at a time on mockups at 390px (https://claude.ai/artifact/JufFM1isNuFy3QCszbQEFL; Codex's critique of four), with real users now, so nothing on the page moves: Today's list ends in a row, "See all 8 left today" with an arrow, opening What's on, and its header is the word alone (A; a filled button, a band, and cards for each section not chosen). The + opens What's on at today ("It is two buttons then expected to take you to what's on"); a concert not listed is logged with a calendar + beside What's on's search, in the search bar's fill (their pick of six marks: plus, plus with no fill, pencil plus, note plus, calendar plus, pencil), which makes the blank Concert the + used to make. Weighed against the 2026-11-22 reasons for a one-tap +: a listed concert at the hall is 3 taps (was 2), one not listed 2 (was 1). The blank Concert keeps "Is it one of these?" as built, with no line under it while its time is now ("tap to fill it in" read as filler) and no search of its own ("we can't ask them to search there"). Not chosen: the + straight to What's on with no mark beside the search (an unlisted concert 3 taps and typing); the nearby concerts as the blank Concert's title. |
 | 2026-12-10 | The Layavinyasam's mark, after a rasika on Android couldn't read the metronome: a mridangam lying as on stage, its soru on the head turned to us, in rose, so the main piece (where the thani is played) is the first thing seen in a running order. Tabler has no drum, so it is drawn to Tabler's rules from a perspective model of the drum, reviewed by Codex (https://claude.ai/artifact/5BBTrDvT2jc5bEkoBdrm3R). The Item editor's Layavinyasam row carries it, muted while off, rose once on. Not chosen: the word "Layavinyasam" on the row (too long on a phone); the drum muted; a tinted row; the head face on (reads as a radio button); a star (says main, not why). |
+| 2026-12-17 | Settings' "Storage not protected", the Maintainer's call after seeing it amber on an iPhone ("A little alarming seeing the amber. Could just be white."): drawn as any other row, in ink, with a plain shield, and no amber dot on Settings' tab; under it, the install strip's step and, signed out, "Sign in to back up your season". Mocked in each state at 360px and at 150% text and approved before building.                                                                                                                                                                                                                                                              |
