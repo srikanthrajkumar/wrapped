@@ -1,8 +1,9 @@
 // Phase 4, safe on the phone (T051 to T053; DESIGN.md "Settings", "Export lives in Settings",
 // "Status", "Install"): Export lives in Settings with the day of the last one; home stays quiet
-// until sync, but for "Getting ready for offline…"; Settings warns when storage isn't protected;
-// and a phone with the app open in a browser tab shows the install strip above the tab bar on
-// every screen, which an installed app and a desktop never show. Settings is the fourth tab.
+// until sync, but for "Getting ready for offline…"; Settings says when storage isn't protected,
+// and what helps; and a phone with the app open in a browser tab shows the install strip above
+// the tab bar on every screen, which an installed app and a desktop never show. Settings is the
+// fourth tab.
 
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -159,19 +160,117 @@ test('home is quiet, and says "Getting ready for offline…" only until it is re
   await expect(page.getByRole('heading', { name: 'Season', exact: true })).toBeVisible();
 });
 
-test('storage the browser hasn’t promised to keep reads "Storage not protected"', async ({
-  page,
-}) => {
-  await storagePersisted(page, false);
-  await page.goto('/');
-  await finishFirstLaunch(page);
-  // Settings' tab says there is something to fix, with an amber dot on its mark.
-  await expect(page.getByRole('link', { name: 'Settings, something to fix' })).toBeVisible();
-  await expect(page.locator('nav [data-to-fix]')).toBeVisible();
-  await openSettings(page);
-  await expect(
-    page.getByRole('listitem').filter({ hasText: 'Storage not protected' }),
-  ).toBeVisible();
+// "Storage not protected" (FR-023; the Maintainer, 2026-12-17): drawn as any other row, with no
+// amber and no dot on Settings' tab, and under it what helps, the install strip's step. These
+// builds have no server, so the row never asks to sign in (tests/screens/storage-advice.test.ts
+// has that state).
+test.describe('the Storage row', () => {
+  const storageRow = (page: Page) =>
+    page.getByRole('listitem').filter({ hasText: /^Storage (not )?protected/ });
+
+  /** Settings, opened on a page where the browser hasn't promised to keep storage. */
+  async function notProtected(page: Page) {
+    await storagePersisted(page, false);
+    await page.goto('/');
+    await finishFirstLaunch(page);
+  }
+
+  /**
+   * What a screen reader reads for the row, its lines' stops closed up: Chromium's tree puts a
+   * space before each, as the stop is a hidden element of its own.
+   */
+  const spoken = (page: Page) =>
+    storageRow(page)
+      .ariaSnapshot()
+      .then((tree) =>
+        tree
+          .replace(/^- listitem: "?|"$/g, '')
+          .replace(/\s+\./g, '.')
+          .trim(),
+      );
+
+  /** The row's title is in the text colour, as Export's, never amber. */
+  async function expectCalm(page: Page) {
+    const colour = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).color);
+    const title = storageRow(page).getByText('Storage not protected');
+    const exportTitle = page.getByRole('button', { name: /^Export/ }).getByText('Export');
+    expect(await colour(title)).toBe(await colour(exportTitle));
+    // Nothing on Settings' tab asks to fix it.
+    await expect(page.getByRole('link', { name: 'Settings, something to fix' })).toHaveCount(0);
+    await expect(page.locator('nav [data-to-fix]')).toHaveCount(0);
+  }
+
+  test('protected, it reads "Storage protected", with nothing under it', async ({ page }) => {
+    await storagePersisted(page, true);
+    await page.goto('/');
+    await finishFirstLaunch(page);
+    await openSettings(page);
+    await expect(storageRow(page)).toHaveText('Storage protected');
+  });
+
+  test.describe('on an iPhone', () => {
+    test.use(device('iPhone 13'));
+
+    test('in a browser tab, it shows Safari’s steps and is read as the strip', async ({ page }) => {
+      await notProtected(page);
+      await openSettings(page);
+      await expectCalm(page);
+      const row = storageRow(page);
+      await expect(row.getByText('Add to Home Screen:')).toBeVisible();
+      expect(await spoken(page)).toBe(`Storage not protected. ${INSTALL_NAME}`);
+      await expect(row).not.toContainText('Sign in');
+    });
+
+    test('installed and still refused, it has nothing under it', async ({ page }) => {
+      await page.addInitScript(() => {
+        const original = window.matchMedia.bind(window);
+        window.matchMedia = (query: string) =>
+          query.includes('display-mode: standalone')
+            ? ({ ...original(query), matches: true, media: query } as MediaQueryList)
+            : original(query);
+      });
+      await notProtected(page);
+      await openSettings(page);
+      await expectCalm(page);
+      await expect(storageRow(page)).toHaveText('Storage not protected');
+    });
+  });
+
+  test.describe('on Android', () => {
+    test.use(device('Pixel 7'));
+
+    test('it says "Install on this phone" while Chrome offers to install', async ({ page }) => {
+      await notProtected(page);
+      await openSettings(page);
+      await expectCalm(page);
+      // Before Chrome offers, there is nothing to do.
+      await expect(storageRow(page)).toHaveText('Storage not protected');
+      await page.evaluate(() => {
+        const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: () => Promise.resolve(),
+          userChoice: Promise.resolve({ outcome: 'dismissed' }),
+        });
+        window.dispatchEvent(event);
+      });
+      await expect.poll(() => spoken(page)).toBe('Storage not protected. Install on this phone.');
+      // One Install button, the strip's.
+      await expect(page.getByRole('button', { name: /^Install\b/ })).toHaveCount(1);
+    });
+
+    test.describe('inside another app’s browser', () => {
+      test.use({
+        userAgent:
+          devices['Pixel 7'].userAgent.replace('Pixel 7)', 'Pixel 7; wv)') + ' Instagram 309',
+      });
+
+      test('it says to open the page in Chrome', async ({ page }) => {
+        await notProtected(page);
+        await openSettings(page);
+        await expectCalm(page);
+        expect(await spoken(page)).toBe('Storage not protected. Open this page in Chrome.');
+      });
+    });
+  });
 });
 
 // The mail names the phone it is sent from: an iPhone here (Android has its own, android.spec.ts).
@@ -217,10 +316,13 @@ test.describe('the install row', () => {
       for (const name of [null, 'Season', 'Settings', 'Shortlist', 'Diary']) {
         if (name === 'Settings') await openSettings(page);
         else if (name) await tab(page, name).click();
-        await expect(page.getByText(INSTALL_NAME)).toHaveCount(1);
-        await expect(page.getByText('Add to Home Screen:')).toBeVisible();
-        const strip = (await page.locator('[data-install-strip]').boundingBox())!;
-        expect(strip.y + strip.height).toBe((await tabs.boundingBox())!.y);
+        // The strip's own words; Settings' Storage row can show them too.
+        const strip = page.locator('[data-install-strip]');
+        await expect(strip).toHaveCount(1);
+        await expect(strip.getByText(INSTALL_NAME)).toHaveCount(1);
+        await expect(strip.getByText('Add to Home Screen:')).toBeVisible();
+        const stripBox = (await strip.boundingBox())!;
+        expect(stripBox.y + stripBox.height).toBe((await tabs.boundingBox())!.y);
       }
       // No dismiss, and it never stands in front of Add Item.
       await openHub(page);
