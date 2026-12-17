@@ -43,7 +43,15 @@ test('shows real progress and is ready only with the first phase cached', async 
   });
 });
 
-test('an interrupted download stops, and Try again finishes it', async ({ page, context }) => {
+test('an interrupted download stops, and Try again finishes it', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(
+    browserName === 'webkit',
+    "Playwright routes a service worker's own fetches only in Chromium",
+  );
   test.setTimeout(90_000);
   // A first-phase file the page itself never asks for: only the service worker fetches it.
   await context.route('**/assets/source-sans-3-ext-*.woff2', (route) => route.abort());
@@ -62,7 +70,14 @@ test('an interrupted download stops, and Try again finishes it', async ({ page, 
   });
 });
 
-test('a cleared cache is found on the next launch, not trusted from before', async ({ page }) => {
+test('a cleared cache is found on the next launch, not trusted from before', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName === 'webkit',
+    "Playwright routes a service worker's own fetches only in Chromium",
+  );
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page.getByRole('heading', { name: 'Ready to log offline.' })).toBeVisible({
@@ -71,10 +86,12 @@ test('a cleared cache is found on the next launch, not trusted from before', asy
   const before = (await readMeta(page, 'readyToLog')) as Progress;
   expect(before.cached).toBe(before.total);
 
-  // The browser evicts the precache, as iOS may.
+  // The browser evicts the precache, as iOS may, and a file can't be fetched again for now, so
+  // the repair the launch starts can't fill it before the check is read.
   await page.evaluate(async () => {
     for (const name of await caches.keys()) await caches.delete(name);
   });
+  await page.context().route('**/assets/source-sans-3-ext-*.woff2', (route) => route.abort());
   await page.reload();
 
   await expect
@@ -82,6 +99,29 @@ test('a cleared cache is found on the next launch, not trusted from before', asy
       timeout: 15_000,
     })
     .toBeLessThan(before.total);
+});
+
+// iPhone Chrome, opened from Instagram (16 Dec): a worker from an earlier visit was still there,
+// its files gone. Nothing installed, so no progress came, and after 15 s the screen said the
+// download stopped. The launch now fetches the missing files itself, as Try again would.
+test('a worker from an earlier visit, its files gone, fetches them without Try again', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+    timeout: 30_000,
+  });
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) await caches.delete(name);
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  // Well inside the 15 s a stall waits, so the repair began unasked.
+  await expect(page.getByRole('heading', { name: 'Ready to log offline.' })).toBeVisible({
+    timeout: 10_000,
+  });
+  const ready = (await readMeta(page, 'readyToLog')) as Progress;
+  expect(ready.cached).toBe(ready.total);
 });
 
 test.describe('without a service worker', () => {
