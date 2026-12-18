@@ -18,6 +18,7 @@ import { restoreAppearance } from '../store/people';
 import { dropReceipt, undoableKind, type DeletionReceipt } from '../store/receipts';
 import { EVENT_DELETED, RuleError } from '../store/rules';
 import { FILL_CHANGED, undoFill } from '../store/schedule';
+import { undoAnswer } from '../store/lapse';
 import { db } from '../store/db';
 import { MESSAGES } from './messages';
 import {
@@ -152,6 +153,12 @@ export function undoMessage(receipt: DeletionReceipt): string {
   if (receipt.kind === 'appearance') return MESSAGES.undo.artistRemoved;
   // A blank Concert filled from a listing: the bar names the listing, "NJ Nandini · Undo".
   if (receipt.kind === 'fill') return receipt.fill?.lead ?? MESSAGES.undo.subject.concert;
+  if (receipt.kind === 'answer') {
+    const answer = receipt.answer;
+    return answer
+      ? MESSAGES.undo.answered(answer.status, answer.label)
+      : MESSAGES.undo.subject.concert;
+  }
   return MESSAGES.undo.concertDeleted;
 }
 
@@ -182,9 +189,9 @@ function arm() {
   timer = live && !paused && !live.inFlight ? setTimeout(expire, UNDO_MS) : null;
 }
 
-/** An Event's own receipt, and a fill's, lives only as long as its bar. */
+/** An Event's own receipt, a fill's and an answer's, lives only as long as its bar. */
 function forget(receipt: DeletionReceipt) {
-  if (receipt.kind === 'event' || receipt.kind === 'fill') {
+  if (receipt.kind === 'event' || receipt.kind === 'fill' || receipt.kind === 'answer') {
     void dropReceipt(receipt.id, db).catch(() => undefined);
   }
 }
@@ -198,8 +205,17 @@ function expire() {
   notify();
 }
 
+/**
+ * An answer's bar gone without its Undo (replaced by the next bar, or dismissed): its receipt
+ * goes with it, unless its Undo is being written, which settles it (Codex's review, 2026-12-18).
+ */
+function endAnswer(offer: UndoOffer | null) {
+  if (offer?.receipt.kind === 'answer' && !writing.has(offer.receipt.id)) forget(offer.receipt);
+}
+
 export function offerUndo(receipt: DeletionReceipt): void {
   if (!undoableKind(receipt.kind)) return;
+  if (live?.receipt.id !== receipt.id) endAnswer(live);
   live = { receipt, message: undoMessage(receipt), attempt: 0 };
   paused = false;
   arm();
@@ -215,6 +231,7 @@ export function pauseUndo(on: boolean): void {
 /** Dismiss the offer for `receiptId`, or the live one without it. */
 export function dismissUndo(receiptId?: string): void {
   if (live && (receiptId === undefined || live.receipt.id === receiptId)) {
+    endAnswer(live);
     live = null;
     arm();
   }
@@ -296,7 +313,10 @@ export async function undo(receipt: DeletionReceipt): Promise<boolean> {
           ? await restoreAppearance(receipt.id)
           : receipt.kind === 'fill'
             ? await undoFill(receipt.id, { guard: losesTyped(receipt) })
-            : await restoreEvent(receipt.id, { catalog: await readyCatalog() });
+            : receipt.kind === 'answer'
+              ? // An answer put back: Shortlisted again, and asked again (decision 4).
+                ((await undoAnswer(receipt.id))[0] ?? null)
+              : await restoreEvent(receipt.id, { catalog: await readyCatalog() });
     // The blank Concert is back as new: still blank, it offers its listings, and left with
     // nothing entered it is taken back (screens/new-concert.ts).
     if (fill?.birth && claimed) {
@@ -331,6 +351,7 @@ export async function undo(receipt: DeletionReceipt): Promise<boolean> {
     // Dismissed while it was written: the rasika let it go, so its failure isn't brought back.
     if (dismissedWhileWriting.has(receipt.id)) {
       forgetFailed(receipt.id);
+      if (receipt.kind === 'answer') forget(receipt);
       notify();
       return false;
     }

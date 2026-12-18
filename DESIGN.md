@@ -446,7 +446,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     - **The header** is one row, at least 48px: the label in `body` 600 (17/24, ink), and at the
       right, on the label's line, a count in `sub`, muted and tabular, when it is above zero,
       then a chevron, muted. The whole row is one link to the section's page. A header that
-      opens nothing has no chevron (the hub's "Were you at any of these?").
+      opens nothing has no chevron (the hub's "Did you attend?").
     - **The panel** holds the section's rows and nothing else: a quiet surface one step above
       the page (`--panel`: oklch(0.195 0.006 226) in dark, oklch(0.965 0 0) in light; far
       quieter than `surface-raised`, which was too heavy for it), with 16px corners. A row's
@@ -495,11 +495,11 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     between its words, never cut. **No chevron**: the whole
     concert opens its Event, ready for its first Item. A long name wraps at the same size,
     never cut or shrunk. Which concert: the one the rasika is logging now; else one of theirs
-    under way (a Heard one before a Shortlisted one; under way is from its start until 2½
-    hours after it, SF-D30); else their soonest ahead, one with no time counting all its day. A
-    cancelled, Missed or lapsed one never. With none, the row holds the tab's title, "Season",
-    in `heading` 700 in the word's place, and the title is the page's heading for screen
-    readers either way.
+    under way (a Heard one before a Shortlisted one; under way is from its start until 3
+    hours after it, SF-D30; 2½ until 2026-12-18); else their soonest ahead, one with no time
+    counting all its day. A cancelled, Missed or lapsed one never. With none, the row holds the
+    tab's title, "Season", in `heading` 700 in the word's place, and the title is the page's
+    heading for screen readers either way.
   - **A choice, never a pick** (SF-D19, SF-D33): two or more Shortlisted concerts in one slot,
     starting within 30 minutes of each other (4:00 and 4:30 clash; 4:00 and 6:00 don't), read
     as a choice. The word names the slot ("Pick your dusk": morning before 11:30, afternoon
@@ -556,19 +556,27 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     keep their date or weekday; there is no "Yesterday". A day is the phone's calendar day, the
     clock every start time is read by; the hub redraws every 30 seconds and on coming back into
     view. Other screens keep their own words until phase 4.
-  - **The question about lapsed concerts** (SF-D24, SF-D39; ADR 0010; in the section pattern
-    since 2026-11-13): above Today, when a Shortlisted concert's window ended (four hours after
-    its start) with nothing logged. Its header is the question, "Were you at any of these?",
-    with no chevron, and under it the day (several days are each said above their own
-    concerts, in `sub`); today is "Today", any other its date, never "Yesterday". On its panel each lapsed concert, as a Concert row, and at its
-    right a 48px outline button with the word "Yes", spoken "Yes, I was at …", which makes it
-    Heard (Items optional). The row is one tap: it opens the concert, as a What's on row does,
-    and "Yes" is its own target (the user, 2026-11-17). A word, not a tick: three reviewers read a tick in
-    a ring as already answered. Under the last row's line, "None of these" in `body` 600, the
-    panel's whole width, lets the rest go (it reads "None of the rest" once one has been
-    answered "Yes", so it never sounds like taking that answer back; the Maintainer,
-    2026-11-13): they become Missed, kept and shown nowhere. One in
-    the same slot as a concert the rasika heard, or cancelled, goes without being asked.
+  - **"Did you attend?"** (SF-D24, SF-D39; ADR 0010, amended 2026-12-18;
+    docs/design/did-you-go.md, approved by the Maintainer one decision at a time on 17 and 18
+    Dec, https://claude.ai/artifact/JKCTChLJnr1TALatrmecc5), in the section pattern above Today.
+    A Shortlisted concert with nothing logged is asked about from 3 hours after its start, when
+    it stops being Now; one with no time, at the end of its day. One question at a time: the
+    concerts of one slot (starting within 30 minutes of its first), held until 3 hours after the
+    slot's last start. The header is "Did you attend?", with no chevron, and under it the day
+    and times in `sub` ("Today, 6:15 and 6:30 pm"; any other day its date, never "Yesterday").
+    On its panel each concert is a Concert row with no star, its name and "time · Sabha"; the
+    row opens the concert and writes nothing. At its right, a 48px round tick, filled one step
+    above the panel, spoken "I attended …": the concert is Heard, and its page opens with
+    "Heard · in your Diary" under the date and "Add the first song" as the bottom button. Under
+    the rows an outline pill sized to its word, "I didn't attend" for one concert, "Neither"
+    for two, "None of these" for more, makes every concert still on the card Missed, kept and
+    shown nowhere. Each concert is answered on its own: a tick never marks, hides or skips
+    another, since the rasika may have attended both (the Maintainer, 2026-12-18: "we should
+    not automatically infer based on time"). A cancelled one is never asked about and never
+    made Missed: it stays Shortlisted, hidden. Each answer has the Undo bar ("Heard · …",
+    "Missed · 2 concerts"); the tick's while the concert has no Item. A question is asked for a
+    day from when it is first shown, then the next older one, newest first. A new one fades in
+    over 150ms and takes no tap for 300ms, and a tap while an answer is written does nothing.
   - **Empty** ("Empty states"): kept for when there is truly nothing. With no Schedule and
     nothing of the rasika's, under the "Today" header: "Nothing listed yet" over its one line.
     With a Schedule that has nothing ahead, "Nothing more today"; with nothing ahead but the
@@ -706,7 +714,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     filter (decision 4: a filter only narrows its rows), in two folds, each a 48px `sub` row
     with its count and a down chevron, open at a tap, heading its own rows
     (docs/design/screens/whats-on.md decision 1):
-    - **"Earlier today"**: what is over (2½ hours after its start, unless the rasika is still
+    - **"Earlier today"**: what is over (3 hours after its start, unless the rasika is still
       logging it), and a cancelled concert once its start has passed.
     - **"On now"**, with the dot and its word in 600 ink: what is under way, the Concert being
       logged included, once three or more are and something is still to come today (a
@@ -769,7 +777,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   Swami… · 3 Items"; the user, 2026-11-17). On a panel the fit is to the panel's
   narrower column. Nothing else is cut: the sheet
   has it all. A row carries at most one button, at its right (the Schedule-changed hint, the
-  lapse question's "Yes"), and the lines give way to it. The rasika's own carry a quiet mark, never bold or a card
+  tick on "Did you attend?"), and the lines give way to it. The rasika's own carry a quiet mark, never bold or a card
   (SF-D31): a 16px filled star once Shortlisted, spoken "Shortlisted", **at the end of the
   lead's first line in its own column** (the Maintainer, 2026-11-13: after the time it moved
   with the text; in a column the stars can be scanned down a list), the lead wrapping before it
@@ -777,7 +785,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   nothing when it has none. **On the hub, closeness** (the Maintainer, 2026-11-13): a row of
   today says "in 25 min" in place of the time inside the hour, in full ink, and once started
   the dot and the words "On now", the dot standing where the "·" would. **An hour in** it
-  reads "● Started at 6:30 pm" until it is over (2½ hours): still on, with its end maybe worth
+  reads "● Started at 6:30 pm" until it is over (3 hours, since 2026-12-18): still on, with its end maybe worth
   catching, so a time, not minutes ago (the Maintainer, 2026-11-25: "On now" was wrong two or
   three hours in). It is worked out from the clock and the start time; nothing is stored.
   Under a Shortlist slot's time label, where no time shows, a concert under way reads "● On
@@ -1101,7 +1109,8 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
   universal (back chevron, search). One exception (FB-27): an Item row marks its Layavinyasam
   with the mridangam mark in rose, named "Layavinyasam" to screen readers, in place of the pill.
   The thani follows the main piece, so the mark also finds the main piece in a long running
-  order. Tabler has no drum: the mark is ours (`components/mridangam.tsx`), drawn to Tabler's
+  order. A second (the Maintainer, 2026-12-17): the tick on "Did you attend?" stands alone,
+  named "I attended …", after the words "I went" and "Did you go" were both turned down. Tabler has no drum: the mark is ours (`components/mridangam.tsx`), drawn to Tabler's
   rules, and replaced the metronome, which a rasika couldn't read (2026-12-10). The Item
   editor's Layavinyasam row carries it too, muted while off and rose once on, so it is learnt
   where it is set.
@@ -1315,7 +1324,8 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
   (Tabler IconLoader2, still when reduced motion is asked for) and muted text, no alert mark.
 - **Deleting:** removes at once and shows an Undo bar above the bottom actions for 5 seconds.
   No "Are you sure?". Undo only for whole things: Concert, Item, Artist, Shortlist (the
-  Maintainer, 2026-11-25). A piece of an Item (a Raga, a Manodharma part or its Ragas, a nadai,
+  Maintainer, 2026-11-25), and an answer to "Did you attend?" (2026-12-18), the tick's only while
+  the concert has no Item. A piece of an Item (a Raga, a Manodharma part or its Ragas, a nadai,
   the Layavinyasam) and a title taken by a change to Concert go at once, saved, with no Undo bar.
   Behaviour (decided 2026-11-01):
   - The bar sits directly above the screen's bottom action (the Add Item bar, the editor's
@@ -1504,7 +1514,8 @@ tabs' names (Season, Shortlist, Diary) and "Shortlist" / "Shortlisted", and none
 They live in `MESSAGES.spine` (`app/src/screens/messages.ts`) and join this table once
 approved: "Pick your dusk" (and morning, afternoon, evening), "On now", "in 25 min", "I'm
 here", "I was there", "Earlier today", "Nothing yet", "2 at 4:00 pm", "1 in 20 min", "1 on
-Mon", "1 on now", "Were you at any of these?", "Yes", "Yes, I was at …", "None of these", "None of the rest",
+Mon", "1 on now", "Did you attend?", "I attended …", "I didn't attend", "Neither", "None of these",
+"Heard · in your Diary", "Add the first song", "Heard · …", "Missed · 2 concerts",
 "Nothing more today", "Tomorrow", "Nothing listed yet",
 "Concerts show here once the Schedule is out.", "Nothing shortlisted", "Shortlist a concert
 from What's on to keep it here.", "Nothing heard yet", "Every concert you log is kept here.",
@@ -1667,3 +1678,4 @@ in the phase that builds it):
 | 2026-12-03 | The home page's way to the rest of the day, and the +, from the Maintainer's "the main CTA is way too surreptitious ... someone thinks that there are only 4 kutcheris in the day and misses the 7", decided one decision at a time on mockups at 390px (https://claude.ai/artifact/JufFM1isNuFy3QCszbQEFL; Codex's critique of four), with real users now, so nothing on the page moves: Today's list ends in a row, "See all 8 left today" with an arrow, opening What's on, and its header is the word alone (A; a filled button, a band, and cards for each section not chosen). The + opens What's on at today ("It is two buttons then expected to take you to what's on"); a concert not listed is logged with a calendar + beside What's on's search, in the search bar's fill (their pick of six marks: plus, plus with no fill, pencil plus, note plus, calendar plus, pencil), which makes the blank Concert the + used to make. Weighed against the 2026-11-22 reasons for a one-tap +: a listed concert at the hall is 3 taps (was 2), one not listed 2 (was 1). The blank Concert keeps "Is it one of these?" as built, with no line under it while its time is now ("tap to fill it in" read as filler) and no search of its own ("we can't ask them to search there"). Not chosen: the + straight to What's on with no mark beside the search (an unlisted concert 3 taps and typing); the nearby concerts as the blank Concert's title. |
 | 2026-12-10 | The Layavinyasam's mark, after a rasika on Android couldn't read the metronome: a mridangam lying as on stage, its soru on the head turned to us, in rose, so the main piece (where the thani is played) is the first thing seen in a running order. Tabler has no drum, so it is drawn to Tabler's rules from a perspective model of the drum, reviewed by Codex (https://claude.ai/artifact/5BBTrDvT2jc5bEkoBdrm3R). The Item editor's Layavinyasam row carries it, muted while off, rose once on. Not chosen: the word "Layavinyasam" on the row (too long on a phone); the drum muted; a tinted row; the head face on (reads as a radio button); a star (says main, not why). |
 | 2026-12-17 | Settings' "Storage not protected", the Maintainer's call after seeing it amber on an iPhone ("A little alarming seeing the amber. Could just be white."): drawn as any other row, in ink, with a plain shield, and no amber dot on Settings' tab; under it, the install strip's step and, signed out, "Sign in to back up your season". Mocked in each state at 360px and at 150% text and approved before building.                                                                                                                                                                                                                                                              |
+| 2026-12-18 | "Did you attend?" replaces "Were you at any of these?" (docs/design/did-you-go.md, https://claude.ai/artifact/JKCTChLJnr1TALatrmecc5), the Maintainer deciding through the router on 17 and 18 Dec: one slot at a time, each concert with a tick that makes it Heard and opens its page for the first song ("Yes, design B"; the words "I went" and "Did you go" turned down for their connotations); asked from 3 hours after the start, and Now lasts 3 hours to match (2: "A"); each question for a day from when first shown, newest first (3: "A"); a 5-second Undo for both answers (4: "A"); "I didn't attend", "Neither", "None of these", and never an answer inferred from another concert's time (5: "We should not do an exclusion engineering by time"); a cancelled concert never made Missed unasked (6: "A"). |

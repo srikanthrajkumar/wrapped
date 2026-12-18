@@ -127,11 +127,12 @@ describe('the timeline', () => {
       listing({ id: 'l-1' }, 'lapsed'),
       listing({ id: 'l-2' }, 'heard', 'attended'),
     ];
-    // Four hours after its 4:00 pm start it is still shown; a minute later it has lapsed.
-    expect(shape(timeline([lapsed, heard], listings, new Date('2026-12-15T20:00:00')))).toEqual([
+    // Three hours after its 4:00 pm start it is still shown; a minute later it has lapsed and is
+    // asked about instead (2026-12-18).
+    expect(shape(timeline([lapsed, heard], listings, new Date('2026-12-15T19:00:00')))).toEqual([
       ['2026-12-15', ['lapsed', 'heard'], []],
     ]);
-    expect(shape(timeline([lapsed, heard], listings, new Date('2026-12-15T20:01:00')))).toEqual([
+    expect(shape(timeline([lapsed, heard], listings, new Date('2026-12-15T19:01:00')))).toEqual([
       ['2026-12-15', ['heard'], ['l-1']],
     ]);
   });

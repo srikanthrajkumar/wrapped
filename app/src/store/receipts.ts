@@ -13,8 +13,27 @@ import type { LoggingNote } from './logging-note';
  * Undo is only for whole things: a Concert, an Item, an Artist (the Maintainer, 2026-11-25).
  * The Shortlist's Undo is an `event` receipt too. `fill`: a blank Concert was filled from a
  * listing and taken back, and Undo brings that Concert back (docs/design/log-entry.md).
+ * `answer`: the rasika's answer to "Did you attend?", Heard or Missed, and Undo puts the
+ * concerts it changed back to Shortlisted (docs/design/did-you-go.md, decision 4, 2026-12-18).
  */
-export type DeletionKind = 'item' | 'appearance' | 'event' | 'fill';
+export type DeletionKind = 'item' | 'appearance' | 'event' | 'fill' | 'answer';
+
+/** What an `answer` changed, for its Undo and its bar. */
+export interface Answered {
+  /** What the answer said: Heard (the tick) or Missed ("Neither", "I didn't attend"). */
+  status: 'attended' | 'missed';
+  /** Who the bar names: "Ranjani & Gayatri", or "2 concerts". */
+  label: string;
+  /**
+   * Each Event the answer changed: its own fields before it, and its `updatedAt` as the answer
+   * left it, so an Undo never puts them back over a later edit or pull.
+   */
+  changed: {
+    id: string;
+    before: Pick<Event, 'status' | 'touched' | 'scheduleChanged'>;
+    after: string;
+  }[];
+}
 
 /** What a `fill` took from the blank Concert and gave the listing's Event, for Undo. */
 export interface Filled {
@@ -53,7 +72,13 @@ export interface Filled {
   };
 }
 
-const KINDS: readonly string[] = ['item', 'appearance', 'event', 'fill'] satisfies DeletionKind[];
+const KINDS: readonly string[] = [
+  'item',
+  'appearance',
+  'event',
+  'fill',
+  'answer',
+] satisfies DeletionKind[];
 
 /**
  * Whether a receipt is of a kind Undo still restores. A `piece` or `title` receipt written by an
@@ -79,6 +104,8 @@ export interface DeletionReceipt {
   /** For a `fill` receipt: what it moved. Its records are the listing's Event, live, and the
    *  blank Concert's tombstone when it left one. */
   fill?: Filled;
+  /** For an `answer` receipt: what it changed. Its records are those Events, live. */
+  answer?: Answered;
   at: string;
 }
 
@@ -132,12 +159,12 @@ async function allReceipts(db: WrappedDB): Promise<DeletionReceipt[]> {
 
 /**
  * An Event's receipts for its Items and Appearances, newest first ("Recently deleted"). A receipt
- * of a retired kind, left by an earlier build, is never listed; nor is a fill, whose Undo lives
+ * of a retired kind, left by an earlier build, is never listed; nor is a fill or an answer, whose Undo lives
  * only as long as its bar.
  */
 export async function listReceipts(eventId: string, db: WrappedDB): Promise<DeletionReceipt[]> {
   return (await eventReceipts(eventId, db)).filter(
-    (receipt) => undoableKind(receipt.kind) && receipt.kind !== 'fill',
+    (receipt) => undoableKind(receipt.kind) && receipt.kind !== 'fill' && receipt.kind !== 'answer',
   );
 }
 

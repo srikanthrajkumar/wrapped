@@ -3,10 +3,13 @@
 // rules are unit-tested (tests/screens/near-listings.test.ts).
 
 import { eventStart } from '../store/logging-note';
-import { stageOf, UNDER_WAY_MS, type Concert } from './spine';
+import { stageOf, type Concert } from './spine';
 
-/** A listing is near when it started up to 2½ hours before the Concert's time... */
-export const NEAR_BEFORE_MS = UNDER_WAY_MS;
+/**
+ * A listing is near when it started up to 2½ hours before the Concert's time... (its own
+ * number: Now's grew to 3 hours on 2026-12-18, and what a blank Concert offers is unchanged).
+ */
+export const NEAR_BEFORE_MS = 2.5 * 60 * 60 * 1000;
 /** ...or starts within the hour after it. */
 export const NEAR_AFTER_MS = 60 * 60 * 1000;
 /** At most this many rows: 90% of concerts just begun are among them on peak days. */

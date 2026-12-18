@@ -343,3 +343,31 @@ describe('Undo only for whole things (the Maintainer, 2026-11-25; required)', ()
     expect(storage.size).toBe(0);
   });
 });
+
+// Codex's review, 2026-12-18: an answer's receipt lives only as long as its bar, so a bar
+// replaced by the next answer's, or dismissed, takes its receipt with it.
+describe('an answer to "Did you attend?"', () => {
+  const answer = (id: string): DeletionReceipt => ({
+    ...receipt('answer'),
+    id,
+    answer: { status: 'missed', label: '2 concerts', changed: [] },
+  });
+
+  it('is named on the bar as the answer it put back', () => {
+    offerUndo(answer('r-a1'));
+    expect(currentUndo()?.message).toBe('Missed · 2 concerts');
+  });
+
+  it('drops its receipt when the next answer’s bar replaces it', () => {
+    offerUndo(answer('r-a1'));
+    offerUndo(answer('r-a2'));
+    expect(mocks.dropReceipt).toHaveBeenCalledWith('r-a1', expect.anything());
+    expect(mocks.dropReceipt).not.toHaveBeenCalledWith('r-a2', expect.anything());
+  });
+
+  it('drops its receipt when its bar is dismissed', () => {
+    offerUndo(answer('r-a1'));
+    dismissUndo('r-a1');
+    expect(mocks.dropReceipt).toHaveBeenCalledWith('r-a1', expect.anything());
+  });
+});

@@ -347,50 +347,69 @@ test('each tab keeps its own back stack, and the tab that is on returns to its t
   await expect(soon(page)).toBeVisible();
 });
 
-// Required (ADR 0010): a Shortlisted concert whose time passed is asked about once; said yes
-// to, it is Heard; let go, it is kept as Missed, shown nowhere, and never deleted.
-test('the lapse card asks once: a tap makes it Heard, the rest are kept as Missed', async ({
-  page,
-}) => {
-  await openAt(page, at('15:40'));
+/** Shortlisted concerts the rasika made on 19 Dec, each with its one Singer; their ids. */
+async function plannedOn19(page: Page, concerts: readonly (readonly [string, string])[]) {
   await page.addScriptTag({ content: await harnessScript() });
-  await page.evaluate(async () => {
+  return page.evaluate(async (concerts) => {
     const { events, people } = (globalThis as unknown as { harness: Harness }).harness;
-    for (const [name, startTime] of [
-      ['Morning Singer', '11:00'],
-      ['Evening Singer', '18:45'],
-    ] as const) {
-      const made = await events.createEvent({
+    const made: string[] = [];
+    for (const [name, startTime] of concerts) {
+      const event = await events.createEvent({
         kind: 'concert',
         date: '2026-12-19',
         startTime,
         source: 'plan',
       });
       const artist = await people.createArtist(name);
-      await people.addAppearance(made.id, artist.id, { role: 'vocal' });
+      await people.addAppearance(event.id, artist.id, { role: 'vocal' });
+      made.push(event.id);
     }
-  });
+    return made;
+  }, concerts);
+}
+
+const statuses = async (page: Page) =>
+  (await readTable<{ status: string; startTime: string; deletedAt: string | null }>(page, 'events'))
+    .map((event) => [event.startTime, event.status, event.deletedAt])
+    .sort();
+
+// Required (ADR 0010, amended 2026-12-18; docs/design/did-you-go.md): a Shortlisted concert
+// whose time passed is asked about, one slot at a time, newest first; ticked, it is Heard and
+// its page opens for the first song; let go, it is kept as Missed, shown nowhere, never deleted.
+test('"Did you attend?" asks a slot at a time: a tick makes it Heard, the other answer Missed', async ({
+  page,
+}) => {
+  await openAt(page, at('15:40'));
+  const ids = await plannedOn19(page, [
+    ['Morning Singer', '11:00'],
+    ['Evening Singer', '18:45'],
+  ]);
   await page.reload();
-  const card = page.getByRole('region', { name: 'Were you at any of these?' });
-  // Its concerts, then "None of these" as an Action row in the same panel (the row spec).
-  await expect(card.locator('[data-row="concert"]')).toHaveCount(2);
-  await expect(card).toContainText('Sat 19 Dec');
+  const card = page.getByRole('region', { name: 'Did you attend?' });
+  // The newest first, alone: its own slot.
+  await expect(card.locator('[data-row="concert"]')).toHaveCount(1);
+  await expect(card).toContainText('Evening Singer');
+  await expect(card).toContainText('Sat 19 Dec, 6:45 pm');
   // Neither is on the Shortlist any more, nor the hero.
   await expect(page.getByRole('region', { name: 'Next' })).toHaveCount(0);
 
-  // Before any answer, the other answer is for all of them; after a "Yes", for the rest.
-  await expect(card.getByRole('button', { name: 'None of these' })).toBeVisible();
-  await card.getByRole('button', { name: 'I was at Evening Singer' }).click();
-  await expect(card.locator('[data-row="concert"]')).toHaveCount(1);
-  await expect(card.getByRole('button', { name: 'None of these' })).toHaveCount(0);
-  await card.getByRole('button', { name: 'None of the rest' }).click();
-  await expect(card).toHaveCount(0);
+  // The tick: Heard, and its page opens as the landing.
+  await card.getByRole('button', { name: 'I attended Evening Singer' }).click();
+  await expect(page).toHaveURL(new RegExp(`/event/${ids[1]}$`));
+  await expect(page.getByText('Heard · in your Diary')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add the first song' })).toBeVisible();
+  await expect(page.getByText('Heard · Evening Singer', { exact: true })).toBeVisible();
+  // Left, the page is an ordinary one again.
+  await tab(page, 'Season').click();
 
-  const stored = await readTable<{ status: string; startTime: string; deletedAt: string | null }>(
-    page,
-    'events',
-  );
-  expect(stored.map((event) => [event.startTime, event.status, event.deletedAt]).sort()).toEqual([
+  // Then the next older one, which "I didn't attend" lets go.
+  await expect(card.locator('[data-row="concert"]')).toHaveCount(1);
+  await expect(card).toContainText('Morning Singer');
+  await card.getByRole('button', { name: "I didn't attend" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText('Missed · Morning Singer', { exact: true })).toBeVisible();
+
+  expect(await statuses(page)).toEqual([
     ['11:00', 'missed', null],
     ['18:45', 'attended', null],
   ]);
@@ -408,47 +427,84 @@ test('the lapse card asks once: a tap makes it Heard, the rest are kept as Misse
   await tab(page, 'Diary').click();
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
   await expect(page.getByRole('main').getByRole('listitem')).toContainText('Evening Singer');
-  await expect(page.getByRole('main').getByRole('listitem')).not.toContainText('Item');
+  await expect(page.getByRole('main').getByText('Heard · in your Diary')).toHaveCount(0);
   await tab(page, 'Shortlist').click();
   await expect(page.getByText('Nothing shortlisted')).toBeVisible();
 });
 
-// The user, 2026-11-17: a lapse row is one tap, as any Concert row; its "Yes" only answers.
-test('a lapse row opens its concert, and its "Yes" only answers', async ({ page }) => {
+// The Maintainer, 2026-12-18: "we should not automatically infer based on time". Two concerts
+// at the same time are asked about side by side, and each is answered on its own.
+test('two concerts in one slot: the row opens its concert, and each tick answers only its own', async ({
+  page,
+}) => {
   await openAt(page, at('15:40'));
-  await page.addScriptTag({ content: await harnessScript() });
-  const ids = await page.evaluate(async () => {
-    const { events, people } = (globalThis as unknown as { harness: Harness }).harness;
-    const made: string[] = [];
-    for (const [name, startTime] of [
-      ['Morning Singer', '11:00'],
-      ['Evening Singer', '18:45'],
-    ] as const) {
-      const event = await events.createEvent({
-        kind: 'concert',
-        date: '2026-12-19',
-        startTime,
-        source: 'plan',
-      });
-      const artist = await people.createArtist(name);
-      await people.addAppearance(event.id, artist.id, { role: 'vocal' });
-      made.push(event.id);
-    }
-    return made;
-  });
+  const ids = await plannedOn19(page, [
+    ['First Singer', '18:15'],
+    ['Second Singer', '18:30'],
+  ]);
   await page.reload();
-  const card = page.getByRole('region', { name: 'Were you at any of these?' });
+  const card = page.getByRole('region', { name: 'Did you attend?' });
   const row = (name: string) => card.locator('[data-row="concert"]', { hasText: name });
-  await expect(row('Morning Singer')).toBeVisible();
-  // The row opens its concert.
-  await row('Morning Singer').getByRole('link').click();
+  await expect(card).toContainText('Sat 19 Dec, 6:15 and 6:30 pm');
+  await expect(card.getByRole('button', { name: 'Neither' })).toBeVisible();
+  // The row opens its concert, and writes nothing.
+  await row('First Singer').getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`/event/${ids[0]}$`));
+  await expect(page.getByText('Heard · in your Diary')).toHaveCount(0);
+  await tab(page, 'Season').click();
+  expect(await statuses(page)).toEqual([
+    ['18:15', 'planned', null],
+    ['18:30', 'planned', null],
+  ]);
+
+  // Ticked, one goes; the other is still asked about, never inferred.
+  await row('First Singer').getByRole('button', { name: 'I attended First Singer' }).click();
   await expect(page).toHaveURL(new RegExp(`/event/${ids[0]}$`));
   await tab(page, 'Season').click();
-  await expect(card.locator('[data-row="concert"]')).toHaveCount(2);
-  // "Yes" answers, and opens nothing.
-  await card.getByRole('button', { name: 'I was at Evening Singer' }).click();
   await expect(card.locator('[data-row="concert"]')).toHaveCount(1);
-  expect(new URL(page.url()).pathname).toBe('/');
+  await expect(card.getByRole('button', { name: "I didn't attend" })).toBeVisible();
+  await card.getByRole('button', { name: 'I attended Second Singer' }).click();
+  await expect(page).toHaveURL(new RegExp(`/event/${ids[1]}$`));
+  expect(await statuses(page)).toEqual([
+    ['18:15', 'attended', null],
+    ['18:30', 'attended', null],
+  ]);
+});
+
+// Decision 4 (the Maintainer, 2026-12-17): each answer has the 5-second Undo bar.
+test('Undo puts an answer back: the tick back to the question, "Neither" both concerts', async ({
+  page,
+}) => {
+  await openAt(page, at('15:40'));
+  await plannedOn19(page, [
+    ['First Singer', '18:15'],
+    ['Second Singer', '18:30'],
+  ]);
+  await page.reload();
+  const card = page.getByRole('region', { name: 'Did you attend?' });
+  await card.getByRole('button', { name: 'I attended Second Singer' }).click();
+  await expect(page.getByRole('link', { name: 'Add the first song' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  // Back to the question, with both concerts on it, Shortlisted again.
+  await expect(card.locator('[data-row="concert"]')).toHaveCount(2);
+  expect(await statuses(page)).toEqual([
+    ['18:15', 'planned', null],
+    ['18:30', 'planned', null],
+  ]);
+
+  await card.getByRole('button', { name: 'Neither' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText('Missed · 2 concerts', { exact: true })).toBeVisible();
+  expect(await statuses(page)).toEqual([
+    ['18:15', 'missed', null],
+    ['18:30', 'missed', null],
+  ]);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(card.locator('[data-row="concert"]')).toHaveCount(2);
+  expect(await statuses(page)).toEqual([
+    ['18:15', 'planned', null],
+    ['18:30', 'planned', null],
+  ]);
 });
 
 test('with nothing left today, Tomorrow leads, and a concert under way reads "On now"', async ({
@@ -555,7 +611,7 @@ test('on the hub, a row of today reads "On now" for an hour, then "Started at"',
   expect(Math.round((await facts.boundingBox())!.height)).toBe(20);
   expect(await words.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 
-  // Still on until 2½ hours in: at 2:59 the dot and the words stay.
+  // Still on until 3 hours in: at 2:59 the dot and the words stay.
   await page.clock.setFixedTime(at('14:59'));
   await page.reload();
   await page.locator('main h1').waitFor();
@@ -591,14 +647,14 @@ test('the hub names tomorrow "Tomorrow" everywhere, and never shows the hero twi
   expect(Math.abs(wordTop - lastTop)).toBeLessThan(12);
   expect(await soonRows(page)).toEqual(['Singer g4', 'Singer f4', 'Singer e4', 'Singer d4']);
 
-  // 10:10 pm: four hours on and not answered, so the lapse question names today "Today".
+  // 10:10 pm: over three hours on and not answered, so the question names today "Today".
   await page.clock.setFixedTime(at('22:10'));
   await page.reload();
   await page.locator('main h1').waitFor();
-  const card = page.getByRole('region', { name: 'Were you at any of these?' });
-  await expect(card).toContainText('Today');
+  const card = page.getByRole('region', { name: 'Did you attend?' });
+  await expect(card).toContainText('Today, 6:00 pm');
   await expect(card).not.toContainText('Sun 20 Dec');
-  await card.getByRole('button', { name: 'None of these' }).click();
+  await card.getByRole('button', { name: "I didn't attend" }).click();
   await expect(card).toHaveCount(0);
 
   // Tomorrow's only concert Shortlisted: the hero says "Tomorrow", the Shortlist line "1
@@ -858,10 +914,10 @@ test('the tab bar stays at the foot of the screen through the hub’s states', a
   await expect(soon(page, 'Tomorrow').getByRole('listitem').first()).toBeVisible();
   await expectNavAtFoot(page);
   await page.clock.fastForward('12:00:00');
-  await expect(page.getByRole('region', { name: 'Were you at any of these?' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Did you attend?' })).toBeVisible();
   await expectNavAtFoot(page);
-  await page.getByRole('button', { name: 'None of these' }).click();
-  await expect(page.getByRole('region', { name: 'Were you at any of these?' })).toHaveCount(0);
+  await page.getByRole('button', { name: "I didn't attend" }).click();
+  await expect(page.getByRole('region', { name: 'Did you attend?' })).toHaveCount(0);
   await expectNavAtFoot(page);
 });
 

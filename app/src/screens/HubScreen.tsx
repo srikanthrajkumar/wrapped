@@ -7,7 +7,7 @@
 // below on a panel. Above them, when a Shortlisted concert's time has passed, the question about
 // it, in the same pattern. The bottom stack holds no search bar: that is What's on's.
 
-import { IconArrowRight, IconLoader2, IconMoon, IconPlus } from '@tabler/icons-react';
+import { IconArrowRight, IconCheck, IconLoader2, IconMoon, IconPlus } from '@tabler/icons-react';
 import {
   Fragment,
   useEffect,
@@ -16,7 +16,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -30,26 +30,28 @@ import { useCatalog } from '../catalog/use-catalog';
 import { Motif } from '../motif/Motif';
 import { ragaSeeds } from '../motif/ragas';
 import { updateNow, useOfflineState, useUpdate } from '../pwa';
-import { letGo, settleLapsed, wasThere } from '../store/lapse';
+import { answerAttended, answerMissed, type Answer } from '../store/lapse';
 import { isBeingLogged } from '../store/logging-note';
-import { useSeasonRagaKeys, type EventSummary, type ScheduleListing } from '../store/queries';
+import { useSeasonRagaKeys, type EventSummary } from '../store/queries';
 import { ConcertRow, MoreNames } from './components/ConcertRow';
-import { ActionRow } from './components/rows';
 import { saveWith, SeasonFeedback, useSaveFeedback } from './components/feedback';
 import { KindMark } from './components/kind-mark';
 import { Curtain, Panel, Screen, SectionHeader, useKeptScroll } from './components/layout';
 import { useReloadGuard } from './components/reload-guard';
 import { dayText, itemCount, nameBreaks, timeText, typeName } from './format';
+import { keepShown, markLanded, noteShown, shownAt } from './did-you-attend';
 import { MESSAGES } from './messages';
 import { WHATS_ON } from './nav';
 import { dayName, tomorrowOf } from './day-words';
 import { saveFeedback } from './save-feedback';
 import { sweepNewConcerts } from './new-concert';
 import {
+  askNow,
   diary,
   hubHero,
   isoDay,
   lapsedToAsk,
+  questionSlots,
   minutesTo,
   owned,
   shortlist,
@@ -60,8 +62,9 @@ import {
   type Concert,
   type Hero,
   type Notes,
+  type QuestionSlot,
 } from './spine';
-import { subscribeUndo, undoOffers } from './undo';
+import { offerUndo, subscribeUndo, undoOffers } from './undo';
 import { offersUpdate } from './update-offer';
 import { useConcertSheets, useSeason, useTabSwitched } from './use-season';
 import { startWhatsOnAt } from './WhatsOnScreen';
@@ -87,11 +90,6 @@ function SeasonArt() {
 
 // "Later" hides the catalog row until the next launch (design D29): kept for this page's life.
 let updateLater = false;
-
-// The lapsed concerts that were still being asked about when the rasika said "Yes" to another:
-// for those, what is left to answer is "None of the rest" (the Maintainer, 2026-11-13). Kept for
-// this page's life, by Event, so a later day's question starts as "None of these" again.
-const askedWithAYes = new Set<string>();
 
 /** The Events the hero shows: its one, or a choice's two or more. */
 const heroIdsOf = (hero: Hero | null) =>
@@ -191,9 +189,17 @@ function HubView() {
   }, []);
 
   const hero = useMemo(() => (data ? hubHero(data.summaries, data.notes, data.now) : null), [data]);
-  // The lapsed Shortlisted concerts the card asks about. Nothing is written until the rasika
-  // answers it (store/lapse.ts): the hub opening never changes a status by itself.
-  const lapsed = useMemo(() => (data ? lapsedToAsk(data.summaries, data.now) : []), [data]);
+  // The one question asked now: a slot of lapsed Shortlisted concerts, newest first, each asked
+  // for a day from when it was first shown (docs/design/did-you-go.md). Nothing is written until
+  // the rasika answers (store/lapse.ts): the hub opening never changes a status by itself.
+  const question = useMemo(
+    () => (data ? askNow(questionSlots(data.summaries, data.now), shownAt, data.now) : null),
+    [data],
+  );
+  // The notes of when each was first shown are kept while it would still be asked about.
+  useEffect(() => {
+    if (data) keepShown(new Set(lapsedToAsk(data.summaries, data.now).map((s) => s.event.id)));
+  }, [data]);
 
   // The +, larger (the Maintainer, 2026-11-13): a 28px mark in its 48px target. It opens What's
   // on at today (the Maintainer, 2026-12-03), where a concert is picked, or started beside the
@@ -283,9 +289,7 @@ function HubView() {
       {/* One rhythm (foundations, 2026-11-16): the first section 16px under the curtain's
           foot, then 32px between sections. */}
       <div className="flex flex-col [&>section]:mt-8 [&>section:first-child]:mt-4">
-        {lapsed.length > 0 && (
-          <LapseCard lapsed={lapsed} listings={data.listings} now={data.now} onOpen={open} />
-        )}
+        {question && <DidYouAttend key={slotKey(question)} slot={question} now={data.now} />}
 
         <FirstSection
           soon={soon}
@@ -405,104 +409,155 @@ function HeroConcert({ hero, word, now }: { hero: Hero; word: string; now: Date 
   );
 }
 
+/** How long a new question takes no tap. */
+const SETTLE_MS = 300;
+
+const slotKey = (slot: QuestionSlot) => slot.concerts.map((one) => one.event.id).join(' ');
+
+/** "Today, 6:15 and 6:30 pm", "Tue 15 Dec, 4:00 pm": the slot's day and its concerts' times. */
+function slotLine(slot: QuestionSlot, now: Date): string {
+  const times = [...new Set(slot.concerts.map((one) => one.event.startTime).filter(Boolean))]
+    .sort()
+    .map((time) => timeText(time!));
+  const day = dayName(slot.date, now);
+  if (times.length === 0) return day;
+  // One am or pm for the lot, said once at the end, as a row says a time.
+  const suffix = times[0]!.slice(-2);
+  const shared = times.every((time) => time.endsWith(suffix));
+  const said = shared
+    ? times.map((time, i) => (i < times.length - 1 ? time.slice(0, -3) : time))
+    : times;
+  const list = said.length === 1 ? said[0] : `${said.slice(0, -1).join(', ')} and ${said.at(-1)}`;
+  return `${day}, ${list}`;
+}
+
+/** Who a concert is known by, for the tick's name and the bar. */
+const knownAs = (summary: EventSummary) =>
+  summary.knownBy ?? summary.sabha?.name ?? dayText(summary.event.date);
+
 /**
- * The lapse card (SF-D24, SF-D39; ADR 0010): the Shortlisted concerts whose time passed with
- * nothing logged, asked about once. A tap on one says the rasika was there, and it is Heard;
- * "None of these" lets the rest go, kept as Missed and shown nowhere.
+ * "Did you attend?" (docs/design/did-you-go.md, approved 2026-12-17 and 18; ADR 0010): one slot
+ * of lapsed Shortlisted concerts, each answered on its own. The tick says the rasika attended
+ * that one: it is Heard, and its page opens to log the first song. The answer under the rows
+ * lets go every concert still on the card ("Neither"), kept as Missed and shown nowhere. A tick
+ * never says anything about another concert at the same time: the rasika may have attended
+ * both (the Maintainer, 2026-12-18). Each answer has a 5-second Undo (decision 4).
  */
-function LapseCard({
-  lapsed,
-  listings,
-  now,
-  onOpen,
-}: {
-  lapsed: EventSummary[];
-  listings: readonly ScheduleListing[];
-  now: Date;
-  onOpen(concert: Concert): void;
-}) {
-  const byEntry = new Map(listings.map((listing) => [listing.entry.id, listing]));
-  const target = (summary: EventSummary) => ({
-    table: 'events' as const,
-    id: summary.event.id,
-    field: 'status',
-  });
-  const wasAt = async (summary: EventSummary) => {
-    // Noted before the save, so the list drawn as it lands already reads "None of the rest";
-    // taken back if the save fails, when no "Yes" was given.
-    const others = lapsed
-      .map((other) => other.event.id)
-      .filter((id) => id !== summary.event.id && !askedWithAYes.has(id));
-    for (const id of others) askedWithAYes.add(id);
-    const event = await saveWith(target(summary), 'attended', () => wasThere(summary.event.id));
-    if (!event) for (const id of others) askedWithAYes.delete(id);
-  };
-  const rest = lapsed.some((summary) => askedWithAYes.has(summary.event.id));
-  // Each one asked about is let go as its own save; then what nobody was asked about (one in a
-  // heard concert's slot, a cancelled one) is settled with them, in one transaction.
-  const none = async () => {
-    for (const summary of lapsed) {
-      const event = await saveWith(target(summary), 'missed', () => letGo(summary.event.id));
-      // It gained an Item meanwhile and is Heard: the answer "missed" has nothing left to save.
-      if (event && event.status !== 'missed') saveFeedback.drop(target(summary));
+function DidYouAttend({ slot, now }: { slot: QuestionSlot; now: Date }) {
+  const [, navigate] = useLocation();
+  const [busy, setBusy] = useState(false);
+  // A new question takes no tap for its first 300ms, its fade and a double tap's second: the
+  // second tap of a double one never answers the next question (Codex's review, 2026-12-18).
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const ids = slot.concerts.map((summary) => summary.event.id);
+  const key = ids.join(' ');
+  // First shown now: asked for a day from here (decision 3). A note on this phone only, kept
+  // with the first time each concert was shown.
+  useEffect(() => noteShown(key.split(' '), new Date()), [key]);
+  const target = (id: string) => ({ table: 'events' as const, id, field: 'status' });
+
+  const attended = async (summary: EventSummary) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const id = summary.event.id;
+      const saved = await saveWith(target(id), 'attended', () =>
+        answerAttended(id, knownAs(summary)),
+      );
+      if (!saved) return;
+      markLanded(id);
+      if (saved.receipt) offerUndo(saved.receipt);
+      navigate(`/event/${id}`);
+    } finally {
+      setBusy(false);
     }
-    await settleLapsed().catch(() => undefined);
   };
-  const days = [...new Set(lapsed.map((summary) => summary.event.date))];
+
+  const notAttended = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const label =
+        slot.concerts.length === 1
+          ? knownAs(slot.concerts[0]!)
+          : MESSAGES.spine.lapse.concerts(slot.concerts.length);
+      // One write for the card, journalled as each concert's own answer, so each entry is
+      // checked against its own row. A retry runs the whole answer again, which changes only
+      // what is still Shortlisted.
+      let running: Promise<Answer> | undefined;
+      const once = () =>
+        (running ??= answerMissed(ids, label).catch((error: unknown) => {
+          running = undefined;
+          throw error;
+        }));
+      const [answer] = await Promise.all(ids.map((id) => saveWith(target(id), 'missed', once)));
+      // One that gained an Item meanwhile is Heard: its "missed" has nothing left to save.
+      for (const event of answer?.events ?? []) {
+        if (event.status !== 'missed') saveFeedback.drop(target(event.id));
+      }
+      if (answer?.receipt) offerUndo(answer.receipt);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     // The section pattern (the council, 2026-11-13): the question as a header that opens nothing,
-    // so with no chevron, and the concerts it asks about on a panel. One day is said under the
-    // question; several, each above its own.
-    <section aria-labelledby="hub-lapse">
+    // and the concerts it asks about on a panel. A new question fades in (150ms), and a tap
+    // while an answer is written does nothing.
+    <section
+      aria-labelledby="hub-lapse"
+      aria-busy={busy}
+      className={cn(
+        'animate-in fade-in duration-150 motion-reduce:animate-none',
+        !settled && 'pointer-events-none',
+      )}
+    >
       <SectionHeader
         id="hub-lapse"
         label={MESSAGES.spine.lapse.question}
-        line={days.length === 1 ? dayName(days[0]!, now) : undefined}
+        line={slotLine(slot, now)}
       />
       <Panel>
-        {days.map((date) => (
-          <Fragment key={date}>
-            {days.length > 1 && (
-              // A day's caption, inside the panel: 12px under what is above, 8px over its row.
-              <li aria-hidden className="pt-3 pb-2 text-sub text-muted-foreground">
-                {dayName(date, now)}
-              </li>
-            )}
-            {lapsed
-              .filter((summary) => summary.event.date === date)
-              .map((summary) => (
-                // A Concert row with no star, its "Yes" the one nested control (the row spec,
-                // 2026-11-16). The row opens the concert, as a What's on row does; "Yes" is its
-                // own target beside it (the Maintainer, 2026-11-17).
-                <ConcertRow
-                  key={summary.event.id}
-                  concert={owned(summary, byEntry.get(summary.event.scheduleEntryId ?? '') ?? null)}
-                  star={false}
-                  onOpen={onOpen}
-                  controlWidth={8 + 64}
-                  control={
-                    // A word, not a tick: three reviewers read a tick in a ring as already
-                    // answered (the council, 2026-11-13). 48px tall, 12px above and below.
-                    <Button
-                      variant="outline"
-                      className="my-3 h-12 min-w-16 shrink-0 rounded-full px-4"
-                      aria-label={MESSAGES.spine.lapse.yesSpoken(
-                        summary.knownBy ?? summary.sabha?.name ?? dayText(date),
-                      )}
-                      onClick={() => void wasAt(summary)}
-                    >
-                      {MESSAGES.spine.lapse.yes}
-                    </Button>
-                  }
-                />
-              ))}
-          </Fragment>
+        {slot.concerts.map((summary) => (
+          // A Concert row with no star, name and "time · Sabha" only, so the answers line up. The
+          // row opens the concert's own page and writes nothing; the tick is its one nested
+          // control (the row spec, 2026-11-16).
+          <ConcertRow
+            key={summary.event.id}
+            concert={{ ...owned(summary), accompanists: [], title: null }}
+            star={false}
+            controlWidth={8 + 48}
+            control={
+              // A tick, no word (decision 5, the Maintainer, 2026-12-18): 48px round, filled one
+              // step above the panel; named for screen readers.
+              <Button
+                variant="secondary"
+                size="icon"
+                className="my-3 size-12 shrink-0 rounded-full"
+                aria-label={MESSAGES.spine.lapse.attendedSpoken(knownAs(summary))}
+                disabled={busy}
+                onClick={() => void attended(summary)}
+              >
+                <IconCheck aria-hidden className="size-[22px]" />
+              </Button>
+            }
+          />
         ))}
-        {/* The panel's other answer, an Action row under the last one (the row spec). */}
-        <li>
-          <ActionRow onClick={() => void none()}>
-            {rest ? MESSAGES.spine.lapse.rest : MESSAGES.spine.lapse.none}
-          </ActionRow>
+        {/* The other answer: an outline pill sized to its word, on the text column. */}
+        <li className="py-3">
+          <Button
+            variant="outline"
+            className="h-12 rounded-full px-4"
+            disabled={busy}
+            onClick={() => void notAttended()}
+          >
+            {MESSAGES.spine.lapse.notAttended(slot.concerts.length)}
+          </Button>
         </li>
       </Panel>
     </section>

@@ -5,15 +5,25 @@
 // unit-tested (tests/screens/spine.test.ts).
 
 import type { EventKind } from '../model';
-import { hasLapsed, lapseVerdict, sameSlot as inOneSlot, SLOT_MS } from '../store/lapse';
+import {
+  hasLapsed,
+  LAPSE_AFTER_MS,
+  lapseVerdict,
+  sameSlot as inOneSlot,
+  SLOT_MS,
+} from '../store/lapse';
 import { eventStart, isBeingLogged, type LoggingNote } from '../store/logging-note';
 import type { EventSummary, ScheduleListing } from '../store/queries';
 import type { ConcertType } from '../store/stage';
 import { leadNames } from './fit-names';
 import { isHeard, isShown, listingFacts, listingNames } from './timeline';
 
-/** A concert reads as under way from its start until this long after it (SF-D30). */
-export const UNDER_WAY_MS = 2.5 * 60 * 60 * 1000;
+/**
+ * A concert reads as under way from its start until this long after it (SF-D30): three hours,
+ * when a Shortlisted one lapses and is asked about, so it goes from Now straight to the
+ * question (docs/design/did-you-go.md, decision 2, 2026-12-18).
+ */
+export const UNDER_WAY_MS = LAPSE_AFTER_MS;
 /**
  * A concert under way reads "On now" for this long after its start, then "Started at 6:30 pm"
  * until it is over (the Maintainer, 2026-11-25: "On now" is wrong two or three hours in, but
@@ -366,21 +376,95 @@ export function diary(summaries: readonly EventSummary[]): EventSummary[] {
 export const recapShows = (summaries: readonly EventSummary[]) => summaries.some(isHeard);
 
 /**
- * The lapsed Shortlisted Events the hub's card asks about, newest day first (ADR 0010): never
- * one the store settles unasked (store/lapse.ts `lapseVerdict`).
+ * The lapsed Shortlisted Events "Did you attend?" asks about, newest day first (ADR 0010,
+ * amended 2026-12-18): each on its own facts, never one cancelled or holding an Item, and never
+ * left out because of another concert at the same time.
  */
 export function lapsedToAsk(summaries: readonly EventSummary[], now: Date): EventSummary[] {
-  const heard = summaries.filter(isHeard).map((s) => s.event);
   return summaries
     .filter(
       (summary) =>
         hasLapsed(summary.event, now) &&
         !isHeard(summary) &&
-        lapseVerdict(summary.event, {
-          items: summary.itemCount,
-          cancelled: summary.cancelled,
-          heard,
-        }) === 'ask',
+        lapseVerdict({ items: summary.itemCount, cancelled: summary.cancelled }) === 'ask',
     )
     .sort((a, b) => b.event.date.localeCompare(a.event.date) || bySummaryStart(a, b));
+}
+
+/** One question: the concerts of one slot, side by side, in time order. */
+export interface QuestionSlot {
+  date: string;
+  concerts: EventSummary[];
+}
+
+/**
+ * The questions waiting, newest first (docs/design/did-you-go.md): the lapsed ones by slot,
+ * concerts starting within 30 minutes of the slot's first. A slot is asked about from three
+ * hours after its last start: while one of the rasika's Shortlisted concerts in it is still Now,
+ * it waits. One with no time is a slot of its own. The slot only puts concerts side by side:
+ * each is answered on its own.
+ */
+export function questionSlots(summaries: readonly EventSummary[], now: Date): QuestionSlot[] {
+  const asked = [...lapsedToAsk(summaries, now)].sort(
+    (a, b) => a.event.date.localeCompare(b.event.date) || bySummaryStart(a, b),
+  );
+  const slots: QuestionSlot[] = [];
+  for (const summary of asked) {
+    const slot = slots.at(-1);
+    const first = slot?.concerts[0];
+    const [from, start] = [first && eventStart(first.event), eventStart(summary.event)];
+    if (slot && slot.date === summary.event.date && from && start) {
+      if (start.getTime() - from.getTime() <= SLOT_MS) {
+        slot.concerts.push(summary);
+        continue;
+      }
+    }
+    slots.push({ date: summary.event.date, concerts: [summary] });
+  }
+  // Still Now: Shortlisted, live, not heard, and not lapsed yet.
+  const waiting = summaries.filter(
+    (summary) =>
+      summary.event.status === 'planned' &&
+      !summary.cancelled &&
+      !isHeard(summary) &&
+      !hasLapsed(summary.event, now),
+  );
+  const held = (slot: QuestionSlot) => {
+    const from = eventStart(slot.concerts[0]!.event);
+    if (!from) return false;
+    return waiting.some((summary) => {
+      const start = eventStart(summary.event);
+      return (
+        summary.event.date === slot.date &&
+        !!start &&
+        start.getTime() >= from.getTime() &&
+        start.getTime() - from.getTime() <= SLOT_MS
+      );
+    });
+  };
+  return slots.filter((slot) => !held(slot)).reverse();
+}
+
+/** A question is asked for this long from when it is first shown (decision 3, 2026-12-18). */
+export const ASK_FOR_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The one question to ask now: the newest slot with a concert not yet shown a day. Each concert
+ * is asked for a day from when it was first shown on this phone (`shownAt`,
+ * screens/did-you-attend.ts), so one new to a slot whose day is over is asked alone. Its
+ * leaving writes nothing.
+ */
+export function askNow(
+  slots: readonly QuestionSlot[],
+  shownAt: (eventId: string) => number | undefined,
+  now: Date,
+): QuestionSlot | null {
+  for (const slot of slots) {
+    const concerts = slot.concerts.filter((summary) => {
+      const at = shownAt(summary.event.id);
+      return at === undefined || now.getTime() - at < ASK_FOR_MS;
+    });
+    if (concerts.length > 0) return { date: slot.date, concerts };
+  }
+  return null;
 }

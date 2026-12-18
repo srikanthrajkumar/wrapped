@@ -85,6 +85,7 @@ import { creditName, dayText, eventLine, itemLine, itemTitle, kindName, timeText
 import { deleteConcert, deleteItem, removeArtist } from './deletes';
 import { MESSAGES } from './messages';
 import { onUndone, undo, undoMessage } from './undo';
+import { clearLanded, isLanded } from './did-you-attend';
 import type { SaveFeedback } from './save-feedback';
 
 type Order = 'items' | null;
@@ -133,16 +134,27 @@ function EventView({ eventId }: { eventId: string }) {
   const [, navigate] = useLocation();
   // Back to the page it was opened from, in its tab (screens/nav.ts).
   const back = useBack();
-  // A fill undone: the blank Concert comes back in this one's place.
+  // A fill undone: the blank Concert comes back in this one's place. The tick on "Did you
+  // attend?" undone: back to the question it came from (docs/design/did-you-go.md).
   useEffect(
     () =>
       onUndone((receipt) => {
         if (receipt.kind === 'fill' && receipt.eventId === eventId && receipt.fill) {
           navigate(`/event/${receipt.fill.blank.id}`, { replace: true });
         }
+        if (
+          receipt.kind === 'answer' &&
+          receipt.answer?.status === 'attended' &&
+          receipt.eventId === eventId
+        ) {
+          clearLanded(eventId);
+          navigate(back.href);
+        }
       }),
-    [eventId, navigate],
+    [eventId, navigate, back.href],
   );
+  // Left, its page is an ordinary one again.
+  useEffect(() => () => clearLanded(eventId), [eventId]);
   useKeptScroll(event !== undefined && items !== undefined && appearances !== undefined);
   // The Artist sheets, kept while they slide closed (an Artist removed included).
   const [colours, coloursOpen] = useLingering(
@@ -193,6 +205,8 @@ function EventView({ eventId }: { eventId: string }) {
     );
   }
 
+  // Just ticked on "Did you attend?", and nothing logged yet: the page is its landing.
+  const landing = isLanded(eventId) && event.status === 'attended' && items.length === 0;
   const known = knownBy(event.kind, appearances);
   const knownAs =
     known.length > 0 ? joinNames(knownNames(known, (a) => nameShown(feedback, a.artist))) : null;
@@ -319,6 +333,11 @@ function EventView({ eventId }: { eventId: string }) {
         headRef={concertHead}
         onAddArtist={() => setArtistOpen(true)}
       />
+      {landing && (
+        // The landing after the tick on "Did you attend?" (docs/design/did-you-go.md): where it
+        // went, in the line's own `sub`, 8px under the date.
+        <p className="mt-2 text-sub text-foreground">{MESSAGES.spine.lapse.heard}</p>
+      )}
 
       {/* Items, then Stage, then Note (the Maintainer, 2026-11-11, restoring the order before
           2026-11-04): what was sung leads, and each section's lines are its own rows'. */}
@@ -498,7 +517,7 @@ function EventView({ eventId }: { eventId: string }) {
           <Button size="lg" className="w-full" asChild>
             <Link href={`/event/${eventId}/item/new`}>
               <IconPlus aria-hidden />
-              Add Item
+              {landing ? MESSAGES.spine.lapse.firstSong : 'Add Item'}
             </Link>
           </Button>
         )}

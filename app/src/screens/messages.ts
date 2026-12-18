@@ -99,14 +99,22 @@ export const MESSAGES = {
     seeAllWhen: { today: 'left today', tomorrow: 'tomorrow', on: (day: string) => `on ${day}` },
     /** Earlier today, folded to one line on What's on. */
     earlier: 'Earlier today',
-    /** The lapse card (SF-D24). */
+    /**
+     * "Did you attend?" (docs/design/did-you-go.md, decision 5, the Maintainer, 2026-12-18): no
+     * rasika-facing word says "go".
+     */
     lapse: {
-      question: 'Were you at any of these?',
-      yes: 'Yes',
-      yesSpoken: (name: string) => `Yes, I was at ${name}`,
-      none: 'None of these',
-      /** Once one has been answered: what is left to let go is the rest. */
-      rest: 'None of the rest',
+      question: 'Did you attend?',
+      /** The tick's name, heard by screen readers. */
+      attendedSpoken: (name: string) => `I attended ${name}`,
+      /** The answer under the rows, by how many are still on the card. */
+      notAttended: (count: number) =>
+        count === 1 ? "I didn't attend" : count === 2 ? 'Neither' : 'None of these',
+      /** The bar after "Neither": "Missed · 2 concerts". */
+      concerts: (count: number) => `${count} concerts`,
+      /** On the concert's page, after the tick. */
+      heard: 'Heard · in your Diary',
+      firstSong: 'Add the first song',
     },
     empty: {
       today: {
@@ -323,6 +331,9 @@ export const MESSAGES = {
     itemDeleted: (number: number) => `Item ${number} deleted`,
     artistRemoved: 'Artist removed',
     concertDeleted: 'Concert deleted',
+    /** After an answer to "Did you attend?": "Heard · Ranjani & Gayatri", "Missed · 2 concerts". */
+    answered: (status: 'attended' | 'missed', label: string) =>
+      `${status === 'attended' ? 'Heard' : 'Missed'} · ${label}`,
     /** What a screen reader hears after a delete. */
     spoken: (bar: string) => `${bar}. Undo available.`,
     /** What a failed Undo's bar names: the Item, Artist or Concert it would bring back. */
