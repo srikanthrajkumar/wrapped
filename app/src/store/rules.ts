@@ -36,6 +36,12 @@ export const TOO_MANY_PRESENTERS = `a Lecdem has at most ${MAX_PRESENTERS} prese
  */
 export const ENTRY_PLANNED_AGAIN = 'its Schedule entry is planned again';
 
+/**
+ * Why the Undo of "I attended" can't run: the Concert holds an Item now, and a log is never
+ * hidden (docs/design/did-you-go.md, decision 4).
+ */
+export const HAS_ITEMS = 'it has an Item now';
+
 export function check(problems: string[]): void {
   if (problems.length > 0) throw new RuleError(problems);
 }

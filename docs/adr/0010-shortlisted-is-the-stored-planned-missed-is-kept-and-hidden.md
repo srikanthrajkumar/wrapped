@@ -62,22 +62,25 @@ the screens take their words from `MESSAGES`.
   through its own action (`removeShortlisted`): only while the Event is still `planned` and
   holds no Item, checked inside the delete's transaction. A sheet left open while the concert
   was logged elsewhere deletes nothing: taking a star off never deletes a log.
-- **Lapse** (SF-D24, SF-D39). A `planned` Event has lapsed once its logging window has ended:
-  four hours after its start, or the end of its day when it has no start time
-  (`store/logging-note.ts`). A lapsed one is shown only on the lapse card.
-  - Tapped there, it becomes `attended` (`wasThere`): the rasika's word, which also wins over
-    a `missed` set meanwhile.
-  - Let go when the rasika answers "None of these", it becomes `missed` (`letGo`).
-  - One that starts within 30 minutes of an Attended Event of the same day, or whose Schedule
-    entry is cancelled, is not asked about and not shown.
+- **Lapse** (SF-D24, SF-D39; amended 2026-12-18, below). A `planned` Event has lapsed three
+  hours after its start, when it stops being Now, or at the end of its day when it has no start
+  time (`store/lapse.ts` `lapsesAt`). Its logging window still runs to four hours
+  (`store/logging-note.ts`). A lapsed one is shown only on "Did you attend?".
+  - Ticked there, it becomes `attended` (`answerAttended`): the rasika's word, which also wins
+    over a `missed` set meanwhile. Nothing else is touched.
+  - Let go when the rasika answers "Neither" (or "I didn't attend", "None of these"), each
+    concert still on the card becomes `missed` (`answerMissed`).
+  - One whose Schedule entry is cancelled is not asked about and not shown, and stays `planned`.
+  - Nothing is inferred from times: a concert starting at the same time as one the rasika heard
+    is asked about like any other.
   - One that holds a live Item reads as Heard, never as lapsed or Missed, however it came to
     hold one.
 - **The app never changes a status by itself.** Every write above is the rasika's own answer.
   Opening the hub writes nothing, so a phone that is not the writer (ADR 0003), one whose
   clock has jumped, or one still waiting on a pull never queues an edit of its own making.
-  What nobody was asked about is hidden by the same rule on every phone, read from the rows as
-  they are; it is written `missed`, with the rest, in one transaction, when the rasika lets a
-  card go (`settleLapsed`), and until then stays `planned` in storage. (The first draft settled
+  What nobody was asked about (a cancelled one) is hidden by the same rule on every phone, read
+  from the rows as they are, and stays `planned` in storage for good (amended 2026-12-18: it was
+  written `missed` when the rasika let a card go). (The first draft settled
   these as the hub opened; Codex's review of the data change, 2026-11-11, showed that an
   unasked write can hold back a newer server row, and cannot be taken back after a clock
   jump.) The first time a phone runs this, every Event that lapsed before is asked about once,
@@ -95,7 +98,8 @@ the screens take their words from `MESSAGES`.
   then makes it Heard. No new transition is needed.
 - **Unchanged:** only `attended` counts in the Wrapped (FR-026); the
   Schedule updates only a `planned` Event, and only a `planned` one carries the "schedule
-  changed" hint; `attended → planned` stays in the rules, used by no screen.
+  changed" hint; `attended → planned` stays in the rules, used only by the Undo of a tick on
+  "Did you attend?" while the Event holds no Item (2026-12-18).
 
 ## Schema and sync consequences
 
@@ -122,3 +126,25 @@ the screens take their words from `MESSAGES`.
   worth storing; only what nobody was asked about waits, hidden by rule, for the next answer.
 - **Settle the unasked ones as the hub opens.** The first draft; rejected on Codex's review,
   for the reasons under "The app never changes a status by itself".
+
+## Amendment, 2026-12-18: "Did you attend?"
+
+The Maintainer approved the design in [docs/design/did-you-go.md](../design/did-you-go.md) one
+decision at a time, on 17 and 18 Dec, and said "Yes, build it". It changes this ADR in four
+places, all above:
+
+- **The lapse moves to three hours** after the start (decision 2: "A"). It is when a concert
+  stops reading as under way (`UNDER_WAY_MS`), so it goes from Now straight to the question.
+  The four-hour logging window is unchanged.
+- **Nothing is inferred from times.** In the Maintainer's words: "We should not do an exclusion
+  engineering by time. If we are at one kutcheri at 1:00pm, and we go to another one that
+  started at the same time, I therefore don't think we should automatically infer based on
+  time." A concert in the slot of one the rasika heard is no longer hidden and written Missed;
+  it is asked about. The 30-minute slot only puts concerts side by side.
+- **No unasked Missed** (decision 6: "A"). A cancelled concert stays `planned` and hidden.
+- **An answer has a 5-second Undo** (decision 4: "A"), through a deletion receipt of kind
+  `answer`: a tick goes back to `planned` while the Event holds no Item, and "Neither" puts back
+  the concerts it made `missed`. A concert answered again since is left alone.
+
+No record changes shape and no stored value is new, so the schema version and
+`min_app_version` stay as they are.

@@ -7,17 +7,28 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Event, ScheduleEntry } from '../../src/model';
 import type { WrappedDB } from '../../src/store/db';
-import { createEvent, removeShortlisted, setStatus } from '../../src/store/events';
+import {
+  createEvent,
+  deleteEvent,
+  editEvent,
+  removeShortlisted,
+  setStatus,
+} from '../../src/store/events';
 import { buildExport } from '../../src/store/export';
 import { addItem, addItemFrom, removeItem, restoreItem } from '../../src/store/items';
 import {
+  answerAttended,
+  answerMissed,
   hasLapsed,
   lapseVerdict,
   letGo,
   sameSlot,
   settleLapsed,
+  undoAnswer,
   wasThere,
 } from '../../src/store/lapse';
+import { RuleError } from '../../src/store/rules';
+import { peekReceipt } from '../../src/store/receipts';
 import { listEventSummaries, listSchedule } from '../../src/store/queries';
 import { addFromSchedule, applySchedule, storeSchedule } from '../../src/store/schedule';
 import { freshDb, reopen } from '../helpers';
@@ -271,10 +282,11 @@ describe('taking a concert off the Shortlist', () => {
 describe('the lapse', () => {
   const timed = (startTime: string | null, date = '2026-12-20') => ({ date, startTime });
 
-  it('lapses a Shortlisted Event four hours after its start, or at the end of an untimed day', () => {
+  it('lapses a Shortlisted Event three hours after its start, or at the end of an untimed day', () => {
+    // Decision 2 (the Maintainer, 2026-12-18): asked from 3 hours, when it stops being Now.
     const planned = { status: 'planned' as const, ...timed('16:00') };
-    expect(hasLapsed(planned, at('20:00'))).toBe(false);
-    expect(hasLapsed(planned, at('20:01'))).toBe(true);
+    expect(hasLapsed(planned, at('19:00'))).toBe(false);
+    expect(hasLapsed(planned, at('19:01'))).toBe(true);
     expect(hasLapsed({ ...planned, startTime: null }, at('23:59'))).toBe(false);
     expect(hasLapsed({ ...planned, startTime: null }, at('00:01', '2026-12-21'))).toBe(true);
     // Only a Shortlisted one lapses.
@@ -291,11 +303,11 @@ describe('the lapse', () => {
     expect(sameSlot(timed(null), timed('16:00'))).toBe(false);
   });
 
-  it('never calls an Event with an Item Missed', () => {
-    const facts = { items: 1, cancelled: true, heard: [timed('16:00')] };
-    expect(lapseVerdict(timed('16:00'), facts)).toBe('attended');
-    expect(lapseVerdict(timed('16:00'), { ...facts, items: 0 })).toBe('missed');
-    expect(lapseVerdict(timed('16:00'), { items: 0, cancelled: false, heard: [] })).toBe('ask');
+  it('never calls an Event Missed by itself: an Item makes it Heard, cancelled is not asked', () => {
+    expect(lapseVerdict({ items: 1, cancelled: true })).toBe('attended');
+    // Cancelled: not asked about, and never Missed unasked (decision 6, 2026-12-18).
+    expect(lapseVerdict({ items: 0, cancelled: true })).toBe('not-asked');
+    expect(lapseVerdict({ items: 0, cancelled: false })).toBe('ask');
   });
 
   async function season(db: WrappedDB) {
@@ -311,7 +323,8 @@ describe('the lapse', () => {
     };
   }
 
-  it('settles what nobody was asked about, as ordinary saves, and leaves the rest to the card', async () => {
+  it('writes Missed on nothing nobody was asked about: cancelled and same-slot stay Shortlisted', async () => {
+    // The Maintainer, 2026-12-18: never infer from times, and no unasked Missed (decision 6).
     const db = freshDb();
     await publish(db, entry({ id: 'off', startTime: '11:00', cancelled: false }));
     const off = await addFromSchedule('off', { db });
@@ -320,27 +333,20 @@ describe('the lapse', () => {
     await db.outbox.clear();
 
     const ask = await settleLapsed({ db, now: at('09:00', '2026-12-21') });
-    expect(ask).toEqual([made.evening.id]);
+    // The concert in a heard concert's slot is asked about like any other; the cancelled one
+    // is not asked, and neither is written.
+    expect(ask.sort()).toEqual([made.sameSlot.id, made.evening.id].sort());
     const status = async (id: string) => (await db.events.get(id))!.status;
-    expect(await status(made.sameSlot.id)).toBe('missed');
-    expect(await status(off.id)).toBe('missed');
+    expect(await status(made.sameSlot.id)).toBe('planned');
+    expect(await status(off.id)).toBe('planned');
     expect(await status(made.evening.id)).toBe('planned');
     expect(await status(made.ahead.id)).toBe('planned');
     expect(await status(made.heard.id)).toBe('attended');
-    // Each settled Event was saved through the outbox; none was deleted.
-    expect(await outboxOf(db, made.sameSlot.id)).toEqual(['save']);
-    expect(await outboxOf(db, off.id)).toEqual(['save']);
+    expect(await db.outbox.toArray()).toEqual([]);
     expect((await db.events.toArray()).every((event) => event.deletedAt === null)).toBe(true);
-
-    // Run again, it writes nothing more: every row and every queued entry is as it was.
-    const before = { events: await db.events.toArray(), outbox: await db.outbox.toArray() };
-    expect(await settleLapsed({ db, now: at('09:00', '2026-12-21') })).toEqual([made.evening.id]);
-    expect({ events: await db.events.toArray(), outbox: await db.outbox.toArray() }).toEqual(
-      before,
-    );
   });
 
-  it('judges the empty ones against every concert heard, in one run', async () => {
+  it('never marks a concert from another one heard at the same time', async () => {
     const db = freshDb();
     const make = (startTime: string) =>
       createEvent({ kind: 'concert', source: 'plan', date: '2026-12-20', startTime }, { db });
@@ -348,10 +354,11 @@ describe('the lapse', () => {
     const withItem = await make('16:00');
     await addItem(withItem.id, {}, { db });
     await setStatus(withItem.id, 'planned', { db });
-    const sameSlotEmpty = await make('16:30');
-    expect(await settleLapsed({ db, now: at('09:00', '2026-12-21') })).toEqual([]);
+    const sameSlotEmpty = await make('16:00');
+    expect(await settleLapsed({ db, now: at('09:00', '2026-12-21') })).toEqual([sameSlotEmpty.id]);
     expect((await db.events.get(withItem.id))!.status).toBe('attended');
-    expect((await db.events.get(sameSlotEmpty.id))!.status).toBe('missed');
+    expect((await db.events.get(sameSlotEmpty.id))!.status).toBe('planned');
+    expect(await outboxOf(db, sameSlotEmpty.id)).toEqual(['save']); // its birth only
   });
 
   it('makes a lapsed Event that holds an Item Heard, however it came to hold one', async () => {
@@ -382,9 +389,11 @@ describe('the lapse', () => {
       expect({ events: await db.events.toArray(), outbox: await db.outbox.toArray() }).toEqual(
         before,
       );
-      // They had lapsed: settling them now does write.
-      expect(await settleLapsed({ db, now: new Date() })).toEqual([made.evening.id]);
-      expect((await db.events.get(made.sameSlot.id))!.status).toBe('missed');
+      // They had lapsed, and are asked about; settling them writes nothing either.
+      expect((await settleLapsed({ db, now: new Date() })).sort()).toEqual(
+        [made.sameSlot.id, made.evening.id].sort(),
+      );
+      expect((await db.events.get(made.sameSlot.id))!.status).toBe('planned');
     } finally {
       vi.useRealTimers();
     }
@@ -414,5 +423,135 @@ describe('the lapse', () => {
     await addItem(other.id, {}, { db });
     await setStatus(other.id, 'planned', { db });
     expect((await letGo(other.id, { db })).status).toBe('attended');
+  });
+});
+
+describe('answers to "Did you attend?", and their Undo', () => {
+  async function slot(db: WrappedDB) {
+    const make = (startTime: string) =>
+      createEvent({ kind: 'concert', source: 'plan', date: '2026-12-20', startTime }, { db });
+    return { a: await make('18:15'), b: await make('18:30'), c: await make('18:30') };
+  }
+  const status = async (db: WrappedDB, id: string) => (await db.events.get(id))!.status;
+
+  it('a tick marks only its own concert Heard, never another at the same time', async () => {
+    const db = freshDb();
+    const { a, b } = await slot(db);
+    await db.outbox.clear();
+    const { event, receipt } = await answerAttended(a.id, 'Ranjani & Gayatri', { db });
+    expect(event).toMatchObject({ status: 'attended', touched: true });
+    expect(await status(db, b.id)).toBe('planned');
+    expect(await outboxOf(db, b.id)).toEqual([]);
+    expect(receipt).toMatchObject({ kind: 'answer', eventId: a.id });
+    // And the rasika can attend the other one too.
+    await answerAttended(b.id, 'Lalgudi', { db });
+    expect(await status(db, b.id)).toBe('attended');
+  });
+
+  it('undoes a tick: back to Shortlisted as it was, while the concert has no Item', async () => {
+    const db = freshDb();
+    const { a } = await slot(db);
+    await db.events.update(a.id, { touched: false, scheduleChanged: true });
+    const { receipt } = await answerAttended(a.id, 'Ranjani & Gayatri', { db });
+    await db.outbox.clear();
+    const restored = await undoAnswer(receipt!.id, { db });
+    expect(restored.map((one) => one.id)).toEqual([a.id]);
+    expect(await db.events.get(a.id)).toMatchObject({
+      status: 'planned',
+      touched: false,
+      scheduleChanged: true,
+      deletedAt: null,
+    });
+    expect(await outboxOf(db, a.id)).toEqual(['save']);
+    // Replayed, it restores nothing more.
+    expect(await undoAnswer(receipt!.id, { db })).toEqual([]);
+    expect(await outboxOf(db, a.id)).toEqual(['save']);
+  });
+
+  it('refuses to undo a tick once the concert holds an Item, and keeps it Heard', async () => {
+    const db = freshDb();
+    const { a } = await slot(db);
+    const { receipt } = await answerAttended(a.id, 'Ranjani & Gayatri', { db });
+    await addItem(a.id, {}, { db });
+    await expect(undoAnswer(receipt!.id, { db })).rejects.toBeInstanceOf(RuleError);
+    expect(await status(db, a.id)).toBe('attended');
+    expect(await db.items.where('eventId').equals(a.id).count()).toBe(1);
+    // The receipt is kept, so the bar can say why.
+    expect(await peekReceipt(db, receipt!.id)).toBeDefined();
+  });
+
+  it('"Neither" marks Missed only the concerts still on the card, and Undo brings them back', async () => {
+    const db = freshDb();
+    const { a, b, c } = await slot(db);
+    await answerAttended(a.id, 'Ranjani & Gayatri', { db });
+    // a is no longer on the card; b and c are. One gained an Item before the tap landed.
+    await addItem(c.id, {}, { db });
+    await setStatus(c.id, 'planned', { db });
+    const { events, receipt } = await answerMissed([b.id, c.id], '2 concerts', { db });
+    expect(events.map((one) => one.status)).toEqual(['missed', 'attended']);
+    expect(await status(db, a.id)).toBe('attended');
+    expect(await status(db, b.id)).toBe('missed');
+    expect(await status(db, c.id)).toBe('attended');
+    expect((await db.events.get(b.id))!.deletedAt).toBeNull();
+
+    // Undo puts back only what the answer marked Missed.
+    expect((await undoAnswer(receipt!.id, { db })).map((one) => one.id)).toEqual([b.id]);
+    expect(await status(db, b.id)).toBe('planned');
+    expect(await status(db, a.id)).toBe('attended');
+    expect(await status(db, c.id)).toBe('attended');
+  });
+
+  it('an Undo leaves alone a concert answered again since, here or on another phone', async () => {
+    const db = freshDb();
+    const { b } = await slot(db);
+    const { receipt } = await answerMissed([b.id], 'Lalgudi', { db });
+    // Answered "I attended" meanwhile, on another phone.
+    await wasThere(b.id, { db });
+    expect(await undoAnswer(receipt!.id, { db })).toEqual([]);
+    expect(await status(db, b.id)).toBe('attended');
+  });
+
+  // Codex's review, 2026-12-18: an Undo must never put back what an edit since has changed.
+  it('leaves alone a concert edited since the answer: its edit and its touched flag stay', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-20T22:00:00Z'));
+      const db = freshDb();
+      const { a } = await slot(db);
+      await db.events.update(a.id, { touched: false });
+      const { receipt } = await answerAttended(a.id, 'Ranjani & Gayatri', { db });
+      vi.setSystemTime(new Date('2026-12-20T22:00:02Z'));
+      await editEvent(a.id, { startTime: '18:20' }, { db });
+      expect(await undoAnswer(receipt!.id, { db })).toEqual([]);
+      expect(await db.events.get(a.id)).toMatchObject({
+        status: 'attended',
+        touched: true,
+        startTime: '18:20',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('undoes "Neither" for the rest when one of its concerts was deleted since', async () => {
+    const db = freshDb();
+    const { a, b } = await slot(db);
+    const { receipt } = await answerMissed([a.id, b.id], '2 concerts', { db });
+    await deleteEvent(a.id, { db });
+    const restored = await undoAnswer(receipt!.id, { db });
+    expect(restored.map((one) => one.id)).toEqual([b.id]);
+    expect(await status(db, b.id)).toBe('planned');
+    expect((await db.events.get(a.id))!.deletedAt).not.toBeNull();
+  });
+
+  it('an answer that changes nothing leaves no receipt and queues nothing', async () => {
+    const db = freshDb();
+    const { a } = await slot(db);
+    await answerAttended(a.id, 'Ranjani & Gayatri', { db });
+    await db.outbox.clear();
+    expect((await answerAttended(a.id, 'Ranjani & Gayatri', { db })).receipt).toBeNull();
+    expect((await answerMissed([a.id], 'Ranjani & Gayatri', { db })).receipt).toBeNull();
+    expect(await db.outbox.toArray()).toEqual([]);
+    expect(await status(db, a.id)).toBe('attended');
   });
 });

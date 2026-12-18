@@ -76,11 +76,11 @@ function logging(id: string, startTime: string, loggedAt: string) {
 }
 
 describe('todayParts', () => {
-  // The shape of the real feed at 4:10 pm on a peak day: what began by 1:30 pm is over, six
-  // under way (3:00 to 4:00), and the evening still to come.
+  // The shape of the real feed at 4:10 pm on a peak day: what began by 1:00 pm is over (a
+  // concert is under way for 3 hours), six under way (3:00 to 4:00), and the evening to come.
   const peak = day(
     row('morning', '10:30'),
-    row('noon', '13:30'),
+    row('noon', '13:00'),
     row('three', '15:00'),
     row('half-three', '15:30'),
     row('four-a', '16:00'),
@@ -141,8 +141,8 @@ describe('todayParts', () => {
   });
 
   it('moves rows from one fold to the next with the clock, nothing else', () => {
-    // At 6:30 pm the 4:00 pm ones are over, and the 6:00 pm ones under way.
-    const parts = todayParts(peak, none, at('18:30'));
+    // At 7:05 pm the 4:00 pm ones are over, and the 6:00 pm ones under way.
+    const parts = todayParts(peak, none, at('19:05'));
     expect(parts.over).toHaveLength(8);
     expect(parts.on).toHaveLength(2);
     expect(parts.foldOn).toBe(false);

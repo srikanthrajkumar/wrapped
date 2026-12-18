@@ -12,7 +12,9 @@ import {
   owned,
   hubHero,
   isOver,
+  askNow,
   lapsedToAsk,
+  questionSlots,
   shortlist,
   shortlistDays,
   slotName,
@@ -141,13 +143,13 @@ describe('one concert per row', () => {
 
 describe('under way', () => {
   const [row] = concerts([], [listing('a', '16:00')], at('08:00'));
-  it('reads from the start until 2½ hours after it', () => {
+  it('reads from the start until 3 hours after it, when a Shortlisted one is asked about', () => {
     expect(underWay(row!, notes(), at('15:59'))).toBe(false);
     expect(underWay(row!, notes(), at('16:00'))).toBe(true);
-    expect(underWay(row!, notes(), at('18:29'))).toBe(true);
-    expect(underWay(row!, notes(), at('18:30'))).toBe(false);
-    expect(isOver(row!, notes(), at('18:29'))).toBe(false);
-    expect(isOver(row!, notes(), at('18:30'))).toBe(true);
+    expect(underWay(row!, notes(), at('18:59'))).toBe(true);
+    expect(underWay(row!, notes(), at('19:00'))).toBe(false);
+    expect(isOver(row!, notes(), at('18:59'))).toBe(false);
+    expect(isOver(row!, notes(), at('19:00'))).toBe(true);
   });
 
   it('holds the rasika’s own for as long as they are still logging it', () => {
@@ -462,10 +464,11 @@ describe('the hero', () => {
 
   it('else one of theirs under way, then their soonest ahead', () => {
     const on = own('on', { startTime: '15:00' });
-    const later = own('later', { startTime: '18:00' });
+    const later = own('later', { startTime: '18:30' });
     expect(hero([on, later], '15:40')).toEqual(['now', 'on']);
-    // Under way only for 2½ hours: then the next one ahead.
-    expect(hero([on, later], '17:31')).toEqual(['next', 'later']);
+    // Under way only for 3 hours: then the next one ahead.
+    expect(hero([on, later], '17:59')).toEqual(['now', 'on']);
+    expect(hero([on, later], '18:01')).toEqual(['next', 'later']);
   });
 
   it('reads Shortlisted concerts within 30 minutes of each other as a choice', () => {
@@ -543,8 +546,8 @@ describe('the Recap card', () => {
   });
 });
 
-describe('the lapse card', () => {
-  it('asks only about those the store leaves to the rasika, newest day first', () => {
+describe('Did you attend?', () => {
+  it('asks about each lapsed one on its own, never inferring from a heard one, newest day first', () => {
     const heard = own('heard', { status: 'attended', date: '2026-12-19', startTime: '16:00' });
     const sameSlot = own('same-slot', { date: '2026-12-19', startTime: '16:30' });
     const evening = own('evening', { date: '2026-12-19', startTime: '18:45' });
@@ -556,6 +559,70 @@ describe('the lapse card', () => {
       lapsedToAsk([heard, sameSlot, evening, older, off, withItem, ahead], at('09:00')).map(
         (summary) => summary.event.id,
       ),
-    ).toEqual(['evening', 'older']);
+    ).toEqual(['same-slot', 'evening', 'older']);
+  });
+
+  it('puts concerts of one slot side by side, one slot at a time, newest first', () => {
+    const a = own('a', { date: '2026-12-19', startTime: '18:15' });
+    const b = own('b', { date: '2026-12-19', startTime: '18:30' });
+    const later = own('later', { date: '2026-12-19', startTime: '19:15' });
+    const untimed = own('untimed', { date: '2026-12-19', startTime: null });
+    const older = own('older', { date: '2026-12-18', startTime: '18:00' });
+    const slots = questionSlots([older, b, untimed, a, later], at('09:00'));
+    expect(slots.map((slot) => slot.concerts.map((one) => one.event.id))).toEqual([
+      ['later'],
+      ['a', 'b'],
+      ['untimed'],
+      ['older'],
+    ]);
+  });
+
+  it('asks about a slot from 3 hours after its last start: each lapsed, none still Now', () => {
+    const a = own('a', { date: DAY, startTime: '18:00' });
+    const b = own('b', { date: DAY, startTime: '18:30' });
+    // 9:10 pm: a has lapsed, b is still Now, so the slot waits.
+    expect(questionSlots([a, b], at('21:10'))).toEqual([]);
+    expect(
+      questionSlots([a, b], at('21:31')).map((slot) => slot.concerts.map((one) => one.event.id)),
+    ).toEqual([['a', 'b']]);
+    // A heard one in the slot doesn't hold it, nor is it asked about.
+    const heard = own('heard', { date: DAY, startTime: '18:30', status: 'attended' });
+    expect(
+      questionSlots([a, heard], at('21:10')).map((slot) =>
+        slot.concerts.map((one) => one.event.id),
+      ),
+    ).toEqual([['a']]);
+  });
+
+  it('asks a question for a day from when it is first shown, then the next one', () => {
+    const newer = own('newer', { date: '2026-12-19', startTime: '18:00' });
+    const older = own('older', { date: '2026-12-18', startTime: '18:00' });
+    const slots = questionSlots([older, newer], at('09:00'));
+    const now = at('09:00');
+    const hours = (n: number) => now.getTime() - n * 60 * 60 * 1000;
+    // Never shown: the newest is asked.
+    expect(askNow(slots, () => undefined, now)?.concerts[0]!.event.id).toBe('newer');
+    // Shown 23 hours ago: still asked.
+    const shown = new Map([['newer', hours(23)]]);
+    expect(askNow(slots, (id) => shown.get(id), now)?.concerts[0]!.event.id).toBe('newer');
+    // Shown a day ago: it leaves, and the older one is asked.
+    shown.set('newer', hours(24));
+    expect(askNow(slots, (id) => shown.get(id), now)?.concerts[0]!.event.id).toBe('older');
+    // Both shown a day ago: nothing is asked, and nothing was written.
+    shown.set('older', hours(25));
+    expect(askNow(slots, (id) => shown.get(id), now)).toBeNull();
+  });
+
+  // Codex's review, 2026-12-18: a concert never shown is asked for its own day, even in the slot
+  // of one whose day is over.
+  it('asks each concert for its own day: one new to a slot is asked alone', () => {
+    const asked = own('asked', { date: '2026-12-19', startTime: '18:00' });
+    const added = own('added', { date: '2026-12-19', startTime: '18:15' });
+    const now = at('09:00');
+    const slots = questionSlots([asked, added], now);
+    const shown = new Map([['asked', now.getTime() - 30 * 60 * 60 * 1000]]);
+    expect(askNow(slots, (id) => shown.get(id), now)?.concerts.map((one) => one.event.id)).toEqual([
+      'added',
+    ]);
   });
 });
