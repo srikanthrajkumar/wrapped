@@ -1,9 +1,26 @@
 // Item search by Raga (docs/design/item-search-filter.md): a Raga tapped is saved and the search
 // stays open, narrowed to its songs; a Composer narrows further; unticking widens and keeps the
-// Raga saved; a Raga-only Item reopens narrowed. Over the real catalog snapshot.
+// Raga saved; a Raga-only Item reopens narrowed. Over the real catalog snapshot, so like the
+// search timing test and the golden set it runs locally and before each deploy, and skips in CI,
+// whose build has no snapshot (ADR 0008). The narrowing itself is covered in CI by
+// tests/catalog/search.test.ts.
 
 import { expect, test, type Page } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { finishFirstLaunch, logConcert } from './helpers';
+
+/** The snapshot the build under test holds: none in CI. */
+const builtCatalog = (() => {
+  try {
+    const dir = join(import.meta.dirname, '../public/catalog');
+    return readdirSync(dir).find((name) => /^catalog\.[0-9a-f]{64}\.json$/.test(name)) ?? null;
+  } catch {
+    return null;
+  }
+})();
+
+test.skip(!builtCatalog, 'needs the catalog snapshot in app/public/catalog/');
 
 /** Results are ignored for 500ms after the filter changes (§2), so a double tap picks nothing. */
 const pastTheGuard = (page: Page) => page.waitForTimeout(600);
