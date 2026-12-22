@@ -8,13 +8,19 @@ one decision at a time, each through council rounds (two Claude reviewers and Co
 > Layavinyasam are removed at once, saved, with no Undo bar. Where this spec says a removal
 > offers Undo, that is replaced.
 
+> **2026-12-21: a part's Ragas read like the Item's Raga field (the Maintainer, 2026-12-21: "Yes,
+> A looks good").** A part that is on shows its Ragas under its name, the Item's muted while it
+> follows, each a target, then "+", which adds the next. The hint, the part's one sheet with its
+> "+ Another Raga" and "Use the Item's Raga only" are replaced. §4 says it as built;
+> [raga-add.md](raga-add.md) has the options and the council.
+
 The decisions:
 
 - **Decision 1, where the Details sit:** B, one panel, with no lines inside.
 - **Decision 2, the Raga line and its order:** A, the order in the Raga's sheet.
 - **Decision 3, Manodharma:** List rows with a check (the user's own choice over the council's
-  chips), each part silently following the Item's Raga; a hint once, and in an RTP the Raga line
-  always shown. Reopened and decided by the user the same day.
+  chips), each part following the Item's Raga. Reopened and decided by the user the same day;
+  the rows that are on show their Ragas and "+" since 2026-12-21 (raga-add.md).
 - **Decision 4, the Layavinyasam:** P1, its own one-row panel under Manodharma, its nadais a
   list shown plainly.
 
@@ -211,60 +217,56 @@ fold's panel, in the order a concert takes them.
 
 - **Off:** one line, 48px, the part's name in body. A tap turns it on. It saves at once, with no
   highlight, since the check shows the save.
-- **On, following the Item's Raga:** still one line, its name and the check. No Raga is shown.
-  This is the silent default.
-- **On, with its own Ragas:** a second line in sub, in ink, plain text: "Kharaharapriya, Kalyani,
-  Kanada". The row grows to 68px. The Ragas are not separate targets.
-- **In an RTP** (Form RTP), a part that is on always shows its Raga line: muted while it follows
-  ("Kalyani"), in ink once it has its own. There, Ragas beyond the Item's are close to standard
-  (decided by the user, 2026-11-19).
-- **The check is the row's one nested control:**
-  - A 48×48 target, its ink ending on the 24px column.
-  - Centred on a one-line row; on a two-line row, on its last line, as row.md places a control.
+- **On:** the name, then a line of its Ragas in sub, then "+", as the Item's Raga field reads
+  ("Hamsadhvani +"). The row is 70px: the Raga line is raised into the name's line box, so each
+  Raga and the "+" keep a 48px target (raga-add.md, 2026-12-21).
+  - **While it follows:** the Item's Raga, muted, with the faint value underline.
+  - **With its own Ragas:** them in ink, comma-separated, each its own target; a slot that holds
+    the Item's Raga live stays muted, since muted means "the Item's". A long list wraps.
+  - **The "+"** is a 48×48 target after the last Raga, overlapping its box by 6px, as on the
+    Item's Raga field.
+- **The check is the row's one nested control that turns it off:**
+  - A 48×48 target, its ink ending on the 24px column, centred on the row.
   - Tapping it turns the part off, Ragas and all, at once, saved, with no Undo (the Maintainer,
     2026-11-25: "It's okay if they lose it out").
-- **A second tap is guarded.** For 500ms after a row turns on, another tap on it does nothing, so
-  an accidental double tap never opens its sheet. A row that grows does so over `motion-grow`
-  (200ms).
+- **A second tap is guarded.** For 500ms after a row turns on, a tap on its Raga or "+" does
+  nothing, so an accidental double tap never opens a sheet. The Raga line grows in over
+  `motion-grow` (200ms), so the rows under it move rather than jump.
 - **Screen readers:** one switch per part, in both states.
   - Off, the row is the switch, "Tanam, off".
   - On, the check is that switch, "Alapana, on", and focus moves to it.
-  - The row then reads "Alapana, Raga Kharaharapriya, the Item's, change", or "Kalpanaswaram,
-    Ragas Kharaharapriya, Kalyani, Kanada, change".
+  - The Raga line is a list, "Alapana, Ragas": "Hamsadhvani, the Item’s, Alapana Raga, change",
+    or "Kanada, Alapana Raga 2 of 3, change" ("Hamsadhvani, the Item’s, Alapana Raga 1 of 3,
+    change" for its live slot); then "Add a Raga to Alapana".
 
-**The hint, once (decided by the user, 2026-11-19):**
+**No hint.** The muted Raga and the "+" show the default and the way to change and add, so the
+one-time hint ("Kharaharapriya · tap to change") is gone (2026-12-21).
 
-- The first time on this phone that a rasika turns a part on, that row's second line reads
-  "Kharaharapriya · tap to change" (muted). It names the silent default as well as the way to
-  change it.
-- It stays until a part's sheet is opened or the Item is left, then never shows again on this
-  phone. A reinstall or a second phone shows it once more.
-- The rows below shift 20px that one time only.
+**A part's sheets.** One per Raga, as the Item's own Ragas have, never a sheet over a sheet. Each
+is titled by the part, and under the title is one line of what the part holds, as its row shows
+it (the Item's live slot muted), with what the sheet acts on marked.
 
-**The part's sheet.** The row's tap opens one sheet per part, never a sheet over a sheet.
-
-- **While it follows:** the title "Alapana"; "Item’s Raga: Kharaharapriya"; "?" and "Not sure";
-  a quiet "+ Another Raga"; and the box, "Change Raga…".
-  - Changing is the box, the primary act.
-  - Adding is the quiet button. It starts the part's list with the Item's Raga, then the new one,
-    and the box reads "Add Raga…" until it is picked.
-- **With its own Ragas:** the title "Kalpanaswaram", then its Ragas in a line, each a 48px target.
-  - One is selected: 600, ink, underlined. The others are in ink with the faint value
-    underline, never muted, so they read as tappable. The first is selected by default, and
-    tapping another selects it. It is spoken "Kalyani, selected, 2 of 3".
-  - Under the line, "← Earlier", "Later →" and "Remove", acting on the selected Raga, in fixed
-    places, in the header as decision 2's sheet has them, so the keyboard never hides them. Then
-    "?" and "Not sure", acting on it too.
-  - A quiet "+ Another Raga" adds one at the end and selects it.
-  - The Action row "Use the Item’s Raga only" sends the whole part back to following, at once,
-    with no Undo.
-  - The box names what it changes: "Change Kalyani…".
-  - A long list wraps, and the sheet scrolls above the box.
-- **The Item's Raga in a part's list stays live.** Copied in by "+ Another Raga", it reads
-  "Kharaharapriya (Item’s)" in the sheet and follows the Item's Raga until it is changed in that
-  slot.
-- **A list cut back to only the Item's Raga** goes back to following, with no second line.
-  "Remove" on a part's last own Raga does the same.
+- **"+" opens the add sheet:** the line ends in the slot the pick lands in, dashed and 600:
+  "Hamsadhvani, **Raga 2**".
+  - The box, "Add a Raga…", is focused as it opens, so the keyboard rises with it.
+  - "?" is there, not pressed; "Not sure" is not, since there is nothing yet to mark.
+  - A pick saves at once and the sheet stays open, its box cleared and focused, on "Raga 3", so
+    several go in on one trip. It is announced: "Kanada added, Raga 2 of 2".
+  - Adding to a part that follows keeps the Item's Raga, live, first: [Item's, Kanada].
+- **A Raga on the row opens that Raga's sheet,** its line with that Raga underlined, and in 600
+  unless it is the Item's live slot, which stays quiet ("Hamsadhvani, **Kanada**"), spoken "Alapana, Raga 2 of 3" when there are several.
+  - While it follows: the line, "?" and "Not sure", and the box, "Change Hamsadhvani…". A pick
+    gives the part a list of its own, and closes the sheet.
+  - With its own Ragas: "← Earlier", "Later →" and "Remove" under the line, as decision 2's
+    sheet has them; "?" and "Not sure"; the box, "Change Kanada…". A move closes the sheet and
+    is announced.
+  - The words "Item’s Raga: …" are gone: the muted name says it.
+  - The sheet acts on the Raga it opened for: if the part's list changes elsewhere while it is
+    open (another tab), it closes.
+- **The Item's Raga in a part's list stays live.** Copied in by adding, it shows muted, is spoken
+  "the Item's", and follows the Item's Raga until it is changed in that slot.
+- **A list cut back to only the Item's Raga** goes back to following. "Remove" on a part's last
+  own Raga does the same. This is the way back: "Use the Item's Raga only" is gone.
 
 **Following** means the Item's first Raga (the main one; for an RTP, the pallavi's), and it is
 live: it changes when the Item's Raga changes. A part's own list is its own.
@@ -285,7 +287,8 @@ Not chosen:
 - **Before the reopening:** A, a row per part with its chip, which was the council's
   recommendation; and B, the chips together.
 - **For the hint:** the hint once with no RTP line; no hint at all; one quiet "Ragas" on the
-  fold's label, which is a mode.
+  fold's label, which is a mode. (The hint itself went on 2026-12-21.)
+- **For adding, 2026-12-21:** B, the part's one sheet opening on a new slot (raga-add.md).
 
 ## 5. Decision 4: the Layavinyasam
 
@@ -406,10 +409,9 @@ Settled here and not asked; open to the user's veto.
 | Long value | Wraps in its cell; the line grows 24 per extra line |
 | 200% text | One column of cells; "Remove" on its own line in a Raga's sheet; a part's Raga line wraps under its name |
 | Manodharma, none | The fold closed, "Manodharma" with its chevron |
-| Manodharma, following | The fold open; parts that are on are one line with a check |
-| Manodharma, own Ragas | That part's second line: "Kharaharapriya, Kalyani, Kanada" |
-| Manodharma in an RTP | Every part that is on shows its Raga line, muted while it follows |
-| The first part ever turned on | "Kharaharapriya · tap to change" under it, once |
+| Manodharma, following | The fold open; a part that is on shows the Item's Raga, muted, then "+" |
+| Manodharma, own Ragas | Under the part's name, in ink: "Kharaharapriya, Kalyani, Kanada +" |
+| Adding a part's Raga | The sheet stays open after each pick, on the next slot ("Raga 3") |
 | Layavinyasam, off | One row "Layavinyasam" on its own panel |
 | Layavinyasam, on | "Chatusra · + Nadai" (or "+ Nadai" with no Tala), the Note under it |
 | Layavinyasam with nadais | "Khanda, Tisra"; with a note, its check goes to the note first |

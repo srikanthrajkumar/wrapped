@@ -298,26 +298,6 @@ const VIEWS: View[] = [
   { name: 'item-rtp', open: (page, ids) => go(page, `/event/${ids.full}/item/${ids.rtp}`) },
   { name: 'item-plain', open: (page, ids) => go(page, `/event/${ids.full}/item/${ids.plain}`) },
   {
-    // The first part ever turned on on a phone carries the hint, once (item-editor.md §4).
-    name: 'item-hint',
-    open: async (page, ids) => {
-      // Each look starts from the part off and the hint not yet shown on this phone.
-      await page.goto(BASE + '/');
-      await page.addScriptTag({ content: await harnessScript() });
-      await page.evaluate(async (id) => {
-        localStorage.removeItem('wrapped.manodharmaHint.v1');
-        await (globalThis as unknown as { harness: Harness }).harness.items.setImprovised(id, []);
-      }, ids.plain);
-      await go(page, `/event/${ids.full}/item/${ids.plain}`);
-      const fold = page.getByRole('button', { name: 'Manodharma', exact: true });
-      await fold.click();
-      await page.getByRole('switch', { name: 'Tanam' }).click();
-    },
-    release: async (page) => {
-      await page.evaluate(() => localStorage.setItem('wrapped.manodharmaHint.v1', 'shown'));
-    },
-  },
-  {
     // The Layavinyasam on with no nadai set: "Chatusra   + Nadai" (item-editor.md §5).
     name: 'item-laya-empty',
     open: async (page, ids) => {
@@ -348,17 +328,22 @@ const VIEWS: View[] = [
     },
   },
   {
+    // A part's first Raga, from its row (raga-add.md).
     name: 'part-sheet',
     open: async (page, ids) => {
       await go(page, `/event/${ids.full}/item/${ids.laya}`);
-      await page.getByRole('button', { name: /^Alapana, / }).click();
+      await page.getByRole('list', { name: 'Alapana, Ragas' }).getByRole('button').first().click();
     },
   },
   {
     name: 'part-sheet-own',
     open: async (page, ids) => {
       await go(page, `/event/${ids.full}/item/${ids.laya}`);
-      await page.getByRole('button', { name: /^Kalpanaswaram, / }).click();
+      await page
+        .getByRole('list', { name: 'Kalpanaswaram, Ragas' })
+        .getByRole('button')
+        .first()
+        .click();
     },
   },
   {
@@ -375,6 +360,7 @@ const VIEWS: View[] = [
       await page.getByRole('button', { name: /^Tala/ }).click();
     },
   },
+  ...partRagaViews(),
   { name: 'settings', open: (page) => go(page, '/settings') },
   {
     // Last, since it moves the clock: three hours on, the Concert in progress has ended, and its
@@ -745,15 +731,17 @@ async function council(out: string, baseline?: string) {
   const png = (root: string, view: string, theme: Theme) =>
     dataUrl(readFileSync(join(root, 'shots', `${view}.393.${theme}.png`)));
   for (const view of views) {
+    // A view new this round has no baseline: it is shown alone.
+    const before = baseline && existsSync(join(baseline, 'shots', `${view}.393.dark.png`));
     const images = THEMES.flatMap((theme) =>
-      baseline
+      before
         ? [
             { label: `baseline · ${theme}`, src: png(baseline, view, theme) },
             { label: `this round · ${theme}`, src: png(out, view, theme) },
           ]
         : [{ label: theme, src: png(out, view, theme) }],
     );
-    await compose(browser, images, join(dir, `${view}.png`), view, baseline ? 300 : 393);
+    await compose(browser, images, join(dir, `${view}.png`), view, before ? 300 : 393);
   }
   await browser.close();
 }
@@ -763,3 +751,89 @@ if (!mode || !out) throw new Error('usage: rig.ts shots|motion|council <out> [ba
 const run = { shots, motion, council: (o: string) => council(o, baseline) }[mode];
 if (!run) throw new Error(`unknown mode ${mode}`);
 await run(out);
+
+/**
+ * Adding Ragas to a Manodharma part (docs/design/raga-add.md): "Vatapi" (Hamsadhvani) with
+ * Alapana and Tanam on, from the row's "+" through the sheet that stays open for the next.
+ */
+function partRagaViews(): View[] {
+  /** A part's Ragas: null is the Item's, live; 'kanada' the seed's Kanada. */
+  type Part = { kind: string; ragas: ('kanada' | null)[] };
+  /** Vatapi with these parts, opened at the top; the RTP as seeded with `rtp`. */
+  const at = async (page: Page, ids: SeedIds, parts: Part[], rtp = false) => {
+    await page.goto(BASE + '/');
+    await page.addScriptTag({ content: await harnessScript() });
+    await page.evaluate(
+      async ({ id, laya, parts }) => {
+        const { items, db } = (globalThis as unknown as { harness: Harness }).harness;
+        const source = await db.items.get(laya);
+        const kanada = source!.improvised
+          .flatMap((part) => part.ragas)
+          .find((raga) => raga?.text === 'Kanada');
+        const made = parts.map((part) => ({
+          ...part,
+          ragas: part.ragas.map((raga) => (raga === null ? null : kanada!)),
+        }));
+        if (id) await items.setImprovised(id, made as never);
+      },
+      { id: rtp ? null : ids.plain, laya: ids.laya, parts },
+    );
+    await go(page, `/event/${ids.full}/item/${rtp ? ids.rtp : ids.plain}`);
+  };
+  const following: Part[] = [
+    { kind: 'alapana', ragas: [] },
+    { kind: 'tanam', ragas: [] },
+  ];
+  const two: Part[] = [
+    { kind: 'alapana', ragas: [null, 'kanada'] },
+    { kind: 'tanam', ragas: [] },
+  ];
+  const add = async (page: Page) => {
+    await page.getByRole('button', { name: 'Add a Raga to Alapana' }).click();
+    await page.getByRole('dialog').waitFor();
+  };
+  const type = (page: Page) => page.getByRole('dialog').getByRole('searchbox').fill('kana');
+  const pick = async (page: Page) => {
+    await type(page);
+    await page.getByRole('dialog').getByText('Kanada', { exact: true }).first().click();
+  };
+  return [
+    { name: 'ra-row', open: (page, ids) => at(page, ids, following) },
+    {
+      name: 'ra-add',
+      open: async (page, ids) => {
+        await at(page, ids, following);
+        await add(page);
+      },
+    },
+    {
+      name: 'ra-typed',
+      typed: true,
+      open: async (page, ids) => {
+        await at(page, ids, following);
+        await add(page);
+        await type(page);
+      },
+    },
+    {
+      // After a pick the sheet stays open on the next slot.
+      name: 'ra-next',
+      open: async (page, ids) => {
+        await at(page, ids, following);
+        await add(page);
+        await pick(page);
+      },
+      release: (page) => page.keyboard.press('Escape'),
+    },
+    { name: 'ra-row-two', open: (page, ids) => at(page, ids, two) },
+    {
+      name: 'ra-sheet-two',
+      open: async (page, ids) => {
+        await at(page, ids, two);
+        await page.getByRole('button', { name: /^Kanada, Alapana/ }).click();
+        await page.getByRole('dialog').waitFor();
+      },
+    },
+    { name: 'ra-rtp', open: (page, ids) => at(page, ids, following, true) },
+  ];
+}
