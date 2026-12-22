@@ -3,7 +3,7 @@
 // Raga saved; a Raga-only Item reopens narrowed. Over the real catalog snapshot.
 
 import { expect, test, type Page } from '@playwright/test';
-import { finishFirstLaunch } from './helpers';
+import { finishFirstLaunch, logConcert } from './helpers';
 
 /** Results are ignored for 500ms after the filter changes (§2), so a double tap picks nothing. */
 const pastTheGuard = (page: Page) => page.waitForTimeout(600);
@@ -11,7 +11,7 @@ const pastTheGuard = (page: Page) => page.waitForTimeout(600);
 test('a Raga tapped is saved and narrows the search to its songs', async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
 
   // As today: the Raga among the results, with its kind word.
@@ -90,7 +90,7 @@ test('a Raga tapped is saved and narrows the search to its songs', async ({ page
 test('a Composer narrows a new Item’s search and saves nothing', async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
-  await page.getByRole('button', { name: 'Log a Concert' }).click();
+  await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
 
   const box = page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' });

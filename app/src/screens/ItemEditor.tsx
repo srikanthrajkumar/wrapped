@@ -207,9 +207,13 @@ function NewItem({ eventId }: { eventId: string }) {
   // One first pick at a time: a second tap while one is written would make the same Item with
   // another pick, and only one of the two could be kept.
   const picking = useRef(false);
+  // Shown while a first pick is written and until the edit page opens: a song tapped in the
+  // narrowed search meanwhile would be dropped, so results do nothing until then.
+  const [writing, setWriting] = useState(false);
   const pick = async (choice: ItemPick) => {
     if (!draft || picking.current) return;
     picking.current = true;
+    setWriting(true);
     narrowAfter.current =
       choice.kind === 'raga'
         ? { raga: choice.raga.key, composer: tickedComposer(narrowing)?.key ?? null }
@@ -227,6 +231,7 @@ function NewItem({ eventId }: { eventId: string }) {
       );
     } finally {
       picking.current = false;
+      setWriting(false);
     }
   };
 
@@ -265,6 +270,7 @@ function NewItem({ eventId }: { eventId: string }) {
         onPick={(choice) => void pick(choice)}
         narrowing={narrowing}
         onNarrowing={setNarrowing}
+        held={writing || current != null}
         autoFocus
       />
     </div>
