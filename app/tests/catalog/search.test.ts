@@ -100,6 +100,9 @@ describe('catalog search, narrowed (docs/design/item-search-filter.md)', () => {
     // A single letter: the titles starting with it, Tamadam En (Todi) and Thillana left out.
     expect(songIds(index.search('t', 100, { raga: 'Kalyani' }))).toEqual(['c0010']);
     expect(songIds(index.search('b', 100, { raga: 'Kalyani' }))).toEqual(['c0016']);
+    // Only titles: not the Ragas starting with the letter (Begada, Bhairavi), whose first would
+    // be the best match.
+    expect(ids(index.search('b', 100, { raga: 'Kalyani' }))).toEqual(['c0016']);
     expect(songIds(index.search('lochana', 100, { raga: 'Kalyani' }))).toEqual(['c0011']);
     expect(songIds(index.search('nagumomu', 100, { raga: 'Kalyani' }))).toEqual([]);
   });

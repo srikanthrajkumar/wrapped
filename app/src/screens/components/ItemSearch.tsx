@@ -100,6 +100,7 @@ export function ItemSearch({
   onNarrowing,
   ragaSaved,
   autoFocus,
+  held = false,
   on = 'page',
 }: {
   query: string;
@@ -111,6 +112,8 @@ export function ItemSearch({
   /** The save a pinned Raga's highlight follows. */
   ragaSaved?: Target | Target[];
   autoFocus?: boolean;
+  /** A first pick is being written: results do nothing, so no second pick is lost. */
+  held?: boolean;
   /** The new Item's page, or the Composition sheet. */
   on?: 'page' | 'sheet';
 }) {
@@ -122,11 +125,14 @@ export function ItemSearch({
   const ragaKey = raga?.key;
   const composerKey = composer?.key;
   const found = useResults(typed, ragaKey, composerKey, narrowing.pins.length);
-  // Whenever the filter changes, the list changes under the thumb: arm the guard.
+  // Whenever the filter changes, the list changes under the thumb: arm the guard. Opened
+  // narrowed, too; opened plain, there is nothing to guard.
   const guard = useGuard();
   const armWith = `${ragaKey ?? ''}|${composerKey ?? ''}`;
+  const armedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (armWith !== '|') guard.arm();
+    if (armedFor.current !== null || armWith !== '|') guard.arm();
+    armedFor.current = armWith;
   }, [armWith, guard]);
   // A pinned Raga or Composer is not repeated in the results.
   const pinned = new Set(narrowing.pins.map((pin) => `${pin.kind}:${pinKey(pin)}`));
@@ -148,7 +154,7 @@ export function ItemSearch({
   }, [narrowing]);
 
   const tap = (result: SearchResult) => {
-    if (guard.held()) return;
+    if (held || guard.held()) return;
     if (result.kind === 'song') {
       onPick({ kind: 'song', song: result.song });
       return;
@@ -186,7 +192,9 @@ export function ItemSearch({
   const results = shown.map((result) => resultRow(result, tap));
   const narrowed = within !== '';
   const pinRows: ReactNode = narrowing.pins.length > 0 && (
-    <ul aria-label={MESSAGES.itemSearch.filters} className="flex flex-col">
+    // A pinned row itself, so it takes the hairline over it when "? Don't know" is above it
+    // (app.css), as the pins inside it take one between them.
+    <ul aria-label={MESSAGES.itemSearch.filters} className="pinned-row flex flex-col">
       {narrowing.pins.map((pin) => {
         const kind = pin.kind === 'raga' ? MESSAGES.itemSearch.raga : MESSAGES.itemSearch.composer;
         const row = (

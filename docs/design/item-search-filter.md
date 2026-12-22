@@ -439,3 +439,36 @@ Where the build goes past the words above, open to the user's veto:
   under the 50 ms budget.
 - **Not yet checked on a phone:** the keyboard falling and rising on the Maintainer's iPhone,
   and the user's check that plain song search isn't noisier (§7).
+
+## 11. Revived for release (2026-12-22)
+
+Held after the release and never pushed, the build was brought back at the Maintainer's word in
+the router ("It is extremely rare that a ragam can become an item onto itself so it is more
+likely to be a filter. Though I like the current set up, since I like to put the ragam"; and
+"Start both"). Rebased onto main as it stood, 49 commits on: the Item editor's Undo for whole
+things only, Android's back closing sheets, the search's stepped-aside rows that no longer
+shrink, and "Did you attend?". The spec still fits; nothing in it changed.
+
+What changed in the code:
+
+- **One letter, narrowed, lists titles only.** Ragas come first in catalog order, so with a
+  Raga pinned the best match for "e" was the Raga Edaragaula, which Enter would have picked in
+  place of the pinned Raga. As §2 says, a letter now reads through the narrowed songs.
+- **A first pick being written holds the results** (Codex review). On a new Item, a song tapped
+  while the Raga was still saving was dropped, and a Composer pinned then wasn't carried to the
+  edit page.
+- **Unticking the last pin arms the guard too** (Codex review): the list changes under the
+  thumb then as well.
+- **The pins take the hairline under "? Don't know"** (all three council reviewers): on a
+  reopened Raga-only Item the two ran together.
+
+The council's polish pass, on the real app at 390 × 844 in both themes: 8 (the rasika's view),
+8.5 (the design system), 8 (Codex). Not taken, each an app-wide rule already signed off: the
+fade over the panel's top row, "Use what I typed" in 600, the room under a sheet's title, and a
+pinned row's kind word sitting a check's width left of a result's. Raised for the Maintainer: an
+unticked pin looks like a ticked one but for the check, as What's on's picks do.
+
+Codex found no fault in the narrowing or its caches.
+
+The new matcher for Item search (`search-words-design`) will sit under the filter: the filter
+narrows the candidates, the matcher ranks within them.

@@ -423,7 +423,7 @@ test.describe('when the room is short', () => {
     await finishFirstLaunch(page);
     await logConcert(page);
     await page.getByRole('link', { name: 'Add Item' }).click();
-    const box = page.getByRole('searchbox', { name: 'Search songs and Ragas' });
+    const box = page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' });
     await box.fill('a');
     const chip = page.getByRole('button', { name: 'RTP' });
     const typed = page.getByRole('button', { name: 'Use what I typed: “a”' });

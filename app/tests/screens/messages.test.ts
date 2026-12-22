@@ -69,7 +69,15 @@ function produced(): Set<string> {
     MESSAGES.itemSearch.ragaSaved('Kalyani'),
     MESSAGES.itemSearch.ragaStillSaved('Kalyani'),
   ];
-  return new Set([...all, ...fromStrings, ...twoValues, ...days, ...typed, ...contact, ...narrowed]);
+  return new Set([
+    ...all,
+    ...fromStrings,
+    ...twoValues,
+    ...days,
+    ...typed,
+    ...contact,
+    ...narrowed,
+  ]);
 }
 
 describe('messages.ts', () => {

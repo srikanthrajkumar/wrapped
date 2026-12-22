@@ -341,10 +341,12 @@ export function buildIndex(catalog: Catalog): CatalogIndex {
       const mask = allow.mask;
 
       // A single letter matches too much to rank in budget (research.md): offer the titles
-      // and ragas that start with it, capped, in catalog order; narrowed, only those let through.
+      // and ragas that start with it, capped, in catalog order. Narrowed, only the titles let
+      // through: Ragas come first in catalog order, and one would be the best match, which Enter
+      // would pick in place of the pinned Raga.
       if (needle.length === 1) {
         const found: SearchResult[] = [];
-        for (let i = 0; i < entries.length && found.length < limit; i += 1) {
+        for (let i = mask ? firstSong : 0; i < entries.length && found.length < limit; i += 1) {
           if (heads[i]!.startsWith(needle) && (!mask || mask[i] === 1)) found.push(entries[i]!);
         }
         return found;
