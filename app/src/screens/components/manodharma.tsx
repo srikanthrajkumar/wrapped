@@ -1,12 +1,12 @@
 // Manodharma and the Layavinyasam in the Item editor (docs/design/item-editor.md §4, §5; DESIGN.md
 // "Item editor (DD4)"). Each part is a List row with a check: off, the row is a switch a tap
-// turns on; on, it silently follows the Item's Raga, and the row's tap opens the part's one
-// sheet, its check the one nested control that turns it off, at once. The Layavinyasam is its
-// own one-row panel, its nadais shown plainly, its Note under it. Their Ragas and nadais are
-// lists (ADR 0012).
+// turns on; on, it follows the Item's Raga, shown muted under its name, each Raga a target that
+// opens its own sheet and "+" the sheet that adds the next (docs/design/raga-add.md); its check
+// turns it off, at once. The Layavinyasam is its own one-row panel, its nadais shown plainly, its
+// Note under it. Their Ragas and nadais are lists (ADR 0012).
 
 import { IconCheck, IconPlus } from '@tabler/icons-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import {
   IMPROVISED_KINDS,
@@ -15,12 +15,12 @@ import {
   type Improvised,
   type ImprovisedKind,
 } from '../../model';
-import { nadaiName, PART_NAMES, partRagasText, valueLine } from '../item-words';
+import { nadaiName, PART_NAMES, valueLine } from '../item-words';
 import { DetailInput, NadaiChips } from './DetailInput';
-import { ActionRow, ROW_SHAPE } from './rows';
+import { ROW_SHAPE } from './rows';
 import { IconMridangam } from './mridangam';
 import { SheetFrame } from './sheet-frame';
-import { AnotherButton, MoveLine, PickLine } from './values';
+import { AddButton, AnotherButton, MoveLine, PickLine, ValueButton } from './values';
 
 /** For 500ms after a row turns on, another tap on it does nothing (§4). */
 const GUARD_MS = 500;
@@ -86,8 +86,6 @@ function useFocusCheck() {
 export function ManodharmaRows({
   parts,
   itemRaga,
-  rtp,
-  hint,
   onTurnOn,
   onTurnOff,
   onOpen,
@@ -95,17 +93,13 @@ export function ManodharmaRows({
   parts: Improvised[];
   /** The Item's first Raga, which a part follows; null with none. */
   itemRaga: DetailValue | null;
-  /** In an RTP every part that is on shows its Raga line. */
-  rtp: boolean;
-  /** The part whose row carries the one-time hint, if any. */
-  hint: ImprovisedKind | null;
   onTurnOn(kind: ImprovisedKind): void;
   onTurnOff(kind: ImprovisedKind): void;
-  onOpen(kind: ImprovisedKind): void;
+  /** One of a part's Ragas tapped on its row, to change it; 'add' from its "+". */
+  onOpen(kind: ImprovisedKind, slot: number | 'add'): void;
 }) {
   const guard = useGuard();
   const checks = useFocusCheck();
-  const itemText = valueLine(itemRaga);
   return (
     <>
       {IMPROVISED_KINDS.map((kind) => {
@@ -131,42 +125,65 @@ export function ManodharmaRows({
             </li>
           );
         }
+        // On, the row reads like the Item's Raga field (raga-add.md): its name, then its Ragas,
+        // each a target that changes it, then "+", which adds the next. While it follows, the
+        // Item's Raga shows muted.
         const own = part.ragas.length > 0;
-        const ownText = own ? partRagasText(part, itemRaga) : null;
-        // The second line: its own Ragas in ink; in an RTP, the Item's muted while it follows;
-        // the hint once, naming the silent default and the way to change it.
-        const line: { text: string; ink: boolean } | null = own
-          ? { text: ownText!, ink: true }
-          : hint === kind
-            ? { text: `${itemText} · tap to change`, ink: false }
-            : rtp
-              ? { text: itemText, ink: false }
-              : null;
-        const spokenRagas = own
-          ? `${part.ragas.length > 1 ? 'Ragas' : 'Raga'} ${ownText}`
-          : `Raga ${itemText}, the Item’s`;
+        const slots = own ? part.ragas : [null];
         return (
           <li key={kind} className="flex items-center hairline-b">
-            <button
-              type="button"
-              aria-label={`${name}, ${spokenRagas}, change`}
-              onClick={() => !guard.held(kind) && onOpen(kind)}
-              className={cn(ROW_SHAPE, 'flex-1 flex-col items-stretch gap-0')}
-            >
+            <div className="flex min-w-0 flex-1 flex-col pt-3">
               <span className="break-words">{name}</span>
-              {line && (
-                <span className="grow-in">
-                  <span
-                    className={cn(
-                      'text-sub break-words',
-                      line.ink ? 'text-foreground' : 'text-muted-foreground',
-                    )}
-                  >
-                    {line.text}
+              {/* Raised 14px into the name's line box: the targets keep 48px, the row 70px. It
+                  grows in as the part turns on, so the rows under it move rather than jump. */}
+              <div className="grow-in -mt-3.5">
+                <div
+                  role="list"
+                  aria-label={`${name}, Ragas`}
+                  className="flex flex-wrap items-center text-sub"
+                >
+                  {slots.map((raga, index) => {
+                    const text = valueLine(raga ?? itemRaga);
+                    const items = raga === null ? `${text}, the Item’s` : text;
+                    const spoken = own
+                      ? `${items}, ${name} Raga ${index + 1} of ${slots.length}, change`
+                      : `${items}, ${name} Raga, change`;
+                    return (
+                      <span role="listitem" key={index} className="flex items-center">
+                        <ValueButton
+                          aria-label={spoken}
+                          onClick={() => !guard.held(kind) && onOpen(kind, index)}
+                          className="min-w-0 no-underline"
+                        >
+                          <span
+                            className={cn(
+                              'break-words underline decoration-border underline-offset-4',
+                              // Muted is the Item's Raga, live, alone or in a list of its own.
+                              raga === null ? 'text-muted-foreground' : 'text-foreground',
+                            )}
+                          >
+                            {text}
+                          </span>
+                          {index < slots.length - 1 && (
+                            <span aria-hidden className="text-muted-foreground">
+                              ,
+                            </span>
+                          )}
+                        </ValueButton>
+                        {index < slots.length - 1 && <span aria-hidden className="w-2" />}
+                      </span>
+                    );
+                  })}
+                  <span role="listitem" className="flex items-center">
+                    <AddButton
+                      label={`Add a Raga to ${name}`}
+                      className="-ml-1.5"
+                      onClick={() => !guard.held(kind) && onOpen(kind, 'add')}
+                    />
                   </span>
-                </span>
-              )}
-            </button>
+                </div>
+              </div>
+            </div>
             <Check ref={checks.ref(kind)} name={name} onClick={() => onTurnOff(kind)} />
           </li>
         );
@@ -176,139 +193,130 @@ export function ManodharmaRows({
 }
 
 /**
- * A Manodharma part's one sheet (§4). While it follows: the Item's Raga, "?" and "Not sure", a
- * quiet "+ Another Raga", and the box "Change Raga…". With its own Ragas: them in a line, one
- * selected, "?" and "Not sure" and the move line acting on it, "+ Another Raga", the Action row
- * "Use the Item's Raga only", and the box "Change Kalyani…".
+ * A Manodharma part's sheet, one per Raga as the Item's own Ragas have (§4, raga-add.md).
+ * 'add': a search for the next Raga, its box focused, that stays open after each pick for the
+ * one after; its head lists what the part holds and the slot the pick lands in. A number: that
+ * Raga, to change, with "?" and "Not sure", and, in a list of its own, Earlier, Later and Remove.
  */
 export function PartSheet({
   open,
   onOpenChange,
   part,
   itemRaga,
+  slot,
   onSave,
   onRemove,
-  onFollow,
   onAnnounce,
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
   part: Improvised;
   itemRaga: DetailValue | null;
+  /** Which of the part's Ragas the sheet changes, or 'add' for the next. */
+  slot: number | 'add';
   /** The part's whole list, as it should now be stored. */
   onSave(ragas: (DetailValue | null)[]): void;
   /** Remove the Raga in this place, at once, with no Undo. */
   onRemove(index: number): void;
-  /** "Use the Item's Raga only", at once, with no Undo. */
-  onFollow(): void;
   onAnnounce(text: string): void;
 }) {
   const name = PART_NAMES[part.kind];
-  const [selected, setSelected] = useState(0);
-  const [adding, setAdding] = useState(false);
-  // Opened again, it starts on the first Raga, adding nothing.
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) {
-      setSelected(0);
-      setAdding(false);
-    }
-  }
   const ragas = part.ragas;
   const own = ragas.length > 0;
-  const at = Math.min(selected, Math.max(ragas.length - 1, 0));
+  // While it follows, the part's one Raga is the Item's, live.
+  const shown = own ? ragas : [null];
   const itemText = valueLine(itemRaga);
   const slotText = (raga: DetailValue | null) =>
     raga === null ? `${itemText} (Item’s)` : valueLine(raga);
-  const slotValue = (raga: DetailValue | null) => raga ?? itemRaga ?? unknownValue();
-
-  const another = !adding && (
-    <AnotherButton onClick={() => setAdding(true)}>Another Raga</AnotherButton>
+  // Under the title, what the part holds, as on its row (the Item's muted), with the Raga the
+  // sheet acts on marked: underlined, and 600 unless it is the Item's, which stays as quiet as on
+  // the row so it still reads as following; or, adding, the dashed slot the pick lands in.
+  const line = (marked: number | 'add') => (
+    <p className="flex flex-wrap items-center text-foreground">
+      {shown.map((raga, index) => (
+        <span key={index} className="flex items-center">
+          <span
+            className={cn(
+              raga === null && 'text-muted-foreground',
+              index === marked && 'underline underline-offset-4',
+              index === marked && raga !== null && 'font-semibold',
+            )}
+          >
+            {valueLine(raga ?? itemRaga)}
+            {raga === null && <span className="sr-only">, the Item’s</span>}
+          </span>
+          {(index < shown.length - 1 || marked === 'add') && <span className="mr-2">,</span>}
+        </span>
+      ))}
+      {marked === 'add' && (
+        <span className="font-semibold underline decoration-foreground decoration-dashed underline-offset-4">
+          Raga {shown.length + 1}
+        </span>
+      )}
+    </p>
   );
-
-  if (!own) {
+  if (slot === 'add') {
+    const place = shown.length + 1;
     return (
       <DetailInput
         open={open}
         onOpenChange={onOpenChange}
         field="raga"
         title={name}
-        description={`Item’s Raga: ${itemText}`}
+        spokenTitle={`${name}, add a Raga`}
+        description={null}
         na={false}
-        value={itemRaga ?? unknownValue()}
-        placeholder={adding ? 'Add Raga…' : 'Change Raga…'}
-        // Adding starts the part's list with the Item's Raga, kept live, then the new one.
-        onChange={(value) => onSave(adding ? [null, value] : [value])}
-        extra={another || undefined}
+        blank
+        keepOpen
+        focusBox
+        head={line('add')}
+        value={unknownValue()}
+        placeholder="Add a Raga…"
+        // Adding to a part that follows keeps the Item's Raga, live, first (ADR 0012).
+        onChange={(value) => {
+          onSave(own ? [...ragas, value] : [null, value]);
+          onAnnounce(`${valueLine(value)} added, Raga ${place} of ${place}`);
+        }}
       />
     );
   }
-
-  const current = ragas[at] ?? null;
-  const move = (by: -1 | 1) => {
-    const to = at + by;
-    const next = [...ragas];
-    [next[at], next[to]] = [next[to]!, next[at]!];
-    onSave(next);
-    setSelected(to);
-    onAnnounce(`${slotText(current)}, now ${to + 1} of ${ragas.length}`);
-  };
+  const at = Math.min(slot, shown.length - 1);
+  const current = shown[at] ?? null;
+  const value = current ?? itemRaga ?? unknownValue();
+  const several = shown.length > 1;
   return (
     <DetailInput
       open={open}
       onOpenChange={onOpenChange}
       field="raga"
       title={name}
+      spokenTitle={several ? `${name}, Raga ${at + 1} of ${shown.length}` : undefined}
       description={null}
+      head={line(at)}
       na={false}
-      head={
-        <PickLine
-          label={`${name} Ragas`}
-          selected={adding ? null : at}
-          onSelect={(index) => {
-            setSelected(index);
-            setAdding(false);
-          }}
-          items={ragas.map((raga, index) => ({
-            key: `${index}`,
-            text: slotText(raga),
-            spoken: [slotText(raga), index === at && !adding ? 'selected' : null]
-              .concat(`${index + 1} of ${ragas.length}`)
-              .filter(Boolean)
-              .join(', '),
-          }))}
-        />
+      value={value}
+      placeholder={`Change ${valueLine(value)}…`}
+      // Changing the Raga a part follows gives it a list of its own.
+      onChange={(next) =>
+        onSave(own ? ragas.map((raga, index) => (index === at ? next : raga)) : [next])
       }
-      value={adding ? unknownValue() : slotValue(current)}
-      placeholder={adding ? 'Add Raga…' : `Change ${valueLine(slotValue(current))}…`}
-      onChange={(value) => {
-        if (adding) {
-          onSave([...ragas, value]);
-          setSelected(ragas.length);
-          setAdding(false);
-          return;
-        }
-        onSave(ragas.map((raga, index) => (index === at ? value : raga)));
-      }}
-      // Move and Remove in the header, always in reach, as for the Item's own Ragas.
       kept={
-        !adding && (
+        own && (
           <MoveLine
             index={at}
-            count={ragas.length}
+            count={shown.length}
             name={slotText(current)}
-            onMove={move}
+            onMove={(by) => {
+              const to = at + by;
+              const next = [...ragas];
+              [next[at], next[to]] = [next[to]!, next[at]!];
+              onSave(next);
+              onAnnounce(`${slotText(current)}, now ${to + 1} of ${ragas.length}`);
+              onOpenChange(false);
+            }}
             onRemove={() => onRemove(at)}
           />
         )
-      }
-      extra={
-        // One group on a 48px rhythm: "+ Another Raga", the Action row.
-        <div className="flex flex-col">
-          {another}
-          <ActionRow onClick={onFollow}>Use the Item’s Raga only</ActionRow>
-        </div>
       }
     />
   );

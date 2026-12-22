@@ -365,10 +365,9 @@ export async function removePiece(
 }
 
 /**
- * Remove one of a Manodharma part's own Ragas (its place), or all of them (`'all'`, "Use the
- * Item's Raga only"), in one transaction with its outbox entry and the logging note, with no
- * Undo. A list cut back to only the Item's Raga follows it again. Returns undefined when there
- * is nothing there to remove.
+ * Remove one of a Manodharma part's own Ragas (its place), or all of them (`'all'`), in one
+ * transaction with its outbox entry and the logging note, with no Undo. A list cut back to only
+ * the Item's Raga follows it again. Returns undefined when there is nothing there to remove.
  */
 export async function removePartRagas(
   id: string,

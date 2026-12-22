@@ -57,6 +57,9 @@ The states decision needed a third round, after mock errors were fixed and check
 - **One tap per row.** The whole row is one target. A row may carry at most one nested 48px
   control at its right, with its own spoken name: the lapse "Yes", the Stage colour dot, or the
   schedule-changed hint.
+  - One exception: a Manodharma part that is on (docs/design/raga-add.md, 2026-12-21). Its
+    title is plain text, and under it is a line of value targets (each Raga, then "+"), as the
+    Details' cells and the Raga line have. Its check is still its one control at its right.
 - **A concert's second line follows one stored fact, its status (ADR 0010), never the clock.**
   - Heard: no star and no marks, and its Item count.
   - Not yet heard: its time or how close it is, a star when Shortlisted, and the cancelled and

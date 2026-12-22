@@ -806,7 +806,8 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   it takes (the Maintainer, 2026-11-20, in place of the last line of 2026-11-17). A check
   may be a List row's nested control, meaning "on; tap to turn off" (the Item editor's
   Manodharma and Layavinyasam rows, 2026-11-19); a trailing check without a target means
-  "picked". A field inside a panel sits on the panel's text column.
+  "picked". A Manodharma part that is on is the one List row whose second line is value targets
+  (its Ragas and "+", 2026-12-21). A field inside a panel sits on the panel's text column.
 - **The listing sheet** (Parts 1 and 5; the Maintainer, 2026-11-08 and 2026-11-11, replacing
   "+ Add" and "Planned"): titled by the concert's lead with its kind's mark, every fact led by
   its mark (a "T" for the title, calendar, clock, building, people): the date, time, Sabha and
@@ -914,25 +915,29 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
     the Item has any. The fold is its own panel (the user, 2026-11-21): closed, one 48px row,
     "Manodharma" with its chevron, as the Layavinyasam's one-row panel under it; opening grows
     that panel by the parts, a hairline under the title. Off, one line a tap turns on. On, a
-    part silently follows the Item's Raga
-    (its first, the main one, live): one line, its name and the check, no Raga shown, since a
-    Raga beyond the Item's is rare ("1 in every 10-15 compositions", mostly RTPs). A part with
-    its own Ragas shows them as a second line in ink, plain text ("Kharaharapriya, Kalyani,
-    Kanada"). In an RTP every part that is on shows its Raga line, muted while it follows. The
-    first time on a phone that a part is turned on, its row reads "Kharaharapriya · tap to
-    change" until a part's sheet is opened or the Item is left, then never again. The row's tap
-    opens the part's one sheet; the check, centred on the row's text, is its one nested control,
-    turning it off at once, with no Undo (2026-11-25). For 500ms after a row turns
-    on, another tap on it does nothing; a row grows over `motion-grow`. Screen readers meet one
-    switch per part: the row while off ("Tanam, off"), its check while on ("Alapana, on").
-  - **A part's sheet:** following, "Item’s Raga: Kharaharapriya", "?" and "Not sure", a quiet
-    "+ Another Raga" and the box "Change Raga…": changing is the box, adding the lesser act, and
-    adding starts the part's list with the Item's Raga, kept live ("Kharaharapriya (Item’s)")
-    until changed in its slot. With its own Ragas, they stand in a line, one selected (600, ink,
-    underlined; the first by default), then "?" and "Not sure", then "← Earlier", "Later →" and
-    "Remove" for the selected one, a quiet "+ Another Raga", the Action row "Use the Item’s Raga
-    only", and the box "Change Kalyani…". Each removal saves at once, with no Undo. A list cut back to the Item's Raga alone
-    goes back to following.
+    part follows the Item's Raga (its first, the main one, live), and its row reads like the
+    Item's Raga field (docs/design/raga-add.md, the Maintainer, 2026-12-21): its name, then its
+    Ragas in sub, each a 48px value target, then a 48×48 "+" overlapping the last by 6px. The
+    Item's Raga, live, shows muted, alone while it follows or as a slot in a list of its own;
+    its own Ragas show in ink. The line is raised 14px into the name's line box, so the row is
+    70px, and grows in over `motion-grow` as the part turns on. No hint. The check, centred on the row, is
+    its one nested control that turns it off, at once, with no Undo (2026-11-25). For 500ms
+    after a row turns on, a tap on its Ragas or "+" does nothing. Screen readers meet one switch
+    per part: the row while off ("Tanam, off"), its check while on ("Alapana, on"); the Raga
+    line is a list ("Alapana, Ragas") of "Hamsadhvani, the Item’s, Alapana Raga, change" or
+    "Kanada, Alapana Raga 2 of 3, change", and "Add a Raga to Alapana".
+  - **A part's sheets,** one per Raga, as the Item's Ragas have, each titled by the part with
+    one line under the title of what it holds, as its row shows it, marking what the sheet acts
+    on. The "+" opens the add sheet: the line ends in the slot the pick lands in, dashed and 600
+    ("Hamsadhvani, Raga 2"), the box "Add a Raga…" focused as it opens, "?" unpressed and no
+    "Not sure". A pick saves and the sheet stays open, the box cleared and focused, on the next
+    slot, so several go in on one trip; adding to a part that follows keeps the Item's Raga,
+    live, first. A Raga on the row opens that Raga's sheet, the line underlining it (600
+    unless it is the Item's live slot): following, "?" and "Not sure" and "Change Hamsadhvani…", a pick giving the part
+    its own list; with its own Ragas, "← Earlier", "Later →" and "Remove", "?" and "Not sure",
+    and "Change Kanada…". It closes if the list changes elsewhere while it is open. Each removal
+    saves at once, with no Undo. A list cut back to the Item's Raga alone goes back to following, which
+    is the way back ("Use the Item’s Raga only" is gone).
   - **The Layavinyasam** (one word; out of Manodharma, the user, 2026-11-19): its own one-row
     panel, 32px under Manodharma, always shown, a List row with a check. On, its nadais show more
     plainly than a part's Ragas: "Chatusra + Nadai" (the Tala's muted, "+ Nadai" in ink) while
@@ -1152,8 +1157,9 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
     store's default) and shows nothing extra: "Adi", not "Adi (chatusra nadai)". "Other…"
     opens the Nadai's own sheet, the same pattern as every Detail ("?", "Not sure", "N/A",
     free text), as the Layavinyasam's does (2026-11-02).
-  - Manodharma and the Layavinyasam use one sheet each for their Ragas and nadais (see "Item
-    editor (DD4)").
+  - A Manodharma part's Ragas have one sheet each, as the Item's do, and its "+" a sheet that
+    stays open after each pick; the Layavinyasam has one sheet for its nadais (see "Item editor
+    (DD4)").
   - **The Layavinyasam** (walkthrough S14, decided 2026-11-05; its own row since 2026-11-19, see
     "Item editor (DD4)"): its check removes it, nadais and note, at once with no Undo, but
     never with a note typed under it: one tap would lose the text, so the tap goes to the note
@@ -1679,3 +1685,4 @@ in the phase that builds it):
 | 2026-12-10 | The Layavinyasam's mark, after a rasika on Android couldn't read the metronome: a mridangam lying as on stage, its soru on the head turned to us, in rose, so the main piece (where the thani is played) is the first thing seen in a running order. Tabler has no drum, so it is drawn to Tabler's rules from a perspective model of the drum, reviewed by Codex (https://claude.ai/artifact/5BBTrDvT2jc5bEkoBdrm3R). The Item editor's Layavinyasam row carries it, muted while off, rose once on. Not chosen: the word "Layavinyasam" on the row (too long on a phone); the drum muted; a tinted row; the head face on (reads as a radio button); a star (says main, not why). |
 | 2026-12-17 | Settings' "Storage not protected", the Maintainer's call after seeing it amber on an iPhone ("A little alarming seeing the amber. Could just be white."): drawn as any other row, in ink, with a plain shield, and no amber dot on Settings' tab; under it, the install strip's step and, signed out, "Sign in to back up your season". Mocked in each state at 360px and at 150% text and approved before building.                                                                                                                                                                                                                                                              |
 | 2026-12-18 | "Did you attend?" replaces "Were you at any of these?" (docs/design/did-you-go.md, https://claude.ai/artifact/JKCTChLJnr1TALatrmecc5), the Maintainer deciding through the router on 17 and 18 Dec: one slot at a time, each concert with a tick that makes it Heard and opens its page for the first song ("Yes, design B"; the words "I went" and "Did you go" turned down for their connotations); asked from 3 hours after the start, and Now lasts 3 hours to match (2: "A"); each question for a day from when first shown, newest first (3: "A"); a 5-second Undo for both answers (4: "A"); "I didn't attend", "Neither", "None of these", and never an answer inferred from another concert's time (5: "We should not do an exclusion engineering by time"); a cancelled concert never made Missed unasked (6: "A"). |
+| 2026-12-21 | Adding Ragas to a Manodharma part (docs/design/raga-add.md, https://claude.ai/artifact/UGDRCDRxdb8itejf4bL5Gx), after the Maintainer found it "very inobvious" (20 Dec), chosen by the Maintainer through the router ("Yes, A looks good") from two options built in the app and shot at 390px, light and dark: a part that is on reads like the Item's Raga field, its Ragas under its name (the Item's muted while it follows), each a target that opens that Raga's sheet, then "+", which opens a search focused for typing that stays open after each pick, on the next slot. Adding one Raga takes 3 taps, against 5. The one-time hint, "+ Another Raga" and "Use the Item’s Raga only" go; removing a part's last own Raga is the way back to following. A row that is on is 70px, not 48. Council: A 8, 8, 8 twice (Codex and two Claude reviewers), B 7, 6, 6. Not chosen: B, the part's one sheet opening on a new slot after its Ragas, adding first. |

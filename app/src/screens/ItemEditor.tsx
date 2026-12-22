@@ -62,12 +62,11 @@ import {
   ManodharmaRows,
   PartSheet,
 } from './components/manodharma';
-import { hintShown, markHintShown, talaNadaiName } from './item-words';
+import { talaNadaiName } from './item-words';
 import { AddButton, MoveLine, ValueButton, ValueNotes, ValueText } from './components/values';
 import { BarHold, BottomDock, Panel, Screen, TopBar, useFocusOnOpen } from './components/layout';
 import { SheetFrame, useLingering } from './components/sheet-frame';
 import { deleteItem } from './deletes';
-import { isRtp } from '../store/rules';
 import { WriteGate } from './write-gate';
 import { detailText, ragasText, spokenDetail, talaText } from './format';
 import { MESSAGES } from './messages';
@@ -329,10 +328,16 @@ function NewItem({ eventId }: { eventId: string }) {
   );
 }
 
+/** A part's Ragas as one string, to tell its list changed; null with the part off. */
+function partListKey(parts: Item['improvised'], kind: ImprovisedKind): string {
+  return JSON.stringify(parts.find((part) => part.kind === kind)?.ragas ?? null);
+}
+
 type Open =
   | { kind: 'detail'; field: ItemField }
   | { kind: 'raga'; index: number }
-  | { kind: 'part'; part: ImprovisedKind }
+  /** `seen`: for one Raga's sheet, the part's list as it opened, to see it changed elsewhere. */
+  | { kind: 'part'; part: ImprovisedKind; slot: number | 'add'; seen?: string }
   | { kind: 'laya' }
   /** The Nadai's own sheet, from the Layavinyasam's "Other…". */
   | { kind: 'layaOther' }
@@ -363,9 +368,6 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
   const layaNoteField = useRef<HTMLTextAreaElement>(null);
   // The Layavinyasam's selected nadai, kept while its "Other…" sheet is open.
   const [layaSelected, setLayaSelected] = useState<number | 'add'>(0);
-  // The one-time hint, on the first part ever turned on on this phone (§4): it stays until a
-  // part's sheet opens or the Item is left.
-  const [hint, setHint] = useState<ImprovisedKind | null>(null);
   const [announcement, setAnnouncement] = useState('');
   // The Raga that took a removed Raga's place (the "+" if the last went) takes focus once drawn
   // (§3).
@@ -448,7 +450,7 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
       improvised.filter((part) => part.kind !== kind),
       gate.after(() => removePiece(item.id, { field: 'improvised', kind })),
     );
-  const removePartRaga = (kind: ImprovisedKind, slot: number | 'all') => {
+  const removePartRaga = (kind: ImprovisedKind, slot: number) => {
     const part = improvised.find((heard) => heard.kind === kind);
     if (!part) return;
     setOpen(null);
@@ -458,31 +460,16 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
         heard === part
           ? {
               ...heard,
-              ragas:
-                slot === 'all' ? [] : settlePartRagas(heard.ragas.filter((_, i) => i !== slot)),
+              ragas: settlePartRagas(heard.ragas.filter((_, i) => i !== slot)),
             }
           : heard,
       ),
       gate.after(() =>
-        removePartRagas(
-          item.id,
-          kind,
-          slot === 'all' ? 'all' : { index: slot, value: part.ragas[slot] ?? null },
-        ),
+        removePartRagas(item.id, kind, { index: slot, value: part.ragas[slot] ?? null }),
       ),
     );
   };
-  const turnOnPart = (kind: ImprovisedKind) => {
-    if (!hintShown()) {
-      markHintShown();
-      setHint(kind);
-    }
-    saveImprovised([...improvised, { kind, ragas: [] }]);
-  };
-  const openPart = (kind: ImprovisedKind) => {
-    setHint(null);
-    setOpen({ kind: 'part', part: kind });
-  };
+  const turnOnPart = (kind: ImprovisedKind) => saveImprovised([...improvised, { kind, ragas: [] }]);
 
   // The Layavinyasam is whether there is one, with its nadais; its note has its own target and
   // write, so typing the note never rebuilds the nadais from a value not yet saved.
@@ -560,9 +547,14 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
   if (foldOpen === null) setFoldOpen(manodharmaOpen);
   const form = shown('form', item.form);
   const itemRaga = ragas[0] ?? null;
-  const rtp = isRtp({ form });
   const openPartKind = sheet?.kind === 'part' ? sheet.part : null;
   const openPartValue = improvised.find((part) => part.kind === openPartKind);
+  // One Raga's sheet acts on a place in the part's list, and every act in it closes it. So a list
+  // changed while it is open was changed elsewhere (another tab), and the sheet closes rather than
+  // act on whatever now stands in that place.
+  if (open?.kind === 'part' && open.seen !== undefined) {
+    if (partListKey(improvised, open.part) !== open.seen) setOpen(null);
+  }
 
   return (
     <>
@@ -691,11 +683,16 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
           <ManodharmaRows
             parts={improvised}
             itemRaga={itemRaga}
-            rtp={rtp}
-            hint={hint}
             onTurnOn={turnOnPart}
             onTurnOff={turnOffPart}
-            onOpen={openPart}
+            onOpen={(kind, slot) =>
+              setOpen({
+                kind: 'part',
+                part: kind,
+                slot,
+                seen: slot === 'add' ? undefined : partListKey(improvised, kind),
+              })
+            }
           />
         </PanelFold>
       </Saved>
@@ -826,10 +823,10 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
           open={sheetOpen}
           onOpenChange={(next) => !next && setOpen(null)}
           part={openPartValue}
+          slot={sheet.slot}
           itemRaga={itemRaga}
           onSave={(next) => setPart(openPartValue.kind, next)}
           onRemove={(index) => removePartRaga(openPartValue.kind, index)}
-          onFollow={() => removePartRaga(openPartValue.kind, 'all')}
           onAnnounce={announce}
         />
       )}

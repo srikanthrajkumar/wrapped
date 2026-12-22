@@ -7,7 +7,7 @@
 // The Nadai uses the same pattern, its five nadais as chips and as results (constitution: "?"
 // and free text on every Detail).
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { detailOptions, searchDetail, type DetailKind } from '../../catalog/detail-search';
 import { useCatalog } from '../../catalog/use-catalog';
@@ -39,30 +39,37 @@ function StateChips({
   value,
   onChange,
   na = true,
+  blank = false,
 }: {
   value: DetailValue;
   onChange(value: DetailValue): void;
   na?: boolean;
+  /** Adding a value not there yet: no chip is pressed, and "Not sure" has nothing to mark. */
+  blank?: boolean;
 }) {
+  const sure = guessable(value);
   return (
     // Chips are fills: their outlines on the 8px edge, their words on the 24px column
     // (the Maintainer, 2026-11-20).
     <div className="fill-edge flex flex-wrap gap-2">
       <Chip
-        pressed={value.state === 'unknown'}
+        pressed={!blank && value.state === 'unknown'}
         aria-label="Unknown"
         onClick={() => onChange(unknownValue())}
       >
         ?
       </Chip>
-      <Chip
-        pressed={value.guess}
-        aria-disabled={!guessable(value)}
-        className={guessable(value) ? undefined : 'opacity-50'}
-        onClick={() => guessable(value) && onChange({ ...value, guess: !value.guess })}
-      >
-        Not sure
-      </Chip>
+      {/* Adding, there is nothing yet to mark: "Not sure" waits for the Raga to exist. */}
+      {!blank && (
+        <Chip
+          pressed={value.guess}
+          aria-disabled={!sure}
+          className={sure ? undefined : 'opacity-50'}
+          onClick={() => sure && onChange({ ...value, guess: !value.guess })}
+        >
+          Not sure
+        </Chip>
+      )}
       {na && (
         <Chip
           pressed={value.state === 'na'}
@@ -150,7 +157,16 @@ export function DetailInput({
   placeholder,
   description,
   spokenTitle,
+  keepOpen = false,
+  blank = false,
+  focusBox = false,
 }: {
+  /** A pick leaves the sheet open, its box cleared and focused, for the next (raga-add.md). */
+  keepOpen?: boolean;
+  /** Adding a value not there yet: no chip pressed. */
+  blank?: boolean;
+  /** The box is focused as the sheet opens, its keyboard rising: opened to type in. */
+  focusBox?: boolean;
   open: boolean;
   onOpenChange(open: boolean): void;
   field: DetailField;
@@ -191,9 +207,15 @@ export function DetailInput({
   const options = useMemo(() => detailOptions(catalog, field), [catalog, field]);
   const typed = query.trim();
 
+  const box = useRef<HTMLInputElement>(null);
   const choose = (next: DetailValue) => {
     onChange(next);
     setQuery('');
+    if (keepOpen) {
+      // In the tap's own handler, so a phone keeps its keyboard up for the next name.
+      box.current?.focus({ preventScroll: true });
+      return;
+    }
     onOpenChange(false);
   };
 
@@ -218,6 +240,7 @@ export function DetailInput({
         onOpenChange(next);
       }}
       title={spokenTitle ?? title}
+      focus={focusBox ? box : undefined}
       header={
         spokenTitle ? (
           <span
@@ -250,6 +273,7 @@ export function DetailInput({
       )}
       <DockedSearch
         label={`Search ${title}`}
+        field={box}
         placeholder={placeholder ?? `${title}…`}
         query={query}
         onQueryChange={setQuery}
@@ -259,7 +283,7 @@ export function DetailInput({
         pinned={
           // The hairline over "Use what I typed" sits 8px under the chips, as in the Item editor.
           <div className="flex flex-col gap-3 pb-2">
-            <StateChips value={value} onChange={choose} na={na} />
+            <StateChips value={value} onChange={choose} na={na} blank={blank} />
             {field === 'nadai' && <NadaiChips value={value} onChange={choose} />}
             {extra}
           </div>

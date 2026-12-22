@@ -84,7 +84,7 @@ test('each piece of an Item removed saves at once with no Undo bar, and holds af
     'aria-expanded',
     'true',
   );
-  await page.getByRole('button', { name: /^Tanam, Ragas Todi, Saveri/ }).click();
+  await page.getByRole('button', { name: 'Todi, Tanam Raga 1 of 2, change' }).click();
   await page.getByRole('button', { name: 'Remove Todi' }).click();
   await expect
     .poll(async () => (await theItem(page)).improvised.find((part) => part.kind === 'tanam'))

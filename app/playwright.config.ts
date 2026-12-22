@@ -40,9 +40,9 @@ export default defineConfig({
     // An Android phone: a Pixel 7 in Chromium, with Android Chrome's user agent, so the app's
     // Android branches run (the install prompt, the whole bottom inset, the back gesture). It
     // runs the Android spec and the specs Android changes most (the install row and Export in
-    // Settings, search's keyboard room, the end-of-concert summary), about a minute beside the
-    // phone's. ANDROID_FULL=1 runs the whole suite as Android too, for a release or a change to
-    // the shell (docs/testing/android-checklist.md).
+    // Settings, search's keyboard room, the end-of-concert summary, a part's Ragas added with the
+    // keyboard up), about a minute beside the phone's. ANDROID_FULL=1 runs the whole suite as
+    // Android too, for a release or a change to the shell (docs/testing/android-checklist.md).
     {
       name: 'android',
       use: { ...devices['Pixel 7'], browserName: 'chromium' },
@@ -55,6 +55,7 @@ export default defineConfig({
               'search.spec.ts',
               'concert-summary.spec.ts',
               'rtp-editor.spec.ts',
+              'manodharma-ragas.spec.ts',
               'not-saved-line.spec.ts',
             ],
           }),
