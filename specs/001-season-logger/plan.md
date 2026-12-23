@@ -32,7 +32,7 @@ behind each choice.
 | React 19 + react-dom | 67 KB | Decided 2026-10-29 |
 | wouter 3.13 (router) | 3 KB | Decided 2026-10-29 |
 | Dexie 4.4.x + dexie-react-hooks | 32 KB | Decided |
-| uFuzzy 1.0.x | 4 KB | Decided |
+| uFuzzy 1.0.x | 4 KB | Decided; *superseded 2026-12-23 by ADR 0015* (an index of words, no dependency), in use until that is built |
 | vite-plugin-pwa 2.0 / Workbox 7.4 | build-time + service worker | Decided |
 | write-excel-file 4.x | 20 KB, second download | Decided |
 | cn 0.5.2, pinned exactly (class helper, shadcn's; replaces clsx + tailwind-merge) | +2.0 KB brotli on the first install | Decided 2026-11-06 (ADR 0006) |

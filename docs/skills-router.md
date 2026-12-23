@@ -159,7 +159,7 @@ No credible public skill covers these. Author them **after** `/speckit-plan` loc
 - One shared fold function applied to index *and* query: NFD + strip combining marks (IAST), `aa→a`, `ee|ii→i`, `oo|uu→u`, `th→t`, `dh→d`, `bh→b`, `kh→k`, `gh→g`, `sh|ṣ|ś→s`, `zh→l`, `w→v`, collapse doubled letters.
 - Alias table for genuine name variants (Sankarabharanam / Dheerasankarabharanam) — reuse `raga-groups.json` from the logger pipeline.
 - Golden set of ~100 real variant-spelling queries in CI (target ≥ 95% correct in top 3).
-- Candidate engines: uFuzzy (short titles, tiny) or MiniSearch (field boosting). Not Fuse.js (~80× slower).
+- Candidate engines: uFuzzy (short titles, tiny) or MiniSearch (field boosting). Not Fuse.js (~80× slower). *Decided 2026-12-23: neither, an index of words of our own (ADR 0015).*
 
 ---
 
