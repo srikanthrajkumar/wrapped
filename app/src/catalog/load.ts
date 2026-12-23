@@ -245,6 +245,7 @@ export async function verifySnapshot(fileName: string, bytes: ArrayBuffer): Prom
 export interface LoadedCatalog {
   file: string;
   catalog: Catalog;
+  bytes: ArrayBuffer;
 }
 
 const fetchFromPrecache = async (file: string) => {
@@ -265,7 +266,8 @@ export async function loadCatalog(
   const errors: string[] = [];
   for (const file of files) {
     try {
-      return { file, catalog: await verifySnapshot(file, await fetchBytes(file)) };
+      const bytes = await fetchBytes(file);
+      return { file, catalog: await verifySnapshot(file, bytes), bytes };
     } catch (error) {
       errors.push(error instanceof Error ? error.message : String(error));
     }

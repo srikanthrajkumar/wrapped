@@ -32,7 +32,7 @@ behind each choice.
 | React 19 + react-dom | 67 KB | Decided 2026-10-29 |
 | wouter 3.13 (router) | 3 KB | Decided 2026-10-29 |
 | Dexie 4.4.x + dexie-react-hooks | 32 KB | Decided |
-| uFuzzy 1.0.x | 4 KB | Decided; *superseded 2026-12-23 by ADR 0015* (an index of words, no dependency), in use until that is built |
+| uFuzzy 1.0.x | 4 KB | *Removed 2026-12-23 (T127):* superseded by ADR 0015, an index of words of our own, with no dependency |
 | vite-plugin-pwa 2.0 / Workbox 7.4 | build-time + service worker | Decided |
 | write-excel-file 4.x | 20 KB, second download | Decided |
 | cn 0.5.2, pinned exactly (class helper, shadcn's; replaces clsx + tailwind-merge) | +2.0 KB brotli on the first install | Decided 2026-11-06 (ADR 0006) |
@@ -92,7 +92,7 @@ unknown. About 10 screens.
 | II. Nothing Is Lost | UUID ids and `opId` idempotency; tombstones; integer `position`; restore pushes before pulling; unsynced count = outbox length; JSON export offline; `persist()` on first run | Pass |
 | III. Catalog Suggests | `DetailValue` keeps state and text for every Detail; Overrides never reset; natural keys with a remap; Linked ragas looked up at Wrapped time, never stored; catalog read-only | Pass |
 | IV. Grounded in the Data | Sizes measured; colour palette and seeds from last season's sheet. Required tests listed in each contract for the six data-loss paths | Pass |
-| V. Budgets | First install about 0.6 MB measured so far (catalog 448 KB, React 67, Dexie 32, uFuzzy 4, wouter 3) of 2 MB; size check in the build | Pass; card renderer to be measured against the 3 MB second budget |
+| V. Budgets | First install about 0.6 MB measured so far (catalog 448 KB, React 67, Dexie 32, uFuzzy 4 (since removed, T127), wouter 3) of 2 MB; size check in the build | Pass; card renderer to be measured against the 3 MB second budget |
 | VI. Deliberate Decisions | Each choice made by the Maintainer, one at a time. ADRs in `docs/adr/`: 0001 hosting and sign-in, 0002 phone store, 0003 sync model, 0004 catalog keys and snapshot, 0005 data shape | Pass |
 | Boundaries: one storage module | All Dexie access sits in `app/src/store/` | Pass |
 | Boundaries: privacy | Server checks `rasikaId` on every row; Maintainer endpoints return names and counts only; de-identification nulls notes too; consent events logged | Pass; DPDP legal check before public launch |
@@ -129,7 +129,7 @@ app/                         # the PWA (Vite + React)
 ├── src/
 │   ├── model/               # record and sync types; imports nothing from UI (eng review D1)
 │   ├── store/               # the one storage module: Dexie schema, outbox, sync client, export
-│   ├── catalog/             # snapshot loader, transliteration fold, uFuzzy search, upgrade remap
+│   ├── catalog/             # snapshot loader, transliteration fold, word-index search and its worker, upgrade remap
 │   ├── reference/           # composer-dates.json, topics.json (project-kept)
 │   ├── screens/             # Plan, Event (Concert and Lecdem), Item, Tidy, Wrapped, Settings,
 │   │                        # SignIn, Consent, SchedulePicker, admin/Review

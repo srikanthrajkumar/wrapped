@@ -49,7 +49,7 @@ compressed by us. All others cite the source. Decisions are made one at a time b
 
 > **Superseded 2026-12-23** by [ADR 0015](../../docs/adr/0015-catalog-search-by-an-index-of-words.md):
 > an index of the catalog's words, in any order, with Raga, Composer and Form as words
-> (`docs/design/search-words.md`). uFuzzy stays in the app until that is built.
+> (`docs/design/search-words.md`). Built the same day (T127); uFuzzy is gone from the app.
 
 - **Decision**: uFuzzy 1.0.x over a shared transliteration fold of index and query.
 - **Rationale**:

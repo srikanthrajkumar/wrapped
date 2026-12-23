@@ -1,42 +1,60 @@
 // The catalog for the screens: opened once after first render (catalog/current.ts), its search
-// index built once, in the background. Logging never waits for either: until they are ready the
-// search box still takes typed text (DESIGN.md "Search states").
+// index built once, in a worker (open-search.ts). Logging never waits for either: until the catalog
+// is open the search box still takes typed text (DESIGN.md "Search states"), and until the index is
+// built it lists the titles starting with it (early-search.ts).
 
 import { useSyncExternalStore } from 'react';
-import { openCatalog } from './current';
+import { openCatalog, takeCatalogBytes } from './current';
+import { earlySearch } from './early-search';
 import type { Catalog } from './load';
-import { buildIndex, type CatalogIndex } from './search';
+import { openSearch } from './open-search';
+import type { CatalogIndex } from './search';
 
 export type CatalogState =
   | { status: 'loading' }
   | { status: 'missing' }
-  | { status: 'ready'; catalog: Catalog; index: CatalogIndex };
+  /** `whole`: the index is of the whole catalog, not the early search standing in for it. */
+  | { status: 'ready'; catalog: Catalog; index: CatalogIndex; whole: boolean };
 
 let state: CatalogState = { status: 'loading' };
 const listeners = new Set<() => void>();
 let started = false;
 
+function become(next: CatalogState) {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+async function open() {
+  const catalog = await openCatalog().catch(() => null);
+  if (!catalog) return become({ status: 'missing' });
+  become({ status: 'ready', catalog, index: earlySearch(catalog), whole: false });
+  try {
+    const index = await openSearch(catalog, takeCatalogBytes());
+    become({ status: 'ready', catalog, index, whole: true });
+  } catch (error) {
+    // The early search stays, and so does "Use what I typed".
+    console.error('search index not built', error);
+  }
+}
+
 function start() {
   if (started) return;
   started = true;
-  void openCatalog()
-    .catch(() => null)
-    .then((catalog) => {
-      state = catalog
-        ? { status: 'ready', catalog, index: buildIndex(catalog) }
-        : { status: 'missing' };
-      listeners.forEach((listener) => listener());
-    });
+  void open();
 }
 
-function subscribe(listener: () => void) {
+/** Hears of each change; the first to ask opens the catalog. */
+export function subscribeCatalog(listener: () => void) {
   start();
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
+export const catalogState = (): CatalogState => state;
+
 export function useCatalog(): CatalogState {
-  return useSyncExternalStore(subscribe, () => state);
+  return useSyncExternalStore(subscribeCatalog, catalogState);
 }
 
 /** The catalog if it is ready, for store actions that compare with it. */

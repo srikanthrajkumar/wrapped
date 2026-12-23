@@ -86,8 +86,7 @@ describe('catalog search', () => {
     expect(ids(index.search('tyag'))).toContain('composer:tyaagaraaja');
     expect(ids(index.search('dikshitar'))).toContain('composer:muttusvaami diikshitar');
     expect(ids(index.search('mut dik'))).toContain('composer:muttusvaami diikshitar');
-    // Inside a word, or a word that starts none of theirs: not the Composer, though uFuzzy
-    // matches it.
+    // Inside a word, or a word that starts none of theirs: not the Composer.
     expect(ids(index.search('agaraja'))).not.toContain('composer:tyaagaraaja');
     expect(ids(index.search('muthai th'))).not.toContain('composer:muttusvaami diikshitar');
     // A single letter offers titles and Ragas only, as before.

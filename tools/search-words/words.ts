@@ -1,5 +1,6 @@
 // Prototype for docs/design/search-words.md: Item search by loose words, in any order, over an
-// inverted index of words. Not shipped; the app's search is app/src/catalog/search.ts.
+// inverted index of words. Not shipped: the app's search, built from it (T127), is
+// app/src/catalog/search.ts over word-index.ts. Kept as the record of the design.
 //
 // Each song is broken into words by field (title, title aliases, first line, Raga, Composer,
 // Tala). Every distinct word is kept once, in three spellings:

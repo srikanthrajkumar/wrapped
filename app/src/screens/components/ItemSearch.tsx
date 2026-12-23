@@ -7,7 +7,7 @@
 // check, as What's on's picks: a tap unticks it, and it stays in place, unticked, until the
 // search closes. Unticking the Raga only widens the search: it stays saved on the Item.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SearchResult } from '../../catalog/search';
 import { useCatalog } from '../../catalog/use-catalog';
 import type { ItemPick, SpecialForm } from '../../store/items';
@@ -125,9 +125,18 @@ export function ItemSearch({
   const ragaKey = raga?.key;
   const composerKey = composer?.key;
   const found = useResults(typed, ragaKey, composerKey, narrowing.pins.length);
+  // Until the whole catalog's index is built, the titles starting with what is typed.
+  const early = catalog.status === 'ready' && !catalog.whole;
   // Whenever the filter changes, the list changes under the thumb: arm the guard. Opened
-  // narrowed, too; opened plain, there is nothing to guard.
+  // narrowed, too; opened plain, there is nothing to guard. Likewise when the whole index takes
+  // over from the early search with something typed.
   const guard = useGuard();
+  const wasEarly = useRef(early);
+  // Before the new rows are on the screen, so none can be tapped ahead of it.
+  useLayoutEffect(() => {
+    if (wasEarly.current && !early && typed) guard.arm();
+    wasEarly.current = early;
+  }, [early, typed, guard]);
   const armWith = `${ragaKey ?? ''}|${composerKey ?? ''}`;
   const armedFor = useRef<string | null>(null);
   useEffect(() => {
@@ -143,6 +152,9 @@ export function ItemSearch({
       return true;
     })
     .slice(0, 12);
+  // Songs lacking a typed word, when none has them all: plain rows, but none is the best match, so
+  // Enter still uses what was typed (docs/design/search-words.md §8).
+  const near = shown.some((result) => result.kind === 'song' && result.near);
 
   // What screen readers hear once: a Raga saved, a filter off. Set after the region is drawn,
   // so it is announced.
@@ -238,11 +250,13 @@ export function ItemSearch({
         autoFocus={autoFocus}
         on={on}
         note={catalog.status === 'missing' ? MESSAGES.search.noCatalog : null}
-        noMatch={catalog.status === 'ready'}
+        noMatch={catalog.status === 'ready' && !early}
+        shade={!near}
         within={narrowed ? within : undefined}
         resultsLabel={narrowed ? MESSAGES.itemSearch.resultsLabel(within) : undefined}
         onSubmit={() => {
-          if (shown[0]) tap(shown[0]);
+          if (held) return;
+          if (shown[0] && !near) tap(shown[0]);
           else if (typed) onPick({ kind: 'typed', text: typed });
         }}
         pinned={
