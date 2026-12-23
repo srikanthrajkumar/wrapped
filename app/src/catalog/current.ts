@@ -6,6 +6,14 @@ import { loadCatalog, type Catalog } from './load';
 import { upgradeCatalog } from './upgrade';
 
 let opening: Promise<Catalog | null> | null = null;
+let bytes: ArrayBuffer | null = null;
+
+/** The opened snapshot's bytes, once: they are handed on to the search worker, not copied. */
+export function takeCatalogBytes(): ArrayBuffer | null {
+  const taken = bytes;
+  bytes = null;
+  return taken;
+}
 
 /**
  * The build's catalog, or null when it has none or its file is refused. Never awaited by the
@@ -21,6 +29,7 @@ export function openCatalog(): Promise<Catalog | null> {
       console.error('catalog not loaded:', loaded.errors.join('; '));
       return null;
     }
+    bytes = loaded.bytes;
     await upgradeCatalog(loaded.catalog).catch((error: unknown) => {
       console.error('catalog upgrade failed; it runs again next launch', error);
     });

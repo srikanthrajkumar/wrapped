@@ -63,7 +63,6 @@ export default tseslint.config(
                 'idb',
                 'fake-indexeddb',
                 'wouter',
-                '@leeoniya/*',
                 '@supabase/*',
               ],
               message: 'model/ must not depend on UI or storage libraries.',

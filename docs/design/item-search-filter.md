@@ -470,5 +470,5 @@ unticked pin looks like a ticked one but for the check, as What's on's picks do.
 
 Codex found no fault in the narrowing or its caches.
 
-The new matcher for Item search (`search-words-design`) will sit under the filter: the filter
-narrows the candidates, the matcher ranks within them.
+The new matcher for Item search (`search-words.md`, built 23 Dec 2026 in place of uFuzzy) sits
+under the filter: the filter narrows the candidates, the matcher ranks within them.

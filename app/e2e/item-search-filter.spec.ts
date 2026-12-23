@@ -25,11 +25,24 @@ test.skip(!builtCatalog, 'needs the catalog snapshot in app/public/catalog/');
 /** Results are ignored for 500ms after the filter changes (§2), so a double tap picks nothing. */
 const pastTheGuard = (page: Page) => page.waitForTimeout(600);
 
+/**
+ * Wait until the search is of the whole catalog, not yet in the first seconds after a launch: the
+ * results change as it takes over, which arms the same guard.
+ */
+async function searchReady(page: Page) {
+  const box = page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' });
+  await box.fill('kanada nera nammi');
+  await expect(page.getByRole('button', { name: /^Neranammiti/ })).toBeVisible({ timeout: 20_000 });
+  await pastTheGuard(page);
+  await box.fill('');
+}
+
 test('a Raga tapped is saved and narrows the search to its songs', async ({ page }) => {
   await page.goto('/');
   await finishFirstLaunch(page);
   await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
+  await searchReady(page);
 
   // As today: the Raga among the results, with its kind word.
   const box = page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' });
@@ -109,6 +122,7 @@ test('a Composer narrows a new Item’s search and saves nothing', async ({ page
   await finishFirstLaunch(page);
   await logConcert(page);
   await page.getByRole('link', { name: 'Add Item' }).click();
+  await searchReady(page);
 
   const box = page.getByRole('searchbox', { name: 'Search songs, Ragas and Composers' });
   await box.fill('tyagaraja');

@@ -1,6 +1,6 @@
 # Item search by loose words
 
-A design for Item search, measured on the live catalog, not yet built. It answers the
+A design for Item search, measured on the live catalog and built on 23 Dec 2026 (§11). It answers the
 Maintainer's words of 22 Dec 2026:
 
 > I am occassionally typing something like "Nera nammi kanada" and get no results. Its is
@@ -13,7 +13,8 @@ each song's text as one long string. Then any words, in any order, each found in
 (whole or in pieces), the first line, the Raga or the Composer, find the song. Spelling can be
 looser than today, with the exact spelling still ranked first. On this server the slowest
 keystroke drops from about half a second to about 30 ms, whatever the number of words. The 95th
-percentile drops by about a quarter. Two things cost more:
+percentile drops by about a quarter. (Those are Node's times. In a browser the gain is smaller at
+the slowest keystrokes and larger at the 95th percentile: §11.) Two things cost more:
 
 - **Launch.** The index takes about three times as long to build, so it should be built off the
   main thread.
@@ -31,8 +32,8 @@ search: uFuzzy": [ADR 0015](../adr/0015-catalog-search-by-an-index-of-words.md).
 - "Use what I typed" is always there.
 - The catalog, the data model and sync don't change.
 
-**Status:** design and measurements, 22 Dec 2026; recorded as ADR 0015 on 23 Dec, not yet
-built. Decided:
+**Status:** design and measurements, 22 Dec 2026; recorded as ADR 0015 and built (T127) on
+23 Dec. "Today" below is the search before it. Decided:
 - the spelling is option B (§7);
 - when no song has every word, near matches show as plain rows (§8);
 - a song is found by its Form's word, without renaming titles (§1, "Forms by their word").
@@ -574,3 +575,67 @@ approach, but not these rules unchanged." What changed:
   - `search-perf.spec.ts` (SC-007) at 4× slower with rendering, plus T126's narrowed cases.
 - **Near matches** (§8): in the build, as plain rows, unshaded; three words or more, only when
   nothing has every word.
+
+## 11. As built, 23 Dec 2026
+
+Built as T127, to §§1, 2, 7 and 8. On 8,600 searches the build and the prototype give the same
+rows in the same order, but for the 11 the first point below explains.
+
+**Where the build goes past the design, or differs:**
+
+- **A one-letter word counts toward the three words near matches need.** Typing "sri subrahmanyaya
+  namaste", the near rows come at "sri subrahmanyaya n" rather than after a flash of "Nothing
+  matches".
+- **Near rows are songs only**, never a Raga or a Composer. They come only when nothing in the
+  whole catalog has every word. Narrowed by a pin, a query that finds songs outside it still says
+  that nothing matches within it.
+- **Near matches need a word of two letters or more in common.** "zebra k t" finds nothing, rather
+  than every song with a word in k and one in t.
+- **The first 12 words count.** A pasted verse costs no more than they do.
+- **Until the index arrives**, Ragas starting with what is typed are listed as well as titles, and
+  "Nothing matches" is not said. When the index takes over with something typed, taps are ignored
+  for half a second, as when a pin changes: the rows change under the thumb.
+- **Queries run on the page**, and the worker only builds. ADR 0015 says why, and what happens when
+  the worker fails.
+
+**Codex reviewed the finished code** on 23 Dec and found six things. Five were fixed:
+
+- twelve single letters and then a longer word made the search throw;
+- a Composer's whole name joined was missed at the loose spelling ("kooteeswaraiyer");
+- the page's own build, when the worker fails, blocked it for up to 0.7 s at a time;
+- the half second without taps began just after the new rows were drawn, not before;
+- Enter on near rows could make a second pick while the first was being written.
+
+The sixth, near matches by single letters alone, was not taken, as above.
+
+**The Node times of §3 did not hold in a browser.** Built as the prototype was, on strings, the
+search was slower in Chromium than uFuzzy: 30.3 ms against 21.3 at the 95th percentile, and 73.3
+against 45.7 with the rows drawn, past the 50 ms budget. Two changes brought it under:
+
+- Every word's letters are held as bytes in one array, not as strings.
+- Each spelling has lists of its words by their first two letters, and by every three letters in
+  them, so a typed word is tried on a few hundred words, not on all 73,040. The second letter,
+  §3's one slow place, reads its list directly.
+
+The rankings did not change.
+
+**Measured in Chromium at four times slower,** `app/e2e/search-perf.spec.ts`. The two took turns,
+two rounds for the call and five for the rows, at load 2 to 3. Each figure is the middle round's,
+with the range after it:
+
+| | uFuzzy | As built |
+| --- | --- | --- |
+| Search call, 95% under | 22 ms (22 to 23) | **13 ms** (13) |
+| Search call, slowest | 54 ms (52 to 56) | 57 ms (57) |
+| Rows laid out, half under | 26 ms (26 to 28) | **21 ms** (20 to 23) |
+| Rows laid out, 95% under | 49 ms (48 to 52) | **40 ms** (36 to 46) |
+| Rows laid out, slowest | 104 ms (96 to 131) | 99 ms (82 to 116) |
+
+- The new search was the faster in every round. uFuzzy went over the 50 ms budget in two of the
+  five, the new one in none. On a quieter machine the rows took 34.5 ms, against 45.7.
+- Most of what is left is drawing the rows, not finding them.
+- With §4's examples, the stress cases and pins added, the search call's slowest keystroke is 51
+  to 71 ms, against 117 to 123 for uFuzzy ("sri rama jaya rama raghu"). The gain at the tail is
+  real, but nowhere near §3's 31 ms against 486.
+- Launch, memory and install size are in ADR 0015's "As built".
+- Not yet measured on a real phone (T113).
