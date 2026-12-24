@@ -1488,7 +1488,8 @@ finicky"): every change of place now moves, briefly, in CSS only, and nothing wa
   turns with it. A fold opens with what's in it when its screen opens; from then on only a tap
   opens or closes it, so emptying it never folds it away under the finger.
 - **Something opening in place** (the Layavinyasam's note under its row) grows to its height
-  over 200ms as it fades in.
+  over 200ms as it fades in. A row that grows (a Manodharma part turned on) starts at the height
+  it had: what it already showed holds still, and what it adds shows from the first frame.
 - **The "⋯" menu** fades and scales in from its button and out again (shadcn's 100ms), from a
   ghost icon button. **The Concert summary** fades and scales in the same way.
 - **A swatch picked** settles from 88% and its check grows in (180ms) while the old ring fades
