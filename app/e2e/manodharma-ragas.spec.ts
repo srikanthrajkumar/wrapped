@@ -158,3 +158,57 @@ test('a Raga’s sheet closes when its list changes in another tab, rather than 
     row(page).getByRole('button', { name: 'Todi, Alapana Raga 2 of 2, change' }),
   ).toBeVisible();
 });
+
+test('a part turned on grows from the height it had, its name still and its Raga showing', async ({
+  page,
+}) => {
+  await hamsadhvaniWithAlapana(page);
+  const part = page.getByRole('switch', { name: 'Alapana' });
+  await part.click();
+  await expect(part).toHaveAttribute('aria-checked', 'false');
+
+  // Each moment of the growing is set by hand, so a slow machine reads the same as a fast one.
+  const frames = await part.evaluate(async (off: HTMLElement) => {
+    const row = off.closest('li')!;
+    const rows = row.parentElement!;
+    const place = Array.from(rows.children).indexOf(row);
+    const measure = () => {
+      const now = rows.children[place]!;
+      const box = now.getBoundingClientRect();
+      const texts = Array.from(now.querySelectorAll('span'));
+      const at = (text: string) =>
+        texts.find((span) => !span.children.length && span.textContent === text);
+      const name = at('Alapana')!.getBoundingClientRect();
+      const raga = at('Hamsadhvani')?.getBoundingClientRect();
+      return {
+        height: box.height,
+        name: name.top - box.top,
+        ragaShown: raga ? (box.bottom - raga.top) / raga.height : null,
+      };
+    };
+    const before = measure();
+    off.click();
+    while (!rows.children[place]!.querySelector('[role="list"]')) {
+      await new Promise(requestAnimationFrame);
+    }
+    const [grow] = rows.children[place]!.getAnimations({ subtree: true });
+    if (!grow) throw new Error('The row does not grow');
+    grow.pause();
+    const seen = [0, 20, 100].map((time) => {
+      grow.currentTime = time;
+      return measure();
+    });
+    grow.finish();
+    return { before, seen, after: measure() };
+  });
+
+  const { before, seen, after } = frames;
+  expect(seen[0]!.height).toBeCloseTo(before.height, 0);
+  expect(seen[1]!.height).toBeGreaterThan(before.height + 1);
+  expect(seen[2]!.height).toBeGreaterThan(seen[1]!.height);
+  expect(after.height).toBeGreaterThan(seen[2]!.height);
+  for (const frame of [...seen, after]) {
+    expect(frame.name).toBeCloseTo(before.name, 0);
+    expect(frame.ragaShown).toBeGreaterThan(0.5);
+  }
+});

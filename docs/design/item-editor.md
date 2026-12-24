@@ -231,7 +231,8 @@ fold's panel, in the order a concert takes them.
     2026-11-25: "It's okay if they lose it out").
 - **A second tap is guarded.** For 500ms after a row turns on, a tap on its Raga or "+" does
   nothing, so an accidental double tap never opens a sheet. The Raga line grows in over
-  `motion-grow` (200ms), so the rows under it move rather than jump.
+  `motion-grow` (200ms), so the rows under it move rather than jump. The row grows from its off
+  height, its name still, and the Ragas show from the first frame.
 - **Screen readers:** one switch per part, in both states.
   - Off, the row is the switch, "Tanam, off".
   - On, the check is that switch, "Alapana, on", and focus moves to it.

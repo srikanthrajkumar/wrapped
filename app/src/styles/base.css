@@ -193,6 +193,33 @@ main {
   padding: 4px;
 }
 
+/* A Manodharma part turned on: its Ragas fade in under its name as the row grows from the height
+   it had off. The margin stands in at first for the off row's 12px under the name and the 14px
+   the Ragas are raised by; without it the row held still, its name knocked down and the Ragas
+   hidden, until they had grown past them. The row clips them, not their own box, so they show
+   from the first frame; the clip leaves 4px for a focus ring. */
+@keyframes row-grow {
+  from {
+    grid-template-rows: 0fr;
+    margin-bottom: calc(var(--spacing) * 6.5);
+    opacity: 0;
+  }
+}
+
+.row-grow-in {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: row-grow 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.row-grow-in > * {
+  min-height: 0;
+}
+
+.row-grow-clip {
+  clip-path: inset(-4px);
+}
+
 /* A swatch picked settles into place and its check grows in, while the old swatch's ring fades
    out and the new one's in, so there is never a moment with nothing chosen. Only a pick made in
    the sheet plays (`just-picked`), not the swatch already chosen when it opens. */

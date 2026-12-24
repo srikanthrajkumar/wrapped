@@ -132,11 +132,12 @@ export function ManodharmaRows({
         const slots = own ? part.ragas : [null];
         return (
           <li key={kind} className="flex items-center hairline-b">
-            <div className="flex min-w-0 flex-1 flex-col pt-3">
+            <div className="row-grow-clip flex min-w-0 flex-1 flex-col pt-3">
               <span className="break-words">{name}</span>
               {/* Raised 14px into the name's line box: the targets keep 48px, the row 70px. It
-                  grows in as the part turns on, so the rows under it move rather than jump. */}
-              <div className="grow-in -mt-3.5">
+                  grows in as the part turns on, so the rows under it move rather than jump, and its
+                  name holds still (base.css "row-grow"). */}
+              <div className="row-grow-in -mt-3.5">
                 <div
                   role="list"
                   aria-label={`${name}, Ragas`}
