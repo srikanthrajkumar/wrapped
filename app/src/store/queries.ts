@@ -4,8 +4,10 @@
 
 import Dexie from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { heardRagas } from '../catalog/heard-ragas';
 import type { Catalog } from '../catalog/load';
 import type {
+  DetailValue,
   Appearance,
   Event,
   EventStatus,
@@ -491,37 +493,21 @@ export interface WhatItAdded {
   composers: string[];
 }
 
-/**
- * What a Raga or Composer counts as: its key, or the text typed; nothing when Unknown or Not
- * applicable. A catalog Raga counts by its groupKey, so Linked ragas are one (constitution:
- * analytics aggregate on the linked pair).
- */
-function counted(
-  value: { state: string; key: string | null; text: string },
-  catalog?: Catalog | null,
-  raga = false,
-): string | null {
+/** What a Composer counts as: their key, or the name typed; nothing when Unknown or Not applicable. */
+function composerCounted(value: DetailValue): string | null {
   if (value.state === 'unknown' || value.state === 'na') return null;
-  if (value.key === null) return value.text.trim();
-  return raga ? (catalog?.ragaByKey.get(value.key)?.groupKey ?? value.key) : value.key;
+  return value.key ?? value.text.trim();
 }
 
-/** How many Ragas the Items have, Linked ragas counted once (the Concert summary). */
+/** How many Ragas the Items have, by the rule Recap counts with (catalog/heard-ragas.ts). */
 export function countRagas(items: readonly Item[], catalog?: Catalog | null): number {
-  const ragas = new Set<string>();
-  for (const item of items) {
-    for (const raga of item.ragas) {
-      const key = counted(raga, catalog, true);
-      if (key) ragas.add(key);
-    }
-  }
-  return ragas.size;
+  return new Set(items.flatMap((item) => heardRagas(item, catalog).map(({ key }) => key))).size;
 }
 
 /**
  * What one Concert added to the season (DESIGN.md "Finishing a Concert"): the Ragas and
- * Composers no Attended Event before it had, each shown by the name logged. Derived each time,
- * never stored (constitution III).
+ * Composers no Attended Event before it had, a Raga by its name in the
+ * catalog. Derived each time, never stored (constitution III).
  */
 export async function whatItAdded(
   eventId: string,
@@ -545,18 +531,17 @@ export async function whatItAdded(
   const seenComposers = new Set<string>();
   for (const event of earlier) {
     for (const item of await listItems(event.id, db)) {
-      item.ragas.forEach((raga) => seenRagas.add(counted(raga, catalog, true) ?? ''));
-      seenComposers.add(counted(item.composer) ?? '');
+      heardRagas(item, catalog).forEach(({ key }) => seenRagas.add(key));
+      seenComposers.add(composerCounted(item.composer) ?? '');
     }
   }
   const ragas = new Map<string, string>();
   const composers = new Map<string, string>();
   for (const item of await listItems(eventId, db)) {
-    for (const raga of item.ragas) {
-      const key = counted(raga, catalog, true);
-      if (key && !seenRagas.has(key) && !ragas.has(key)) ragas.set(key, raga.text);
+    for (const { key, names } of heardRagas(item, catalog)) {
+      if (!seenRagas.has(key) && !ragas.has(key)) ragas.set(key, names[0]!.name);
     }
-    const composer = counted(item.composer);
+    const composer = composerCounted(item.composer);
     if (composer && !seenComposers.has(composer) && !composers.has(composer)) {
       composers.set(composer, item.composer.text);
     }

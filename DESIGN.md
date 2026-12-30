@@ -302,8 +302,8 @@ it installs the app, and logging never needs them.
 **Source Sans 3 everywhere**, app and Cards, self-hosted and trimmed (ADR 0006). Of 16 Google
 Fonts tested, only Source Sans 3 and Noto Sans cover all 39 IAST and ISO 15919 letters a rasika
 may type; the catalog itself is now plain English. Headings use the same family. Tamil and
-Devanagari fall back to the phone's own fonts on screens; the Cards' fallback depends on the
-renderer (T088).
+Devanagari fall back to the phone's own fonts on screens, and to bundled Noto Sans on the Cards
+(ADR 0016).
 
 | Role      | Size / line height | Weight            | Used for                                                                                                              |
 | --------- | ------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -829,11 +829,33 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
 - **Diary** (Part 8, cut to its list by the Maintainer on 2026-11-11): a plain tab header,
   then every concert the rasika has heard, newest first, each as "The row" with its day in the
   time's place ("Sat 19 Dec · 6:30 pm · 9 Items"), opening its Event. Empty, it shows the
-  empty state. The season's stats and Cards come later, at its top, as Recap; their "Your
-  Season so far" header takes another title, so "Season" names only the tab. Until then, once
-  one concert is heard, a Recap card stands between the header and the list (2026-11-27): Silk
-  behind "Recap" and "Coming soon", a button that opens a small sheet saying what Recap will
-  show. With none heard it isn't there, and the empty state shows alone.
+  empty state. Once one concert is heard, a Recap card stands between the header and the list
+  (2026-11-27): Silk behind "Recap" and, until five concerts, dances and harikathas are heard in
+  the season, "Opens after five concerts", a button that opens a small sheet saying what Recap
+  will show. From five its second line counts them ("14 concerts", or "17 events" where dances or
+  harikathas are among them) and it opens Recap. With none heard it isn't there, and the empty
+  state shows alone.
+- **Recap** (drawn and approved by the Maintainer, 2026-12-25): from the Diary, with back to it.
+  "Recap" in `heading`; the totals in `display`, each number bold and its word muted ("14 concerts
+  13 ragas 61 items 5 composers"); then the dates, muted, with a chevron, opening a menu: "This
+  season", ticked, or "Choose dates", whose sheet holds From and To, each the phone's own date
+  picker. Then the cards, 40px apart, each led by its place ("1 of 8") and its own Share button.
+  A card is a picture 9 by 16, set to the fill edge with the fill's corners and a hairline, so its
+  dark ground keeps an edge on the dark page. It looks the same in both themes, since it is the
+  picture that is shared. Share waits, dimmed, for the moment its picture takes. Dates with
+  nothing heard in them show the empty state, "No events in these dates". A card shows only with
+  enough to say and enough of it known (`gates.ts`; FR-031a), so there may be fewer than eight; the
+  rarest raga waits for a catalog that marks its doubtful names. With
+  none, the empty state under the dates has the music mark, "No cards yet" and "Log the songs you
+  heard and your cards will appear here.", or "No cards for these dates" alone in dates the rasika
+  chose. A total of zero is left out. The cards' own drawing (the
+  cloth, the raga colours, the eight layouts) is in `app/src/recap/`. Under a card's title stands a
+  few words from a composition that suits it (`lines.ts`), plain: no quotation marks, composer or
+  meaning. Outfits follows the colour worn most and Who the songs were about its first name;
+  the rarest raga and the listening age have none. With no line, nothing else moves. On the top
+  ragas, a Linked pair logged under both names is one row with one number: the name logged more
+  often as any other, and the other 13 units, regular, muted, beside it on its line, or under it
+  where there is no room beside. Neither is cut or made smaller for the other.
 - **Empty states** (the Maintainer, 2026-11-11): shadcn's Empty, in the app's tokens
   (`app/src/components/ui/empty.tsx`), only where something is truly empty: a 48px mark on
   `surface-raised` with 14px corners, a `body` 600 title, one `sub` muted line, and at most
@@ -1411,7 +1433,8 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
   reopen. Its **Concert summary** shows once, as a modal (shadcn Dialog), the next time the app
   opens or comes back after the Concert ends, then never again:
   - Its title is the Artists the Concert is known by, with the Sabha and date under it; then the
-    Items and Ragas as two `display` numbers (Linked ragas counted once); then, when there are
+    Items and Ragas as two `display` numbers (Linked ragas counted once, and only whole songs: an
+    Item in several Ragas counts for none, an RTP for each; Recap counts the same way); then, when there are
     any, "First Raga" and "New Composer" with the names. With no Items there is nothing to say,
     and no modal. It does not link into the Wrapped.
   - It is due once the Concert is over by both clocks: an hour after its last Item changed on
@@ -1610,8 +1633,13 @@ matches", "Show Past", "What's on",
 | Screen reader                | Search pauses                                                                                                                                                                                                  | "5 results" / "No matches"                                                                                                                                                                                                |                            |
 | Screen reader                | A Raga picked in Item search                                                                                                                                                                                   | "Kalyani saved. Search its songs."                                                                                                                                                                                        |                            |
 | Screen reader                | A pinned Raga or Composer unticked                                                                                                                                                                             | "Filter off. Kalyani is still saved." / "Filter off."                                                                                                                                                                     |                            |
-| Diary | Once one concert is heard: the Recap card (the Maintainer, 2026-11-27) | **Recap** · "Coming soon" | |
-| Recap sheet | The Recap card tapped | **Coming soon** · "Recap will tell your season back to you, from your own diary:" · "How many concerts you heard, and the sabhas you went to" · "The ragas and artists you heard most" · "Cards to share when the season ends" | |
+| Diary | Once one concert is heard: the Recap card (the Maintainer, 2026-11-27) | **Recap** · "Opens after five concerts" | |
+| Diary | From five concerts, dances and harikathas heard: the Recap card opens Recap | **Recap** · how many, as 14 concerts, or 17 events where dances or harikathas are among them | |
+| Recap sheet | The Recap card tapped | **Opens after five concerts** · "Recap will tell your season back to you, from your own diary:" · "The ragas, composers and artists you heard most" · "Your listening age" · "Cards to share" | |
+| Recap | Dates chosen with nothing heard in them | "No events in these dates" | |
+| Recap | Too little logged for any card this season | **No cards yet** · "Log the songs you heard and your cards will appear here." | |
+| Recap | Too little logged for any card in the dates chosen | **No cards for these dates** | |
+| Recap | Its part of the app isn't on the phone yet, and it can't be fetched | "Recap hasn't downloaded yet. Connect to the internet and try again." | Try again |
 
 ## Still open
 
@@ -1712,3 +1740,11 @@ in the phase that builds it):
 | 2026-12-17 | Settings' "Storage not protected", the Maintainer's call after seeing it amber on an iPhone ("A little alarming seeing the amber. Could just be white."): drawn as any other row, in ink, with a plain shield, and no amber dot on Settings' tab; under it, the install strip's step and, signed out, "Sign in to back up your season". Mocked in each state at 360px and at 150% text and approved before building.                                                                                                                                                                                                                                                              |
 | 2026-12-18 | "Did you attend?" replaces "Were you at any of these?" (docs/design/did-you-go.md, https://claude.ai/artifact/JKCTChLJnr1TALatrmecc5), the Maintainer deciding through the router on 17 and 18 Dec: one slot at a time, each concert with a tick that makes it Heard and opens its page for the first song ("Yes, design B"; the words "I went" and "Did you go" turned down for their connotations); asked from 3 hours after the start, and Now lasts 3 hours to match (2: "A"); each question for a day from when first shown, newest first (3: "A"); a 5-second Undo for both answers (4: "A"); "I didn't attend", "Neither", "None of these", and never an answer inferred from another concert's time (5: "We should not do an exclusion engineering by time"); a cancelled concert never made Missed unasked (6: "A"). |
 | 2026-12-21 | Adding Ragas to a Manodharma part (docs/design/raga-add.md, https://claude.ai/artifact/UGDRCDRxdb8itejf4bL5Gx), after the Maintainer found it "very inobvious" (20 Dec), chosen by the Maintainer through the router ("Yes, A looks good") from two options built in the app and shot at 390px, light and dark: a part that is on reads like the Item's Raga field, its Ragas under its name (the Item's muted while it follows), each a target that opens that Raga's sheet, then "+", which opens a search focused for typing that stays open after each pick, on the next slot. Adding one Raga takes 3 taps, against 5. The one-time hint, "+ Another Raga" and "Use the Item’s Raga only" go; removing a part's last own Raga is the way back to following. A row that is on is 70px, not 48. Council: A 8, 8, 8 twice (Codex and two Claude reviewers), B 7, 6, 6. Not chosen: B, the part's one sheet opening on a new slot after its Ragas, adding first. |
+| 2026-12-26 | Recap's raga colours, the Maintainer through the router ("B, changed"), from the same card drawn both ways: no two of the 71 commonest Ragas look the same. The rarer Raga of each of eleven pairs that matched gets its own dye and second thread; the commoner one keeps its colour. Not chosen: leaving the pairs alike, told apart only by name. The colours are fixed by a test, since pictures already shared hold them. |
+| 2026-12-29 | A Recap season with dances or harikathas in it, the Maintainer through the router ("B, events"), from the cards, the Diary card and the page's top drawn both ways: one word for all, "17 events", on the Diary card and at the top of the page (the cards lost their counts the same day). A season of concerts alone keeps "14 concerts". Not chosen: each kind by name ("14 concerts, 2 dances and 1 harikatha"), which takes a third line of totals. |
+| 2026-12-29 | The Recap card before five Events that count, the Maintainer through the router ("I pick A"), from a drawing of both: it says when Recap opens, "Opens after five concerts", in place of "Coming soon", and its sheet lists what Recap now holds. Dances and Harikathas count towards the five ("Yes, count them"). Not chosen: hiding the card until then. |
+| 2026-12-29 | Fewer words on Recap's cards, the Maintainer through the router ("Yes, cut them"), from all eight drawn before and after: the counts under the titles go, since they said the same thing on every card, and the other lines are shorter ("17 times" for "Seen 17 times"). In the counts' place, a few words from a composition ("Yes, this direction", then "Yes, just not with quotes"). Chosen one group at a time ("Yes, all three"): "Raga sudha rasa" for ragas, "Endaro mahanubhavulu" for composers, "Vidulaku mrokkeda" for artists; then, from four drawn ("A, Enneramum"), "Enneramum undan sannidhiyile" for sabhas, all year; then the twelve colours' ("Yes, as drawn"). For names, "rest okay" to seven; "Sriman Narayana" for Vishnu was turned down, and "O Rangashayi" chosen from four drawn ("A, O Rangashayi"). Any other name has none. All are in `app/src/recap/lines.ts`. Two facts now appear on no card: how many Events had an outfit logged, and how many had no Sabha. |
+| 2026-12-29 | The rest of Recap's words, the Maintainer through the router. A listening age under 10 says "Your ears are in the here and now" in place of the year it was most at home in ("B, here and now", from both drawn). A Composer with no dates keeps just the name and count ("A, name and count"). The words around the page were approved from one list ("Yes, use it"), with one changed: "Recap hasn't downloaded yet. Connect to the internet and try again." |
+| 2026-12-29 | When each of Recap's cards shows, the Maintainer through the router, one card at a time ("Yes, gates first"), after invented thin logs gave a page with no cards, or "The ragas I heard most" from two known Ragas in 40 songs. "Five" Ragas, and "Five ragas too" for the rarest; the listening age as it was; "Three" Composers with dates; "Keep one" Artist seen twice; "Three concerts" with a Sabha; "Three, top one twice" for who the songs were about; "Five outfits". "Half" of the songs must have the Detail a card counts. With no card, Recap still opens and says what to log ("A, say what's missing"). Not chosen: keeping Recap shut in the Diary until a card shows. |
+| 2026-12-29 | Which Ragas count as heard, the Maintainer through the router ("A, whole songs only"): an Item in one Raga counts it, an RTP each of its own, and any other Item in several none of them. Recap and the Concert summary, already live, count by one rule. Names are the logger's ("Yes, logger decides"): both show a Raga by its name in the catalog in use, not the one saved with the song. The rarest-raga card waits until the catalog marks its doubtful names ("Yes, let it wait"), so Recap has seven cards at most until then. |
+| 2026-12-29 | Both names of a Linked pair on the top-ragas card, the Maintainer through the router ("B, both names"), from two drawn: the name logged more often leads its row, the other small and muted beside it, with one number for the pair. Logged under one name, it shows one. |

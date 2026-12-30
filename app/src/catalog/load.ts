@@ -2,6 +2,10 @@
 // precached, content-hashed file; it is decoded into in-memory tables with lookups by natural
 // key. A file whose bytes don't match the hash in its name is refused.
 
+/** One Raga; "joined", two in one name; or "none", not a Raga at all. */
+export const RAGA_KINDS = ['raga', 'joined', 'none'] as const;
+export type RagaKind = (typeof RAGA_KINDS)[number];
+
 export interface Raga {
   key: string;
   display: string;
@@ -9,6 +13,10 @@ export interface Raga {
   /** Ragas sharing a groupKey are Linked ragas. */
   groupKey: string;
   mela: number | null;
+  /** Left out by a snapshot that doesn't say, and never guessed. */
+  kind?: RagaKind;
+  /** Waiting for a ruling: it may be another Raga's second name, or no Raga. Left out as `kind` is. */
+  unsure?: boolean;
 }
 
 export interface Composer {
@@ -94,6 +102,9 @@ function column<T>(
 }
 
 const isString = (item: unknown): item is string => typeof item === 'string';
+const isBoolean = (item: unknown): item is boolean => typeof item === 'boolean';
+const isRagaKind = (item: unknown): item is RagaKind =>
+  (RAGA_KINDS as readonly unknown[]).includes(item);
 const isInt = (item: unknown): item is number => Number.isInteger(item);
 const isStrings = (item: unknown): item is string[] => Array.isArray(item) && item.every(isString);
 const isInts = (item: unknown): item is number[] => Array.isArray(item) && item.every(isInt);
@@ -147,12 +158,17 @@ export function decodeSnapshot(raw: unknown): Catalog {
   const ragaAliases = column(r.aliases, 'ragas.aliases', isStrings, n);
   const groupKeys = column(r.groupKey, 'ragas.groupKey', isString, n);
   const melas = column(r.mela, 'ragas.mela', isInt, n);
+  // Two columns a snapshot may not have yet; one that has them is held to their shape.
+  const kinds = r.kind === undefined ? null : column(r.kind, 'ragas.kind', isRagaKind, n);
+  const unsure = r.unsure === undefined ? null : column(r.unsure, 'ragas.unsure', isBoolean, n);
   const ragas = ragaKeys.map<Raga>((key, i) => ({
     key,
     display: ragaDisplay[i]!,
     aliases: ragaAliases[i]!,
     groupKey: groupKeys[i]!,
     mela: melas[i] === -1 ? null : melas[i]!,
+    ...(kinds && { kind: kinds[i]! }),
+    ...(unsure && { unsure: unsure[i]! }),
   }));
 
   const c = object(snapshot.composers, 'composers');

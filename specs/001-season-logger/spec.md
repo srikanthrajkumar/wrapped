@@ -187,7 +187,8 @@ earlier Concert, and confirm both Appearances belong to the same Artist.
 
 After any Concert, the rasika opens the Wrapped. It suggests a Wrapped range that fits the
 Events they attended, which they can adjust. It shows the season so far, and any Card can be
-shared as an image sized for an Instagram story. It works offline.
+shared as an image sized for an Instagram story. It works offline. On screen it is called Recap,
+and it opens once five Events that count are heard (FR-028).
 
 **Why this priority**: the Wrapped is the payoff and the reason to log carefully. It is
 computed from the log, so it can only come after P1. The first Cards are due by 20 December.
@@ -203,13 +204,18 @@ in the rasika's own Wrapped.
 2. **Given** Attended Events from 28 November to 8 January, **When** the Wrapped opens, **Then**
    it suggests a range covering them, and the rasika can change either end.
 3. **Given** Items in Pantuvarali and in Kamavardhini, **When** the top-ragas Card is shown,
-   **Then** they count together as Linked ragas, and each name stays visible.
-4. **Given** Items with Unknown values, **When** a Card counts that Detail, **Then** they appear
-   as a "?" bucket. Not applicable values appear nowhere, and Guesses count as their value.
-5. **Given** a Composer with no known dates, **When** the composer-timeline Card is drawn,
-   **Then** that Composer appears in an "undated" band.
+   **Then** they count together as Linked ragas, and each name stays visible: the one logged more
+   often leads, with the other small beside it.
+4. **Given** Items with Unknown values, **When** a Card counts that Detail, **Then** they are left
+   out, as Not applicable values are, and Guesses count as their value.
+5. **Given** a Composer with no known dates, **When** the composers Card is drawn, **Then** that
+   Composer keeps their row and count, with no years beside them.
 6. **Given** any Card, **When** the rasika chooses Share, **Then** the phone's share sheet offers
    the image, offline included.
+7. **Given** four Concerts, Dances or Harikathas heard, **When** the rasika opens the Diary, **Then** its Recap card
+   says "Opens after five concerts"; **When** a fifth is heard, **Then** it opens Recap.
+8. **Given** a season with too little logged for any Card, **When** Recap opens, **Then** it says
+   "No cards yet" and what to log, with no total of zero above.
 
 ---
 
@@ -293,8 +299,8 @@ shared Artist, their text as typed is kept, and a third rasika is offered him fr
   reference import they may have no date and are ordered by their row in the sheet. New Events
   default to today.
 - **Two Laya vinyasams in one Concert.** Each belongs to the Item it followed.
-- **Ragamalika.** The Item keeps its list of Ragas in order. Each Raga counts once for that Item
-  in the top-ragas Card.
+- **Ragamalika.** The Item keeps its list of Ragas in order. It counts for none of them in the
+  top-ragas Card (FR-030a).
 - **A performer's own Composition** (e.g. Akkarai Sornalatha's "Gananatham Smarami", sung at her
   own Concert). The Composer and the Artist are different entries and are not linked.
 - **"Mix of 3 Compositions"** or similar medleys. Logged as one Item with free text; its Details
@@ -402,21 +408,63 @@ shared Artist, their text as typed is kept, and a third rasika is offered him fr
 
 **The Wrapped (P5)**
 
-- **FR-028**: The Wrapped MUST be computed on the phone from Attended Events in a Wrapped range,
-  offline, and reflect the latest save.
-- **FR-029**: On opening, the Wrapped MUST suggest a range covering the rasika's Attended Events
-  and let them change both ends.
-- **FR-030**: Cards MUST count Linked ragas together while showing each name, count Unknown as
-  "?", ignore Not applicable, and count Guesses and Overrides as their values.
-- **FR-031**: These Cards MUST be available by 20 December: Colours, top Ragas, Composer
-  timeline. These SHOULD follow, in order: season fabric cover, Topics, most-seen Artists (overall
-  and by Role), Sabhas, firsts and rarities (a Raga's share of the catalog).
+- **FR-028**: The Wrapped MUST be computed on the phone from the Concerts, Dances and Harikathas
+  heard in a Wrapped range, offline, and reflect the latest save. All three count alike (the
+  Maintainer, 2026-12-26: "Count all three"); Lecdems count nowhere. It MUST open once five of the
+  three kinds together are heard in the suggested range (the Maintainer, 2026-12-29: "Yes,
+  count them").
+- **FR-029**: On opening, the Wrapped MUST suggest a range covering what the rasika heard
+  in their latest season (July to June) and let them change both ends.
+- **FR-030**: Cards MUST count Linked ragas together while each name logged stays visible, the
+  one logged more often leading and the other small beside it, or under it where there is no room
+  (the Maintainer, 2026-12-29: "both names"); neither is cut or made smaller for the other. A pair
+  logged under one name shows that name alone. They MUST leave out Unknown and Not applicable, and count Guesses and Overrides as their values. (Until 2026-12-25
+  Unknown was to count as "?"; the approved Cards leave it out.)
+- **FR-030a**: An Item MUST count as heard only the Raga it is wholly in (the Maintainer,
+  2026-12-29: "whole songs only"). An RTP counts each of its main Ragas. Any other Item listing
+  several (a ragamalika, a viruttam, a Composition in two) counts for none of them, but still as an
+  Item, for its Composer and Subject, as logged for FR-031a's half, and in the cloth. A Raga only in
+  a Manodharma part never counts. The Concert summary MUST count by the same rule, from the same
+  code (`app/src/catalog/heard-ragas.ts`).
+- **FR-030b**: On the Cards and the Concert summary, a Raga with a catalog key MUST be shown by its
+  name in the catalog in use, not the text saved with the Item; a typed one as typed. Which entries are Ragas is the catalog's to say
+  (contracts/catalog-snapshot.md); the app MUST NOT guess, nor keep a list of its own.
+- **FR-031**: The Cards MUST be, in this order (approved by the Maintainer, 2026-12-25): top
+  Ragas, rarest Raga, listening age, Composers, most-seen Artists, Sabhas, who the songs were
+  about, and Colours. The Colours Card counts a two-tone outfit once, by its main colour (the
+  Maintainer, 2026-12-29). Where some of those
+  with the same count are left out, the Card MUST say so. Under its title a Card MUST NOT repeat the
+  season's totals: it carries a few words from a composition that suits it, or nothing (the
+  Maintainer, 2026-12-29), from the one table `app/src/recap/lines.ts`. There is no separate season cover: every Card carries the season's
+  cloth.
+- **FR-031a**: A Card MUST be left out unless there is enough to say and enough of it is known (the
+  Maintainer, 2026-12-29, one Card at a time), counted after Linked ragas, one Composer's names and
+  one deity's forms are merged:
+
+  | Card | Enough to say | Known on half the Items |
+  | --- | --- | --- |
+  | Top Ragas | five Ragas | Raga |
+  | Rarest Raga | five Ragas, one of them rare (25 songs in the catalog or fewer), from a catalog that marks its doubtful names (2026-12-29); none does yet | Raga |
+  | Listening age | ten Items by three Composers with dates | Composer |
+  | Composers | three with dates | Composer |
+  | Most-seen Artists | one seen twice | |
+  | Sabhas | three Events with a Sabha, at one or several | |
+  | Who the songs were about | three names, two Items about the first | Subject |
+  | Colours | five outfits, and a third of those seen | |
+
+  Exactly half is enough. An Item where the Detail is Not applicable leaves the sum; Unknown,
+  "Unknown (Traditional)" and nothing logged are blanks. With no Card to show, Recap MUST say so and
+  what to log ("No cards yet"), or "No cards for these dates" in dates the rasika chose. A total of
+  zero is left out.
 - **FR-032**: Every Card MUST render offline as an image sized for an Instagram story and be
-  shareable through the phone's share sheet.
-- **FR-033**: The composer timeline MUST use project-kept Composer dates. Birth and death years
-  can be approximate, and death is blank for living Composers. Composers without dates appear
-  in an "undated" band.
-- **FR-034**: The Topics Card MUST roll Subjects up to Topics through a project-kept table.
+  shareable through the phone's share sheet, or downloaded where the phone can't share files.
+  What the image says MUST also be on the page as text, for a screen reader.
+- **FR-033**: The composers Card and the listening age MUST use project-kept Composer dates. Birth
+  and death years can be approximate, and death is blank for living Composers. Composers without
+  dates keep their row and count, with no years. A listening age under 10 has words of its own
+  in place of the year.
+- **FR-034**: The Card of who the songs were about MUST roll Subjects up to Topics, the forms of
+  one deity together, through a project-kept table (`app/src/recap/forms.ts`).
   Subjects with no Topic appear under their own name.
 - **FR-052**: Cards and season reports MUST NOT show what a single Artist performed: no
   breakdown of Items, Compositions, Ragas or any other Detail by Artist. An artist's repertoire
@@ -504,8 +552,8 @@ shared Artist, their text as typed is kept, and a third rasika is offered him fr
 - **Laya vinyasam**: attached to the Item it followed. Has a Nadai and a note.
 - **Composition, Raga, Composer, Tala, Subject** (catalog, read-only): supplied by the logger
   project in versions, with Aliases and Linked ragas.
-- **Composer dates** (project-kept): per Composer, approximate birth and death years, seeded
-  from last season's Timelines sheet (56 Composers).
+- **Composer dates** (project-kept): per Composer, birth and death years or a rough period, from published
+  sources (about 210 Composers).
 - **Topic roll-up** (project-kept): Subject to Topic, seeded from last season's Topic column.
 - **Schedule entry** (from the logger project): a published upcoming Event.
 - **Shared lists**: the versioned Artists and Sabhas every rasika starts from, curated by the

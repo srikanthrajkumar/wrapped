@@ -7,6 +7,7 @@ import type { Event, ScheduleEntry } from '../../src/model';
 import {
   concerts,
   diary,
+  recapHeard,
   recapShows,
   listed,
   owned,
@@ -543,6 +544,22 @@ describe('the Recap card', () => {
     // One logged, by being there or by its first Item.
     expect(recapShows([own('shortlisted'), own('heard', { status: 'attended' })])).toBe(true);
     expect(recapShows([own('itemed', {}, { itemCount: 1 })])).toBe(true);
+  });
+
+  it('opens Recap at five Concerts, Dances and Harikathas together; a Lecdem never counts', () => {
+    const heard = (kind: Event['kind'], n: number, date = DAY) =>
+      Array.from({ length: n }, (_, i) =>
+        own(`${kind}${date}${i}`, { kind, date, status: 'attended' }),
+      );
+    const four = [...heard('concert', 3), ...heard('dance', 1), ...heard('lecdem', 9)];
+    expect(recapHeard(four)).toBeNull();
+    // Last season's aren't this one's.
+    expect(recapHeard([...four, ...heard('concert', 4, '2025-12-20')])).toBeNull();
+    expect(recapHeard([...four, ...heard('harikatha', 1)])).toEqual({
+      concert: 3,
+      dance: 1,
+      harikatha: 1,
+    });
   });
 });
 

@@ -19,6 +19,7 @@ import {
   type SeasonExport,
 } from '../../store/export';
 import { saveFeedback, type JournalEntry } from '../save-feedback';
+import { handOverFile } from './hand-over';
 
 export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? '0.0.0';
 
@@ -60,25 +61,10 @@ export async function makeExportFile({
 }
 
 /** Resolves to whether the file was handed over (closing the share sheet doesn't count). */
-async function handOver(name: string, file: SeasonExport): Promise<boolean> {
-  const blob = new Blob([`${JSON.stringify(file, null, 2)}\n`], { type: 'application/json' });
-  const shared = new File([blob], name, { type: 'application/json' });
-  if (navigator.canShare?.({ files: [shared] })) {
-    try {
-      await navigator.share({ files: [shared] });
-      return true;
-    } catch (error) {
-      // Closing the share sheet is not a failure; anything else falls back to a download.
-      if ((error as Error).name === 'AbortError') return false;
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const link = Object.assign(document.createElement('a'), { href: url, download: name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
+function handOver(name: string, file: SeasonExport): Promise<boolean> {
+  return handOverFile(
+    new File([`${JSON.stringify(file, null, 2)}\n`], name, { type: 'application/json' }),
+  );
 }
 
 /** Export the season; resolves to whether a file was handed over. */

@@ -2,7 +2,7 @@
 
 Phase 0 of `/speckit-plan`, gathered 2026-10-29. Sizes marked *measured* were bundled and
 compressed by us. All others cite the source. Decisions are made one at a time by the Maintainer
-(constitution VI); open ones are marked **Pending**.
+(constitution VI); none is still open.
 
 ## Measured: the catalog fits the first-install budget
 
@@ -193,9 +193,11 @@ This does not block the phone side, because sync is behind one module (constitut
 Boundaries). The design doc's fallback still holds: logging on the phone with export, uploading
 once the server exists.
 
-## Pending
+### Share-card rendering: Canvas 2D
 
-### Share-card rendering (needed by 20 December; second download)
+**Decided by the Maintainer, 2026-12-26 (ADR 0016).** Our own code draws the Cards on the
+browser's canvas, with no drawing library. Sizes, speeds and the reasons are in the ADR. What was
+compared:
 
 - **Satori and resvg-wasm**: about 1.5 MB gzip in total, plus fonts. resvg-wasm has had no
   release since March 2024.
