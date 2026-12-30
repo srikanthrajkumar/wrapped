@@ -68,6 +68,27 @@ describe('catalog loader', () => {
     expect(catalog.songByKritiId.get('c0003')?.titleAliases).toEqual([]);
   });
 
+  it('takes a snapshot with either, both or neither of the two newer Raga columns, and guesses none', () => {
+    const v2 = () => JSON.parse(new TextDecoder().decode(fixture('catalog-v2.json')));
+    const count = v2().ragas.key.length;
+    const kind = Array<string>(count).fill('joined');
+    const unsure = Array<boolean>(count).fill(true);
+    const first = (columns: object) => {
+      const raw = v2();
+      Object.assign(raw.ragas, columns);
+      const { kind, unsure } = decodeSnapshot(raw).ragas[0]!;
+      return { kind, unsure };
+    };
+    expect(first({})).toEqual({ kind: undefined, unsure: undefined });
+    expect(first({ kind })).toEqual({ kind: 'joined', unsure: undefined });
+    expect(first({ unsure })).toEqual({ kind: undefined, unsure: true });
+    expect(first({ kind, unsure })).toEqual({ kind: 'joined', unsure: true });
+
+    expect(() => first({ kind: kind.slice(1) })).toThrow(/ragas.kind has/);
+    expect(() => first({ kind: kind.with(0, 'tala') })).toThrow(CatalogError);
+    expect(() => first({ unsure: unsure.map(String) })).toThrow(CatalogError);
+  });
+
   it('refuses title aliases that are missing, short a song, or not lists of names', () => {
     const v1 = () => JSON.parse(new TextDecoder().decode(fixture('catalog-v1.json')));
     const missing = v1();

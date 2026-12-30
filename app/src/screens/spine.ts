@@ -15,6 +15,8 @@ import {
 import { eventStart, isBeingLogged, type LoggingNote } from '../store/logging-note';
 import type { EventSummary, ScheduleListing } from '../store/queries';
 import type { ConcertType } from '../store/stage';
+import { countsInRecap, heardOf, type Heard } from '../recap/kinds';
+import { RECAP_OPENS_AT, suggestedRange, within } from '../recap/range';
 import { leadNames } from './fit-names';
 import { isHeard, isShown, listingFacts, listingNames } from './timeline';
 
@@ -374,6 +376,19 @@ export function diary(summaries: readonly EventSummary[]): EventSummary[] {
  * season. With none heard, the Diary is its empty state alone.
  */
 export const recapShows = (summaries: readonly EventSummary[]) => summaries.some(isHeard);
+
+/**
+ * What Recap opens on, or null before it opens: the Concerts, Dances and Harikathas heard in the
+ * latest season, as the page itself counts them (recap/log.ts).
+ */
+export function recapHeard(summaries: readonly EventSummary[]): Heard | null {
+  const events = summaries
+    .filter((summary) => isHeard(summary) && countsInRecap(summary.event))
+    .map((summary) => summary.event);
+  const range = suggestedRange(events.map(({ date }) => date));
+  const season = range ? events.filter(({ date }) => within(date, range)) : [];
+  return season.length >= RECAP_OPENS_AT ? heardOf(season) : null;
+}
 
 /**
  * The lapsed Shortlisted Events "Did you attend?" asks about, newest day first (ADR 0010,

@@ -1,6 +1,6 @@
 // The Concert summary (DESIGN.md "Finishing a Concert"): its Raga count and "What it added".
 // Linked Ragas count as one (constitution: analytics aggregate on the linked pair), and each is
-// shown by the name the rasika logged.
+// shown by its name in the catalog. The rule for which Ragas count is tests/recap/heard-ragas's.
 
 import { describe, expect, it } from 'vitest';
 import { catalogValue, unresolvedValue } from '../../src/model';

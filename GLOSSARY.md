@@ -170,8 +170,8 @@ The yearly Chennai music season around December, named by its years, such as 202
 _Avoid_: Margazhi (a month within it), festival, year
 
 **Wrapped**:
-The statistics and Cards built from the Attended Events within a Wrapped range. They sit at the top of the Diary; the tab itself is not called Wrapped.
-_Avoid_: summary, report, stats, recap
+The statistics and Cards built from the Concerts, Dances and Harikathas heard within a Wrapped range. They open from the top of the Diary. On screen it is always Recap, never Wrapped; the code calls it `recap` too.
+_Avoid_: summary, report, stats
 
 **Concert summary**:
 What one Event added to the season: its Items and Ragas counted, its first Ragas and new Composers. It shows once, as a modal, the next time the app opens after the Event ends. An Event ends on its own, by its time and the rasika's logging, so nothing finishes it by hand.

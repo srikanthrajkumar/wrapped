@@ -3,12 +3,11 @@
 Written by `tools/reference-seed/seed.py` from `docs/reference/wrapped-2024-25.xlsx`.
 Nothing here is guessed: each list waits on a decision or on the catalog snapshot.
 
-## Composers not yet keyed (57)
+## Composers in the sheet (57)
 
-`composer-dates.json` is keyed by the composer `name_key` from the catalog snapshot,
-which does not exist yet (T021). Once it does, each name below is matched to a key,
-and the ones that don't match stay listed here. `approx` is not in the sheet; it is
-decided per composer then.
+The sheet's own years, kept as a record. The app doesn't use them: its table,
+`app/src/reference/composer-dates.json`, comes from published sources and corrects some of
+these.
 
 | Composer (as in the sheet) | Born | Died |
 |---|---|---|

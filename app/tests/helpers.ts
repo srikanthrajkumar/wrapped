@@ -26,8 +26,26 @@ export function reopen(db: WrappedDB): WrappedDB {
   return freshDb(db.name);
 }
 
-export function fixtureCatalog(name: 'catalog-v1.json' | 'catalog-v2.json'): Catalog {
-  return decodeSnapshot(
-    JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8')),
-  );
+export function fixtureCatalog(
+  name: 'catalog-v1.json' | 'catalog-v2.json',
+  change: (raw: RawCatalog) => void = () => undefined,
+): Catalog {
+  const raw = JSON.parse(
+    readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8'),
+  ) as RawCatalog;
+  change(raw);
+  return decodeSnapshot(raw);
 }
+
+/** The Ragas' columns in a snapshot file, the two that no released one has yet included. */
+export interface RawCatalog {
+  ragas: { key: string[]; display: string[]; kind?: unknown; unsure?: unknown };
+}
+
+/** Every Raga marked a Raga with no ruling to come, but for those named. */
+export const marked =
+  (kinds: Record<string, string> = {}, unsure: string[] = []) =>
+  ({ ragas }: RawCatalog) => {
+    ragas.kind = ragas.key.map((key) => kinds[key] ?? 'raga');
+    ragas.unsure = ragas.key.map((key) => unsure.includes(key));
+  };

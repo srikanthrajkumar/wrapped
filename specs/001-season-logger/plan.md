@@ -36,7 +36,7 @@ behind each choice.
 | vite-plugin-pwa 2.0 / Workbox 7.4 | build-time + service worker | Decided |
 | write-excel-file 4.x | 20 KB, second download | Decided |
 | cn 0.5.2, pinned exactly (class helper, shadcn's; replaces clsx + tailwind-merge) | +2.0 KB brotli on the first install | Decided 2026-11-06 (ADR 0006) |
-| Card renderer: Satori + resvg, Takumi or Canvas 2D | 0 to 1.67 MB, second download | **Pending**, needed before Cards work |
+| Card renderer: Canvas 2D, our own code | no dependency; Recap's code 16 KB, second download | Decided 2026-12-26 (ADR 0016) |
 
 **Primary Dependencies** (server): Supabase (ADR 0001). Google sign-in through Supabase Auth,
 with `@supabase/supabase-js` on the phone, used only when syncing. Push and pull follow the
@@ -133,7 +133,7 @@ app/                         # the PWA (Vite + React)
 │   ├── reference/           # composer-dates.json, topics.json (project-kept)
 │   ├── screens/             # Plan, Event (Concert and Lecdem), Item, Tidy, Wrapped, Settings,
 │   │                        # SignIn, Consent, SchedulePicker, admin/Review
-│   ├── wrapped/             # aggregations and Cards (Cards load in the second download)
+│   ├── recap/               # aggregations and Cards (Cards load in the second download)
 │   └── sw.ts                # service worker: two-phase precache, prompt-to-update
 ├── tests/                   # Vitest
 └── e2e/                     # Playwright, offline scenarios
@@ -235,13 +235,20 @@ and bind the screen tasks.
     has "Done" and "Next Item →", which opens a fresh editor.
   - **Autofocus:** the editor's search box is the one exception to "no mobile autoFocus" (T110),
     recorded in DESIGN.md.
-- **DD5 Wrapped (D5, approved):**
-  - Headline numbers first, e.g. "39 Events · 241 Items · 112 Ragas".
-  - The suggested Wrapped range as a quiet subtitle, tapped to change.
-  - Then a vertical list of 9:16 live Card previews, drawn in the page, each with its own Share
-    button.
-  - The 1080×1920 PNG is rendered only when Share is tapped, which keeps SC-011 on the Redmi Note 5.
-  - A check that each preview matches its shared image.
+- **DD5 Wrapped (D5, approved; as built, from the drawings approved 2026-12-25):** on screen, Recap.
+  - Headline numbers first, e.g. "39 concerts · 112 ragas · 241 items · 60 composers",
+    or "42 events" where Dances or Harikathas are among them (2026-12-29).
+    A total of zero is left out (2026-12-29).
+  - The range as a quiet line under them, a menu: "This season" or "Choose dates".
+  - Then a vertical list of the 9:16 Cards, eight at most, each with its place ("1 of 7") and its own Share
+    button. When each shows is in one table, `app/src/recap/gates.ts` (FR-031a); with none, the
+    empty state says what to log. The rarest Raga waits for a catalog that marks its doubtful names
+    (2026-12-29), so until one arrives there are seven at most.
+  - Each Card is drawn once, at 1080×1920, as it comes within a screen of view, one at a time. The
+    page shows that same picture, so a preview can't differ from what is shared, and it is ready
+    before Share can be tapped: a phone may refuse the share sheet if it opens too long after the
+    tap. (The first plan drew the PNG only on Share.) The canvas is let go once the picture is made.
+  - Everything of Recap but the Diary's card and the page's frame is in the second download.
 - **DD6 Status and sync messages (D6, deferred by the Maintainer):** the direction is agreed:
   logging screens show only a quiet indicator, and messages and details live elsewhere. The
   specifics are deferred to the frontend work (T030).
@@ -331,10 +338,9 @@ stays open until `/plan-design-review` has run on it; the screen tasks T040 to T
   first preset's fonts would have mixed fonts mid-word in names like Tōḍi. Noto Sans adds no
   letters Source Sans 3 lacks, so it is not used.
 - **Tamil and Devanagari:** the catalog contains neither script. They reach a Card only through
-  text a rasika types (Artist or Sabha names, a Lecdem title). Whether the cards bundle Noto Sans
-  Tamil and Noto Sans Devanagari as a fallback depends on the card renderer (T088): Satori or
-  Takumi need bundled fonts; Canvas 2D uses the phone's own. The app screens use the phone's fonts
-  for these scripts.
+  text a rasika types (Artist or Sabha names, a Lecdem title). The Cards bundle Noto Sans
+  Tamil and Noto Sans Devanagari as a fallback, in the second download, so a picture looks the same
+  from any phone (ADR 0016). The app screens use the phone's fonts for these scripts.
 - **How the Detail states look (finding 2, decided 2026-11-01).** Every state also has a spoken
   label for screen readers, so none relies on a mark alone.
   - **Matched** to the catalog: plain text.

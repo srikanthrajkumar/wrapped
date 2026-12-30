@@ -43,21 +43,39 @@ export const MESSAGES = {
     allSynced: 'All backed up',
   },
   /**
-   * The Diary's Recap card and its sheet: a season summary from the rasika's own diary, not built
-   * yet (the Maintainer, 2026-11-27). Never "Wrapped" on screen; the public name is carnatic.live.
+   * The Diary's Recap card, its sheet before Recap opens (the Maintainer, 2026-11-27), and the
+   * Recap page. Never "Wrapped" on screen; the public name is carnatic.live.
    */
   recap: {
     title: 'Recap',
-    soon: 'Coming soon',
+    opensAfter: 'Opens after five concerts',
     sheet: {
-      title: 'Coming soon',
+      title: 'Opens after five concerts',
       lede: 'Recap will tell your season back to you, from your own diary:',
       lines: [
-        'How many concerts you heard, and the sabhas you went to',
-        'The ragas and artists you heard most',
-        'Cards to share when the season ends',
+        'The ragas, composers and artists you heard most',
+        'Your listening age',
+        'Cards to share',
       ],
     },
+    /** The card's second line once Recap is open, and the page's totals. */
+    total: (count: number, word: string) => (count === 1 ? word : `${word}s`),
+    place: (at: number, of: number) => `${at} of ${of}`,
+    share: 'Share',
+    thisSeason: 'This season',
+    chooseDates: 'Choose dates',
+    from: 'From',
+    to: 'To',
+    noEvents: 'No events in these dates',
+    /** Too little logged for any card: this season, or in dates of the rasika's own. */
+    noCards: {
+      title: 'No cards yet',
+      line: 'Log the songs you heard and your cards will appear here.',
+    },
+    noCardsThen: 'No cards for these dates',
+    /** Recap's part of the app hasn't reached this phone yet. */
+    notHere: "Recap hasn't downloaded yet. Connect to the internet and try again.",
+    tryAgain: 'Try again',
   },
   /** The tab bar (the Maintainer, 2026-11-11). */
   tabs: { season: 'Season', shortlist: 'Shortlist', diary: 'Diary', settings: 'Settings' },

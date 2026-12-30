@@ -6,14 +6,14 @@ Run from the repository root:
 
 Writes:
   app/src/reference/shared-lists.seed.json  the Sabhas and the Artists in the sheet, and EXTRA_SABHAS
-  app/src/reference/composer-dates.json     composer key -> born, died, approx
   app/src/reference/topics.json             subject key -> Topic
   app/src/reference/forms.json              the project-kept forms with no Composition
   tools/reference-seed/unmatched.md         what still needs the Maintainer
 
-Composer dates and topics are keyed by catalog natural keys (the composer `name_key`, the
-subject name). Those keys come from the catalog snapshot, which does not exist yet (T021), so
-both files stay empty and every name is listed in unmatched.md instead of being guessed.
+Topics are keyed by catalog subject name. Those keys come from the catalog snapshot, which does
+not exist yet (T021), so the file stays empty and every name is listed in unmatched.md instead of
+being guessed. Composer dates (app/src/reference/composer-dates.json) come from published sources,
+not the sheet, so this script leaves them alone.
 """
 
 import difflib
@@ -178,7 +178,6 @@ def main():
         OUT / "shared-lists.seed.json",
         {"sabhas": shared("sabha", sabhas, SABHA_ALIASES), "artists": shared("artist", artists, ARTIST_ALIASES)},
     )
-    write_json(OUT / "composer-dates.json", {})
     write_json(OUT / "topics.json", {})
     write_json(OUT / "forms.json", FORMS)
 
@@ -188,12 +187,11 @@ def main():
         "Written by `tools/reference-seed/seed.py` from `docs/reference/wrapped-2024-25.xlsx`.",
         "Nothing here is guessed: each list waits on a decision or on the catalog snapshot.",
         "",
-        f"## Composers not yet keyed ({len(composers)})",
+        f"## Composers in the sheet ({len(composers)})",
         "",
-        "`composer-dates.json` is keyed by the composer `name_key` from the catalog snapshot,",
-        "which does not exist yet (T021). Once it does, each name below is matched to a key,",
-        "and the ones that don't match stay listed here. `approx` is not in the sheet; it is",
-        "decided per composer then.",
+        "The sheet's own years, kept as a record. The app doesn't use them: its table,",
+        "`app/src/reference/composer-dates.json`, comes from published sources and corrects some of",
+        "these.",
         "",
         "| Composer (as in the sheet) | Born | Died |",
         "|---|---|---|",

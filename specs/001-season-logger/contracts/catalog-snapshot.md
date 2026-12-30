@@ -62,6 +62,19 @@ Field notes:
   not convert reliably. Keys are unchanged: they stay the natural keys above.
 - A song's `title` is one display title. The other spellings karnatik lists for the song go in
   `titleAliases`, which, like Aliases, are search terms only.
+- Two optional columns say which entries are Ragas (agreed 2026-12-29; still format 1, and no
+  released snapshot has them yet):
+  - `ragas.kind`: `"raga"`; `"joined"`, two Ragas in one name; or `"none"`, not a Raga.
+  - `ragas.unsure`: true while the entry waits for a ruling, for example because it may be another
+    Raga's second name, or no Raga at all.
+  - A snapshot without them loads, and the app never guesses what they would say. One that has them
+    has a value for every Raga, and any other value is refused.
+  - With `kind`, only `"raga"` counts as a Raga heard. The rarest-Raga Card needs both columns, and
+    picks only a `"raga"` that is not `unsure`, nor Linked to one that is.
+- `ragas.mela` will be filled for every Raga of a linked group when any of them has one.
+- Recap and the Concert summary show a Raga by the `display` of the snapshot in use, not by the
+  text saved with an Item.
+  Names and which entries are Ragas are the logger's to decide; the app keeps no list of its own.
 - Aliases come from the logger's normalize and alias maps. Aliases are search terms only;
   matching an Alias stores the raga's `key`.
 - `ragamalika` lists raga indices in order for songs that have several.
@@ -71,7 +84,7 @@ Field notes:
     resolves to a catalog raga. A partial list is never written: the list stays empty and
     `raga` keeps what the source names. For 139 songs in snapshot 2026.11.01-1 that is the
     catalog's own "Ragamalika" entry, because karnatik names no members or a member does
-    not resolve. How the Wrapped counts those is not yet decided.
+    not resolve. They count for no Raga.
 - `remap` is cumulative from every earlier version: a key mapped to `null` is retired. The
   upgrade rules are in [data-model.md](../data-model.md), "Catalog version upgrade".
 
@@ -84,10 +97,12 @@ mismatched file, keeping the previous version.
 
 Composer dates and the Subject-to-Topic roll-up are owned here (constitution, Boundaries):
 
-- `app/src/reference/composer-dates.json`: `{ "<composer key>": { "born": 1767, "died": 1847, "approx": false } }`, seeded from last season's Timelines sheet (56 Composers).
+- `app/src/reference/composer-dates.json`, from published sources (about 210 Composers):
+  - `composers`: `{ "<composer key>": { "born": 1767, "died": 1847, "approx": true } }`. `living` marks a Composer alive today, `from` and `to` give a rough period where no years are known, and `as` points a second catalog entry at the first for the same person.
+  - `others`: Composers the catalog doesn't have, with the same dates and the `names` a rasika may type.
 - `app/src/reference/topics.json`: `{ "<subject key>": "<Topic>" }`, seeded from last season's Topic column.
 
-Both are bundled with the app, count toward the first-install budget, and update through the
+Both are bundled with the app, the Composer dates in the second download, and update through the
 same prompt-to-update as the snapshot. Their keys are catalog natural keys, so they survive
 catalog rebuilds.
 
@@ -95,4 +110,5 @@ catalog rebuilds.
 
 - A merged key is rewritten on stored Items; an Override keeps its state.
 - A retired key becomes Unresolved with its text kept.
+- A snapshot with both, one or neither of `ragas.kind` and `ragas.unsure` loads.
 - Changing a `groupKey` in a new version changes the top-ragas Card for previously logged Items.

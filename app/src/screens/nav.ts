@@ -18,12 +18,14 @@ export const TAB_ROOT: Record<Tab, string> = {
 };
 
 export const WHATS_ON = '/whats-on';
+/** The season told back, from the card at the Diary's top. */
+export const RECAP = '/recap';
 
 /** The tab a page belongs to by itself; null for one any tab can hold (an Event, an Item). */
 export function homeTab(path: string): Tab | null {
   if (path.startsWith('/event/')) return null;
   if (path === TAB_ROOT.shortlist) return 'shortlist';
-  if (path === TAB_ROOT.diary) return 'diary';
+  if (path === TAB_ROOT.diary || path === RECAP) return 'diary';
   // Settings, and the pages under it: Account and its Privacy, the Maintainer's review.
   if (path === TAB_ROOT.settings || path.startsWith('/settings/') || path === '/admin') {
     return 'settings';

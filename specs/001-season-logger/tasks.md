@@ -102,6 +102,7 @@ exception: it is deferred to the phonetic-search work and does not block Phase 3
 
   Names that don't match a catalog key are listed for the Maintainer, not guessed
   - *Partly done 2026-10-31:* shared lists and forms are written; `composer-dates.json` and `topics.json` stay empty until the snapshot exists (T021), and every composer and Topic is listed in `tools/reference-seed/unmatched.md`
+  - *2026-12-26:* `composer-dates.json` is filled from published sources instead, approved by the Maintainer, and the script no longer writes it
 - [ ] T030 Produce `DESIGN.md` with `/design-consultation` (pipeline step 6 in docs/skills-router.md), including the 12-colour swatch palette and phone-width layouts for Plan, Event, Item, Wrapped and Settings. Its brief includes the approved design decisions DD1 to DD7 in plan.md "Design decisions" and the deferred design findings listed there; run `/plan-design-review` again on the resulting DESIGN.md before T040 to T044
 - [X] T031 Apply the mobile-native base rules in `app/src/styles/base.css`: 16px inputs, `dvh`, safe-area insets, no tap highlight, no sticky hover, and `touch-action` on controls
 - [X] T032 Set up wouter routes for Plan (home), Event, Item, Tidy, Wrapped, Settings and `/admin`, opening to the home screen with no network wait, in `app/src/App.tsx` and `app/src/main.tsx`. Navigation per plan.md DD1: three bottom tabs (Season, Wrapped, Settings), Event and Item as pushed screens, tab bar hidden in the Item editor
@@ -502,30 +503,42 @@ rasika's own Wrapped.
   - its accessible name.
 
   Record the result in DESIGN.md. This blocks the Card template (T094 to T096) and T116, not T088
-- [ ] T088 [US5] The Maintainer decides the card renderer (Satori + resvg-wasm, Takumi, or Canvas 2D; research.md, "Share-card rendering"). Record the decision in `specs/001-season-logger/research.md`, with an ADR in `docs/adr/` if it carries lock-in. This blocks T093
-- [ ] T089 [P] [US5] Suggest a Wrapped range covering the rasika's Attended Events, adjustable at both ends (FR-029), in `app/src/wrapped/range.ts`
-- [ ] T090 [US5] Implement the aggregations in `app/src/wrapped/aggregate.ts`:
-  - count only Attended Events within the range;
-  - Linked ragas count together through the current snapshot's `groupKey`, each name kept;
-  - Unknown counts as "?"; Not applicable counts nowhere; Guesses and Overrides count as their values; Unresolved counts under its text (FR-030);
-  - each Raga of a ragamalika counts once for that Item;
+- [X] T088 [US5] The Maintainer decides the card renderer (Satori + resvg-wasm, Takumi, or Canvas 2D; research.md, "Share-card rendering"). Record the decision in `specs/001-season-logger/research.md`, with an ADR in `docs/adr/` if it carries lock-in. This blocks T093
+  - *Decided by the Maintainer 2026-12-26:* Canvas 2D (ADR 0016)
+- [X] T089 [P] [US5] Suggest a Wrapped range covering the Concerts heard in the latest season, adjustable at both ends (FR-029), in `app/src/recap/range.ts`
+- [X] T090 [US5] Implement the aggregations in `app/src/recap/figures.ts`, from the log as `app/src/recap/log.ts` reads it:
+  - count only Concerts, Dances and Harikathas heard within the range;
+  - Linked ragas count together through the current snapshot's `groupKey`, the name logged most often leading and any other kept beside it (T131);
+  - Unknown and Not applicable count nowhere; Guesses and Overrides count as their values; Unresolved counts under its text (FR-030);
+  - an Item in one Raga counts it, an RTP each of its own, and any other Item in several none of them (FR-030a, 2026-12-29; until then each Raga of a ragamalika counted once);
   - merged Artists and Links are resolved
-- [ ] T125 [US5] Count Dances and Harikathas in the Wrapped (T057), in `app/src/wrapped/aggregate.ts` and the Wrapped screen (T098): their Items count like a Concert's (a varnam at a Dance counts its Raga); the headline numbers count each kind on its own; each member of a Group counts as their own Artist, never the Group. Extend T091's required test with a Dance, a Harikatha and a Group
-- [ ] T091 [US5] **(required, catalog updates)** Aggregation test in `app/tests/wrapped/aggregate.test.ts`: with Items logged under v1, loading v2 (Pantuvarali linked to Kamavardhini) changes the top-ragas result; plus "?" buckets, Not applicable, Guess and Override counting; plus a merged Artist and an own Artist linked to a shared one each counting as one person (FR-036, FR-044; eng review test gap)
-- [ ] T092 [P] [US5] Reference reproduction test in `app/tests/wrapped/reference-cards.test.ts`: from `app/tests/fixtures/reference-2024-25.json`, colour counts match the sheet (white 23, red 15, blue 15), and the composer timeline matches the Timelines sheet (SC-012)
-- [ ] T093 [US5] Implement rendering a Card to a 1080×1920 PNG offline with the chosen renderer, bundling the Tamil and Devanagari Noto fonts in the phase-2 cache within the 3 MB budget, in `app/src/wrapped/render.ts`. Render only when Share is tapped (plan.md DD5)
-- [ ] T094 [P] [US5] Build the Colours Card, counting both colours of a two-tone outfit, in `app/src/wrapped/cards/ColoursCard.tsx`
-- [ ] T095 [P] [US5] Build the top-Ragas Card, with Linked ragas counted together, own name prominent and sibling small, in `app/src/wrapped/cards/TopRagasCard.tsx`
-- [ ] T096 [P] [US5] Build the Composer timeline Card from `app/src/reference/composer-dates.json`, with an "undated" band for Composers without dates (FR-033), in `app/src/wrapped/cards/ComposerTimelineCard.tsx`
-- [ ] T097 [US5] Share a Card through `navigator.share({ files })`, offline included, with a download fallback (FR-032), in `app/src/wrapped/share.ts`
-- [ ] T098 [US5] Build the Wrapped screen in `app/src/screens/WrappedScreen.tsx`: the range picker and Cards, updating within 1 second of a save (SC-011). Layout per plan.md DD5: headline numbers, quiet range subtitle, list of live Card previews, PNG rendered only on Share
-- [ ] T099 [P] [US5] (stretch, in this order per FR-031) Build the season fabric cover Card in `app/src/wrapped/cards/FabricCoverCard.tsx`
-- [ ] T100 [P] [US5] (stretch) Build the Topics Card, rolling Subjects up through `app/src/reference/topics.json` and showing unmapped Subjects under their own name (FR-034), in `app/src/wrapped/cards/TopicsCard.tsx`
-- [ ] T101 [P] [US5] (stretch) Build the most-seen Artists Card, overall and by Role, in `app/src/wrapped/cards/ArtistsCard.tsx`
-- [ ] T102 [P] [US5] (stretch) Build the Sabhas Card in `app/src/wrapped/cards/SabhasCard.tsx`
-- [ ] T103 [P] [US5] (stretch) Build the firsts and rarities Card, using a Raga's share of the catalog, in `app/src/wrapped/cards/RaritiesCard.tsx`
+- [X] T125 [US5] Count Dances and Harikathas in the Wrapped (T057): their Items count like a Concert's (a varnam at a Dance counts its Raga); they count together with the Concerts, a mixed season reading "17 events" and one of Concerts alone "14 concerts"; each member of a Group counts as their own Artist, never the Group. Extend T091's required test with a Dance, a Harikatha and a Group
+  - *2026-12-26:* the Maintainer chose "Count all three", and on 2026-12-29 "B, events" for the words. This task first had the headline count each kind on its own
+- [X] T091 [US5] **(required, catalog updates)** Aggregation test in `app/tests/recap/aggregate.test.ts`: with Items logged under v1, loading v2 (Pantuvarali linked to Kamavardhini) changes the top-ragas result; plus Unknown, Not applicable, Guess and Override counting; plus a merged Artist and an own Artist linked to a shared one each counting as one person (FR-036, FR-044; eng review test gap)
+- [X] T092 [P] [US5] Reference reproduction test in `app/tests/recap/reference-cards.test.ts`: from `app/tests/fixtures/reference-2024-25.json`, colour counts match the sheet (white 23, red 15, blue 15), and the composer timeline matches the Timelines sheet (SC-012)
+  - *2026-12-26:* the counts match the sheet. The years are the project's own table's, which corrects some of the sheet's
+- [X] T093 [US5] Implement rendering a Card to a 1080×1920 PNG offline, bundling the Tamil and Devanagari Noto fonts in the phase-2 cache within the 3 MB budget, in `app/src/recap/picture.ts`. Each is drawn as it nears the screen, so it is ready before Share is tapped (plan.md DD5)
+- [X] T094 [P] [US5] Build the Colours Card in `app/src/recap/cards/colours.ts`, counting a two-tone outfit once, by its main colour
+  - *Decided by the Maintainer 2026-12-29:* "main colour only". This task first said both colours
+- [X] T095 [P] [US5] Build the top-Ragas Card, with Linked ragas counted together, in `app/src/recap/cards/ragas.ts`
+- [X] T096 [P] [US5] Build the composers Card and the listening age from `app/src/reference/composer-dates.json`, a Composer without dates keeping their row and count (FR-033), in `app/src/recap/cards/composers.ts` and `age.ts`
+  - *2026-12-26:* the Maintainer approved the table of dates
+- [X] T097 [US5] Share a Card through `navigator.share({ files })`, offline included, with a download fallback (FR-032), in `app/src/screens/components/hand-over.ts`, which Export uses too
+- [X] T098 [US5] Build the Recap page: its frame in `app/src/screens/RecapScreen.tsx`, the rest in `app/src/recap/phase2-recap.tsx`, in the second download. The Diary's Recap card opens it from five Concerts heard. Layout per plan.md DD5
+- [X] T100 [P] [US5] Build the Card of who the songs were about, rolling Subjects up through `app/src/recap/forms.ts` and showing unmapped Subjects under their own name (FR-034), in `app/src/recap/cards/topics.ts`
+- [X] T101 [P] [US5] Build the most-seen Artists Card in `app/src/recap/cards/artists.ts`
+- [X] T102 [P] [US5] Build the Sabhas Card in `app/src/recap/cards/sabhas.ts`
+- [X] T103 [P] [US5] Build the rarest-Raga Card, using a Raga's songs in the catalog, in `app/src/recap/cards/rare.ts`
+  - *Decided by the Maintainer 2026-12-29:* it waits for a catalog that marks its doubtful names (T130)
+- [X] T128 [US5] Show each Card only with enough to say and enough of it known, and say what is missing when none shows (FR-031a), in `app/src/recap/gates.ts` and `phase2-recap.tsx`. Each limit is tested from both sides in `app/tests/recap/gates.test.ts`
+- [X] T129 [US5] Count a Raga heard by one rule on Recap and the Concert summary (FR-030a), under its name in the catalog in use (FR-030b), in `app/src/catalog/heard-ragas.ts`. Every kind of Item is tested through both in `app/tests/recap/heard-ragas.test.ts`
+- [X] T130 [US5] Read `ragas.kind` and `ragas.unsure` where a snapshot has them, and hold the rarest-Raga Card until one has both (contracts/catalog-snapshot.md), in `app/src/catalog/load.ts` and `app/src/recap/figures.ts`
+- [X] T131 [US5] Show both names of a Linked pair logged under both, on the top-ragas Card and in its text for screen readers (FR-030), in `app/src/recap/cards/ragas.ts`. The two longest pairs in the catalog are tested in every place a Raga can stand
 
-**Checkpoint**: the three Cards due by 20 December render and share offline.
+T099, the season's fabric as a cover Card of its own, was dropped: every Card carries the season's
+cloth (the Maintainer, 2026-12-25).
+
+**Checkpoint**: the Cards render and share offline.
 
 ---
 
@@ -599,7 +612,7 @@ Merge the Artists, match the raga, and confirm all Appearances and the Wrapped u
 - **US2 part 2 (Phase 7)**: after US1 and US2 part 1; built and tested locally, deployed last
   (ADR 0001, eng review D12). T073 to T075 wait on T066.
 - **US7 (Phase 8)**: after Phase 7, because it needs the server.
-- **US5 (Phase 9)**: after US1. T093 waits on T088, the card renderer decision. The Card template (T094 to T096) waits on T088a, the motif; so does T116, which is built last as polish.
+- **US5 (Phase 9)**: after US1. T088, the card renderer, is decided (ADR 0016). The Card template (T094 to T096) waits on T088a, the motif; so does T116, which is built last as polish.
 - **US6 (Phase 10)**: after US1.
 - **Polish (Phase 11)**: T111 before rasikas sign up; T112 before public launch.
 
@@ -611,7 +624,7 @@ Merge the Artists, match the raga, and confirm all Appearances and the Wrapped u
 - T057: the schedule feed, with the logger project (decided 2026-11-06).
 - T066: where push and pull run (decided 2026-11-06: Postgres functions, ADR 0001).
 - T088a: the motif and the logo.
-- T088: the card renderer.
+- T088: the card renderer (decided 2026-12-26, ADR 0016).
 
 None of these is decided by the implementer (constitution VI).
 
@@ -646,9 +659,9 @@ Task: "T042 Colour picker in app/src/screens/components/ColourPicker.tsx"
 ## Parallel Example: User Story 5
 
 ```text
-Task: "T094 Colours Card in app/src/wrapped/cards/ColoursCard.tsx"
-Task: "T095 Top-Ragas Card in app/src/wrapped/cards/TopRagasCard.tsx"
-Task: "T096 Composer timeline Card in app/src/wrapped/cards/ComposerTimelineCard.tsx"
+Task: "T094 Colours Card in app/src/recap/cards/colours.ts"
+Task: "T095 Top-Ragas Card in app/src/recap/cards/ragas.ts"
+Task: "T096 Composers Card in app/src/recap/cards/composers.ts"
 ```
 
 ## Parallel Example: Server (Phase 7)

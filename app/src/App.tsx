@@ -19,6 +19,7 @@ import {
   enterTab,
   forgetScroll,
   navState,
+  RECAP,
   subscribeNav,
   TAB_ROOT,
   tabTarget,
@@ -26,6 +27,7 @@ import {
   type Tab,
 } from './screens/nav';
 import { Placeholder } from './screens/Placeholder';
+import { RecapScreen } from './screens/RecapScreen';
 import {
   preloadSettings,
   ACCOUNT_PATH,
@@ -290,7 +292,10 @@ export function App() {
               <Route path="/schedule">
                 <Redirect to={WHATS_ON} replace />
               </Route>
-              {/* The Wrapped tab is the Diary; its stats and Cards come later, at its top. */}
+              <Route path={RECAP}>
+                <RecapScreen />
+              </Route>
+              {/* The Wrapped tab is the Diary; Recap opens from the card at its top. */}
               <Route path="/wrapped">
                 <Redirect to="/diary" replace />
               </Route>
