@@ -15,7 +15,7 @@ import { countFigures } from '../../src/recap/figures';
 import type { Figures } from '../../src/recap/figures-types';
 import { readLog } from '../../src/recap/log';
 import type { WrappedDB } from '../../src/store/db';
-import { createEvent } from '../../src/store/events';
+import { createEvent, deleteEvent } from '../../src/store/events';
 import { addItem, removeItem, setDetail, setRagas } from '../../src/store/items';
 import { addAppearance, createArtist, createSabha } from '../../src/store/people';
 import { fixtureCatalog, freshDb, marked, type RawCatalog } from '../helpers';
@@ -178,6 +178,22 @@ describe('Ragas', () => {
     expect(catalogSongs).toBe(v2.songs.length);
   });
 
+  it('calls a Raga rare up to 25 songs in the catalog, and not at 26', async () => {
+    const db = freshDb();
+    await song(db, (await concert(db)).id, [raga('Kalyani')]);
+    const book = fixtureCatalog('catalog-v2.json', marked());
+    const others = book.songs.filter(
+      (one) => ![one.raga, ...one.ragamalika].some((of) => of?.groupKey === 'kalyani'),
+    );
+    const one = book.songs.find((one) => one.raga?.groupKey === 'kalyani')!;
+    const rare = async (songs: number) => {
+      const catalog = { ...book, songs: [...others, ...Array<typeof one>(songs).fill(one)] };
+      return (await figures(db, catalog)).rare.map(({ songs }) => songs);
+    };
+    expect(await rare(25)).toEqual([25]);
+    expect(await rare(26)).toEqual([]);
+  });
+
   it('has a rarest Raga only from a catalog that marks the doubtful names, and never one of them', async () => {
     const db = freshDb();
     const event = await concert(db);
@@ -240,6 +256,45 @@ describe('what is counted', () => {
       outfitsSeen: 0,
     });
     expect(counts(counted.ragas)).toEqual([['Todi', 1]]);
+  });
+
+  it('counts a Shortlisted Event once it holds an Item, and never a deleted one', async () => {
+    const db = freshDb();
+    const listed = await createEvent(
+      { kind: 'concert', date: '2026-12-14', source: 'plan' },
+      { db },
+    );
+    await song(db, listed.id, [raga('Todi')]);
+    // Adding a song marks it Attended here; one from another phone may arrive the other way.
+    await db.events.update(listed.id, { status: 'planned' });
+    const gone = await concert(db, '2026-12-15');
+    await song(db, gone.id, [raga('Bhairavi')]);
+    await deleteEvent(gone.id, { db });
+
+    const counted = await figures(db);
+
+    expect(counted).toMatchObject({ heard: { concert: 1 }, items: 1, range: '14 Dec 2026' });
+    expect(counts(counted.ragas)).toEqual([['Todi', 1]]);
+  });
+
+  it('counts an Artist once at an Event however many Roles they had, with the colour logged', async () => {
+    const db = freshDb();
+    const artist = await createArtist('Sample Artist', { db });
+    const both = await concert(db);
+    await addAppearance(both.id, artist.id, { role: 'vocal' }, { db });
+    await addAppearance(both.id, artist.id, { role: 'violin', colourPrimary: 'red' }, { db });
+    // The colour logged with the first Role, and not with the second.
+    const other = await createArtist('Another Artist', { db });
+    await addAppearance(both.id, other.id, { role: 'vocal', colourPrimary: 'red' }, { db });
+    await addAppearance(both.id, other.id, { role: 'violin' }, { db });
+
+    const once = await figures(db);
+    // Seen at one Event, so not among those seen most.
+    expect(once.artists).toEqual([]);
+    expect(once).toMatchObject({ outfitsSeen: 2, outfits: 2, colours: [{ colour: 'red', n: 2 }] });
+
+    await addAppearance((await concert(db, '2026-12-15')).id, artist.id, {}, { db });
+    expect(counts((await figures(db)).artists)).toEqual([['Sample Artist', 2]]);
   });
 
   // The Maintainer, 26 Dec 2026: "Count all three" (T125).

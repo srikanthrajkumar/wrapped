@@ -409,8 +409,8 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   replaces "Season (home, DD2)" below wherever the two differ):
   - **Words.** Home is Season; "Interested" is Shortlist (the tab, the listing sheet's
     "Shortlist" then "Shortlisted", the state); the tab of heard concerts is the Diary.
-    "Wrapped" names only the stats and Cards that come later at the Diary's top, and "Season"
-    only the tab. The store keeps `planned` for Shortlisted (ADR 0010).
+    "Wrapped" names only the stats and Cards at the Diary's top, called Recap on screen, and
+    "Season" only the tab. The store keeps `planned` for Shortlisted (ADR 0010).
   - **Only the hub has a curtain.** Shortlist and Diary take the plain tab header.
   - **Two chevrons on the hub, and no more:** on the Shortlist's and the Diary's headers ("The
     section pattern"). A chevron means "this opens a page". Today's header has one only when
@@ -839,10 +839,11 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   "Recap" in `heading`; the totals in `display`, each number bold and its word muted ("14 concerts
   13 ragas 61 items 5 composers"); then the dates, muted, with a chevron, opening a menu: "This
   season", ticked, or "Choose dates", whose sheet holds From and To, each the phone's own date
-  picker. Then the cards, 40px apart, each led by its place ("1 of 8") and its own Share button.
+  picker. Then the cards, 40px apart, each led by its place ("1 of 7") and its own Share button.
   A card is a picture 9 by 16, set to the fill edge with the fill's corners and a hairline, so its
   dark ground keeps an edge on the dark page. It looks the same in both themes, since it is the
-  picture that is shared. Share waits, dimmed, for the moment its picture takes. Dates with
+  picture that is shared. Share waits, dimmed, for the moment its picture takes; a card that still
+  can't be drawn after a second go has "Try again" in Share's place. Dates with
   nothing heard in them show the empty state, "No events in these dates". A card shows only with
   enough to say and enough of it known (`gates.ts`; FR-031a), so there may be fewer than eight; the
   rarest raga waits for a catalog that marks its doubtful names. With
@@ -977,8 +978,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   Bottom bar: "Done", "Next Item →".
 
 - **Wrapped (DD5):** headline numbers → the range as a quiet subtitle → a vertical list of 9:16
-  Card previews, each with its own Share. Not built yet: it joins the Diary, at its top (the
-  Season spine, 2026-11-11).
+  Card previews, each with its own Share. Built as "Recap", above, opened from the Diary's top.
 - **First launch (decided 2026-11-01; FR-050, FR-042, FR-049):** one step per screen, in order:
   Welcome → Google sign-in
   → Consent 1 → Consent 2 → "Getting ready to log offline" with real progress → the empty home.
@@ -1640,6 +1640,7 @@ matches", "Show Past", "What's on",
 | Recap | Too little logged for any card this season | **No cards yet** · "Log the songs you heard and your cards will appear here." | |
 | Recap | Too little logged for any card in the dates chosen | **No cards for these dates** | |
 | Recap | Its part of the app isn't on the phone yet, and it can't be fetched | "Recap hasn't downloaded yet. Connect to the internet and try again." | Try again |
+| Recap | A card couldn't be drawn, twice | The card's dark ground, or its last picture | Try again |
 
 ## Still open
 
@@ -1649,10 +1650,7 @@ in the phase that builds it):
 - "Did you go?" for past Planned Events never opened (finding 8): with the Plan screen, T056.
 - "Ready for offline" covering share images as well as logging (finding 9): with the Cards.
 - The restore banner (finding 10) and the conflict screen (finding 11): with sync, US2.
-- The Card template: safe zones, one headline per Card, the wordmark, the white swatch, minimum
-  data, the empty Wrapped (finding 12), and the outfit swatches' final tuning: T088 to T096.
-- Smaller states: consent toggles offline (with Settings, T082), Share in progress or failed
-  (with the Cards). Cancelled and "schedule changed" are marked, and the hint answered (2026-11-07).
+- Smaller states: consent toggles offline (with Settings, T082). Cancelled and "schedule changed" are marked, and the hint answered (2026-11-07).
 - The Lecdem variant of the Event screen (T063). The kind and title are already set in the
   Event's facts (T122).
 - The Maintainer's edits to the drafted Messages table above, and the wording of messages for

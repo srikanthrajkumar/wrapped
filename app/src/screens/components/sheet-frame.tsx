@@ -22,6 +22,7 @@ export function SheetFrame({
   header,
   below,
   focus,
+  returnTo,
   className,
   children,
 }: {
@@ -32,6 +33,8 @@ export function SheetFrame({
    * (Season's search, as the Item editor's; DESIGN.md "Search box").
    */
   focus?: RefObject<HTMLElement | null>;
+  /** Given focus as the sheet closes, where what opened it is gone by then (a menu's item). */
+  returnTo?: RefObject<HTMLElement | null>;
   open: boolean;
   onOpenChange(open: boolean): void;
   /** The sheet's name; shown as its title unless `header` takes its place. */
@@ -77,7 +80,7 @@ export function SheetFrame({
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (document.querySelector('[role="dialog"][data-state="open"]')) return;
-          const back = opener.current;
+          const back = returnTo?.current ?? opener.current;
           opener.current = null;
           if (back?.isConnected) back.focus({ preventScroll: true });
         }}

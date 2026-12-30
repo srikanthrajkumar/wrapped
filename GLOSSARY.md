@@ -108,7 +108,7 @@ _Avoid_: name-pair (the logger project's term), sibling raga, same raga
 ### Doubt
 
 **Unknown**:
-A value the rasika doesn't know, entered as "?". It counts in the Wrapped as its own "?" bucket.
+A value the rasika doesn't know, entered as "?". The Wrapped leaves it out of every count of names.
 _Avoid_: blank, missing, n/a
 
 **Not applicable**:

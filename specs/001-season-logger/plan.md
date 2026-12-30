@@ -92,7 +92,7 @@ unknown. About 10 screens.
 | II. Nothing Is Lost | UUID ids and `opId` idempotency; tombstones; integer `position`; restore pushes before pulling; unsynced count = outbox length; JSON export offline; `persist()` on first run | Pass |
 | III. Catalog Suggests | `DetailValue` keeps state and text for every Detail; Overrides never reset; natural keys with a remap; Linked ragas looked up at Wrapped time, never stored; catalog read-only | Pass |
 | IV. Grounded in the Data | Sizes measured; colour palette and seeds from last season's sheet. Required tests listed in each contract for the six data-loss paths | Pass |
-| V. Budgets | First install about 0.6 MB measured so far (catalog 448 KB, React 67, Dexie 32, uFuzzy 4 (since removed, T127), wouter 3) of 2 MB; size check in the build | Pass; card renderer to be measured against the 3 MB second budget |
+| V. Budgets | First install about 0.6 MB measured so far (catalog 448 KB, React 67, Dexie 32, uFuzzy 4 (since removed, T127), wouter 3) of 2 MB; size check in the build | Pass; the card renderer adds no dependency, and Recap is in the second download (ADR 0016) |
 | VI. Deliberate Decisions | Each choice made by the Maintainer, one at a time. ADRs in `docs/adr/`: 0001 hosting and sign-in, 0002 phone store, 0003 sync model, 0004 catalog keys and snapshot, 0005 data shape | Pass |
 | Boundaries: one storage module | All Dexie access sits in `app/src/store/` | Pass |
 | Boundaries: privacy | Server checks `rasikaId` on every row; Maintainer endpoints return names and counts only; de-identification nulls notes too; consent events logged | Pass; DPDP legal check before public launch |
@@ -130,7 +130,7 @@ app/                         # the PWA (Vite + React)
 │   ├── model/               # record and sync types; imports nothing from UI (eng review D1)
 │   ├── store/               # the one storage module: Dexie schema, outbox, sync client, export
 │   ├── catalog/             # snapshot loader, transliteration fold, word-index search and its worker, upgrade remap
-│   ├── reference/           # composer-dates.json, topics.json (project-kept)
+│   ├── reference/           # composer-dates.json (project-kept); topics.json is unused
 │   ├── screens/             # Plan, Event (Concert and Lecdem), Item, Tidy, Wrapped, Settings,
 │   │                        # SignIn, Consent, SchedulePicker, admin/Review
 │   ├── recap/               # aggregations and Cards (Cards load in the second download)
@@ -168,10 +168,9 @@ local Supabase once it exists.
 
 ## Remaining open items
 
-1. Card renderer decision (can wait until the Cards tasks, before 20 December work starts).
-2. Schedule feed shape: agreed with the logger project on 2026-11-06 (T057); its delivery, a
+1. Schedule feed shape: agreed with the logger project on 2026-11-06 (T057); its delivery, a
    pointer per Season served by the `schedule` Edge Function, on 2026-11-09 (T124).
-3. Install the contingent skill `supabase/agent-skills@supabase` when the server work starts
+2. Install the contingent skill `supabase/agent-skills@supabase` when the server work starts
    (T065). `vitest` was installed with the scaffold (T009).
 
 ## Complexity Tracking

@@ -21,10 +21,16 @@ class NotingPen extends Pen {
   override width(text: string, size: number, weight: number) {
     return [...text].length * size * (weight >= 600 ? 0.55 : 0.5);
   }
-  override text(...[text, x, , size, weight, , align]: Parameters<Pen['text']>) {
+  /** All the words, each with its box: capitals stand about 0.7 of the size over the line. */
+  readonly words: { text: string; left: number; right: number; top: number; foot: number }[] = [];
+  override text(...[text, x, y, size, weight, , align]: Parameters<Pen['text']>) {
     const width = this.width(text, size, weight);
-    const left = align === 'right' ? x - width : x;
+    const left = align === 'right' ? x - width : align === 'center' ? x - width / 2 : x;
     if (left < 0 || left + width > W) this.out.push(`"${text}" from ${left} to ${left + width}`);
+    // Over the line with the dates, which is the frame's.
+    if (y > 500) this.out.push(`"${text}" down at ${y}`);
+    const [top, foot] = [y - size * 0.7, y + size * 0.2];
+    this.words.push({ text, left, right: left + width, top, foot });
   }
   override rect(x: number, y: number, w: number, h: number) {
     if (!(w >= 0 && h >= 0)) this.out.push(`a box ${w} by ${h} at ${x}, ${y}`);
@@ -111,6 +117,11 @@ const HARD: [string, string, Partial<Figures>][] = [
       composers: rows([120, 4, 4, 1]).map((row) => ({ ...row, dates: { born: 1484, died: 1564 } })),
     },
   ],
+  [
+    'artists',
+    'one name with no space in it, and one of 300 letters',
+    { artists: rows([3], `${'Sample'.repeat(14)} ${'Invented '.repeat(33)}`) },
+  ],
   ['artists', 'long names, a hundred times each', { artists: rows([100, 100, 2, 2, 2]) }],
   ['sabhas', 'two, one with 40 concerts', { sabhas: [sabha('One', 40), sabha('Two', 1)] }],
   ['sabhas', 'two, one with 150 concerts', { sabhas: [sabha(LONG, 150), sabha('Two', 1)] }],
@@ -138,6 +149,23 @@ const HARD: [string, string, Partial<Figures>][] = [
   ['colours', 'one colour', worn([5])],
 ];
 
+/** What a card says of the first it shows. */
+const FIRST: Record<string, (figures: Figures) => unknown[]> = {
+  'top-ragas': ({ ragas: [first] }) => [expect.stringContaining(first!.name)],
+  'rarest-raga': ({ rare: [first] }) => [
+    first!.name,
+    expect.stringMatching(/^Just 1 song of/),
+    `I heard: ${first!.heard[0]}`,
+  ],
+  composers: ({ composers: [first] }) => [expect.stringMatching(`^${first!.name}, ${first!.n},`)],
+  artists: ({ artists: [first] }) => [
+    expect.stringMatching(`^${first!.n} times: ${first!.name.trim()}`),
+  ],
+  sabhas: ({ sabhas: [first] }) => [`${first!.name}, ${first!.n}`],
+  'who-the-songs-were-about': ({ topics: [first] }) => [`${first!.name}, ${first!.n}`],
+  colours: ({ colours: [first] }) => [`White, ${first!.n}`],
+};
+
 describe('hard data stays on the card', () => {
   it.each(HARD)('%s: %s', (id, _, change) => {
     const pen = new NotingPen();
@@ -147,6 +175,8 @@ describe('hard data stays on the card', () => {
     const said = card.draw(pen, data);
     expect(pen.out).toEqual([]);
     expect(read(said).join()).not.toMatch(/undefined|NaN/);
+    // For a screen reader: whole, though the card may cut it, and with its count.
+    for (const line of FIRST[id]!(data)) expect(read(said)).toContainEqual(line);
   });
 
   it('names a second Sabha however many concerts the first had', () => {
@@ -154,6 +184,38 @@ describe('hard data stays on the card', () => {
     const card = CARDS.find(({ id }) => id === 'sabhas')!;
     expect(read(card.draw(new NotingPen(), data))).toContain('Two, 1');
   });
+
+  // Long enough for three lines, for two, and for one; the last has no space to break at.
+  const NAMES = [
+    'Example Rasika Ranjani Sabha, Large Invented Hall',
+    'Invented Gana Sabha, Sample Hall',
+    'Sample Sabha',
+    LONG,
+    'Inventedsangeethasamajam',
+  ];
+  it.each(Array.from({ length: 13 }, (_, i) => i + 1))(
+    "keeps each Sabha's name clear of the next, %i with one concert each",
+    (count) => {
+      const card = CARDS.find(({ id }) => id === 'sabhas')!;
+      const mixed = Array.from({ length: count }, (_, i) => NAMES[i % NAMES.length]!);
+      for (const names of [mixed, ...NAMES.map((name) => mixed.map(() => name))]) {
+        const pen = new NotingPen();
+        const said = read(card.draw(pen, figures({ sabhas: names.map((name) => sabha(name, 1)) })));
+        expect(pen.out).toEqual([]);
+        expect(said).toContain(`${names[0]}, 1`);
+        for (const [i, one] of pen.words.entries()) {
+          for (const next of pen.words.slice(i + 1)) {
+            const clear =
+              one.right <= next.left ||
+              next.right <= one.left ||
+              one.foot <= next.top ||
+              next.foot <= one.top;
+            expect(clear, `${one.text} on ${next.text}, ${count}`).toBe(true);
+          }
+        }
+      }
+    },
+  );
 });
 
 // The two longest in the catalog (2026.11.28-1), each way round.

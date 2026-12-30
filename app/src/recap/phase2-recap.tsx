@@ -46,6 +46,14 @@ export function Recap() {
   // The dates chosen, as picked: null is the season suggested.
   const [chosen, setChosen] = useState<Range | null>(null);
   useEffect(() => releaseCloth, []);
+  // One at a time on the whole page: a second while the share sheet is opening would be refused, and
+  // fall to a download.
+  const sharing = useRef(false);
+  const share = async (file: File) => {
+    if (sharing.current) return;
+    sharing.current = true;
+    await handOverFile(file).finally(() => (sharing.current = false));
+  };
 
   const suggested = useMemo(
     () => suggestedRange((log ?? []).map(({ event }) => event.date)),
@@ -98,6 +106,7 @@ export function Recap() {
               key={card.id}
               card={card}
               figures={figures}
+              onShare={share}
               place={WORDS.place(i + 1, cards.length)}
             />
           ))}
@@ -143,7 +152,8 @@ function Totals({ figures }: { figures: Figures }) {
   return (
     <p className="mt-4 flex flex-wrap gap-x-6 text-display font-bold tabular-nums max-[359px]:text-heading">
       {totals.map(([count, word]) => (
-        <span key={word} className="whitespace-nowrap">
+        // Beside each other while the line has room; in very large type the word goes under.
+        <span key={word}>
           {count}{' '}
           <span className="font-semibold text-muted-foreground">{WORDS.total(count, word)}</span>
         </span>
@@ -166,11 +176,13 @@ function Dates({
 }) {
   const [picking, setPicking] = useState(false);
   const picked = chosen ?? suggested;
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={button}
             variant="ghost"
             className="-ml-2 gap-1 self-start rounded-xl border-0 px-2 font-normal text-muted-foreground"
           >
@@ -199,7 +211,12 @@ function Dates({
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <SheetFrame open={picking} onOpenChange={setPicking} title={WORDS.chooseDates}>
+      <SheetFrame
+        open={picking}
+        onOpenChange={setPicking}
+        title={WORDS.chooseDates}
+        returnTo={button}
+      >
         <div className="flex flex-col gap-4">
           <DateField
             label={WORDS.from}
@@ -271,18 +288,30 @@ interface Shown extends Picture {
  * A card, drawn as it nears the screen. The canvas shows it as soon as it is drawn; the picture
  * then takes its place, and the canvas's memory (8 MB) is let go. Share waits for the picture, so
  * the phone's share sheet opens straight from the tap. When the log changes, the last picture
- * stays until the new one is drawn over it.
+ * stays until the new one is drawn over it. One that can't be drawn has Try again in Share's place.
  */
-function CardItem({ card, figures, place }: { card: Card; figures: Figures; place: string }) {
+function CardItem({
+  card,
+  figures,
+  onShare,
+  place,
+}: {
+  card: Card;
+  figures: Figures;
+  onShare(file: File): Promise<void>;
+  place: string;
+}) {
   const [box, setBox] = useState<HTMLLIElement | null>(null);
   const near = useNear(box);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [shown, setShown] = useState<Shown | null>(null);
   const ready = shown?.of === figures;
-  const sharing = useRef(false);
+  /** The figures it couldn't be drawn for. */
+  const [failed, setFailed] = useState<Figures | null>(null);
+  const stuck = !ready && failed === figures;
 
   useEffect(() => {
-    if (!near || ready) return;
+    if (!near || ready || stuck) return;
     const surface = canvas.current!;
     const wanted = new AbortController();
     makePicture(surface, card, figures, wanted.signal).then(
@@ -291,34 +320,42 @@ function CardItem({ card, figures, place }: { card: Card; figures: Figures; plac
         if (!picture || !surface.isConnected) return;
         setShown({ ...picture, of: figures, url: URL.createObjectURL(picture.file) });
       },
-      (error: unknown) => console.error('card not drawn', error),
+      (error: unknown) => {
+        console.error('card not drawn', error);
+        surface.width = surface.height = 0;
+        if (!wanted.signal.aborted) setFailed(figures);
+      },
     );
     return () => wanted.abort();
-  }, [near, ready, card, figures]);
+  }, [near, ready, stuck, card, figures]);
 
   const url = shown?.url;
   useEffect(() => (url ? () => URL.revokeObjectURL(url) : undefined), [url]);
 
   const title = card.title(figures);
-  const share = async (file: File) => {
-    // A second tap while the share sheet is opening would be refused, and fall to a download.
-    if (sharing.current) return;
-    sharing.current = true;
-    await handOverFile(file).finally(() => (sharing.current = false));
-  };
   return (
     <li ref={setBox} data-card={card.id} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-4">
         <span className="text-sub text-muted-foreground tabular-nums">{place}</span>
-        <Button
-          className="-mr-4 px-5"
-          aria-label={`${WORDS.share}: ${title}`}
-          disabled={!ready}
-          onClick={() => ready && void share(shown.file)}
-        >
-          <IconShare2 aria-hidden />
-          {WORDS.share}
-        </Button>
+        {stuck ? (
+          <Button
+            className="-mr-4 px-5"
+            aria-label={`${WORDS.tryAgain}: ${title}`}
+            onClick={() => setFailed(null)}
+          >
+            {WORDS.tryAgain}
+          </Button>
+        ) : (
+          <Button
+            className="-mr-4 px-5"
+            aria-label={`${WORDS.share}: ${title}`}
+            disabled={!ready}
+            onClick={() => ready && void onShare(shown.file)}
+          >
+            <IconShare2 aria-hidden />
+            {WORDS.share}
+          </Button>
+        )}
       </div>
       <h2 className="sr-only">{title}</h2>
       {/* The card's own ground until it is drawn, and a hairline that keeps its edge in dark. */}

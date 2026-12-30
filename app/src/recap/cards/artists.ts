@@ -1,13 +1,17 @@
 // Card 5, Most-seen artists: full names in the left two thirds, so the right stays clear for
-// Instagram's own tag stickers. Names wrap, and never shrink into that space.
+// Instagram's own tag stickers. Names wrap, to three lines at most, and never
+// run into that space.
 
 import { M, MUTE, PAPER, type Pen } from '../cloth';
 import type { Counted } from '../figures-types';
 import { capital, times } from '../words';
-import { heading, wrap, type Card } from './card';
+import { heading, wrapTo, type Card } from './card';
 
 const TAG_CLEAR = 218;
 const BOTTOM = 494;
+/** A name's lines at most, and the smallest a long word gets before it is cut. */
+const LINES = 3;
+const LEAST = 14;
 
 interface Line {
   text: string;
@@ -40,7 +44,9 @@ function lay(pen: Pen, all: Counted[], k: number): Laid {
     const weight = leads ? 700 : 600;
     const lineHeight = size * 1.3;
     const within = size * 1.08;
-    const rows = group.map((artist) => wrap(pen, artist.name, size, weight, TAG_CLEAR));
+    const rows = group.map((artist) =>
+      wrapTo(pen, artist.name, size, weight, TAG_CLEAR, LINES, LEAST),
+    );
     const tall = (row: string[]) => lineHeight + (row.length - 1) * within;
     const firstTwo = rows.slice(0, 2).reduce((sum, row) => sum + tall(row), 0);
     if (shown > 0 && y + 26 + firstTwo > BOTTOM) return { lines, said, roomy: false };
@@ -57,7 +63,7 @@ function lay(pen: Pen, all: Counted[], k: number): Laid {
           y += within;
           wrapped = true;
         }
-        const fitted = pen.fit(text, TAG_CLEAR, size, weight, 14);
+        const fitted = pen.fit(text, TAG_CLEAR, size, weight, LEAST);
         lines.push({ text, y, size: fitted, weight, colour: PAPER });
       });
       shown += 1;

@@ -160,9 +160,15 @@ export class Pen {
   clip(text: string, max: number, size: number, weight: number): string {
     if (this.width(text, size, weight) <= max) return text;
     const parts = segments(text);
-    const cut = () => `${parts.join('').trimEnd()}…`;
-    while (parts.length > 0 && this.width(cut(), size, weight) > max) parts.pop();
-    return cut();
+    const cut = (count: number) => `${parts.slice(0, count).join('').trimEnd()}…`;
+    // Halved each time, so a name of any length takes a few measurements, not one a letter.
+    let [fits, over] = [0, parts.length];
+    while (over - fits > 1) {
+      const half = (fits + over) >> 1;
+      if (this.width(cut(half), size, weight) <= max) fits = half;
+      else over = half;
+    }
+    return cut(fits);
   }
 
   rect(x: number, y: number, w: number, h: number, colour: string) {
@@ -290,14 +296,14 @@ function halves(season: Season): [Season, Season] {
   return [season.slice(0, index), season.slice(index)];
 }
 
-const GOLD = ['#E2BE68', '#C99A3C', '#A97B2B', '#D3A94C'];
+const GOLD = ['#E2BE68', '#C99A3C', '#D3A94C'];
 
 /** The gold threads across the cloth's edge, eight threads deep. */
 function edge(pen: Pen, y: number, up: boolean) {
   const { ctx } = pen;
   const put = (i: number, k: number) => {
     const top = up ? y - (k + 1) * P : y + k * P;
-    const gold = GOLD[(i * 7 + k * 3 + (i >> 2)) % 4 === 0 ? 1 : k & 1 ? 0 : 3]!;
+    const gold = GOLD[(i * 7 + k * 3 + (i >> 2)) % 4 === 0 ? 1 : k & 1 ? 0 : 2]!;
     pen.rect(i * P, top, P + 0.05, P + 0.05, gold);
     ctx.rect(i * P, top, P, P);
   };

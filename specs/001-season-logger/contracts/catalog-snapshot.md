@@ -100,9 +100,9 @@ Composer dates and the Subject-to-Topic roll-up are owned here (constitution, Bo
 - `app/src/reference/composer-dates.json`, from published sources (about 210 Composers):
   - `composers`: `{ "<composer key>": { "born": 1767, "died": 1847, "approx": true } }`. `living` marks a Composer alive today, `from` and `to` give a rough period where no years are known, and `as` points a second catalog entry at the first for the same person.
   - `others`: Composers the catalog doesn't have, with the same dates and the `names` a rasika may type.
-- `app/src/reference/topics.json`: `{ "<subject key>": "<Topic>" }`, seeded from last season's Topic column.
+- `app/src/recap/forms.ts`: which Subjects count together as one Topic (FR-034). `app/src/reference/topics.json`, first meant for this, is empty and unused.
 
-Both are bundled with the app, the Composer dates in the second download, and update through the
+Both are bundled with the app, in the second download, and update through the
 same prompt-to-update as the snapshot. Their keys are catalog natural keys, so they survive
 catalog rebuilds.
 

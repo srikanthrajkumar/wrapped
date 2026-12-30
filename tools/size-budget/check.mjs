@@ -1,6 +1,9 @@
 // Size budget (constitution V, SC-009): brotli-compress what the phone downloads and fail
 // the build when the first install passes 2 MB or the second download passes a further 3 MB.
 //
+// It also fails a script that holds a regular expression looking behind itself, which stops the
+// whole file loading on an iPhone before iOS 16.4, a library's included.
+//
 // Usage: node tools/size-budget/check.mjs [distDir]   (default: app/dist)
 //
 // Which file belongs to which phase comes from `precache-phases.json` in the build output,
@@ -73,6 +76,11 @@ function brotliSize(path) {
 
 const built = listFiles(distDir).filter((path) => !NOT_DOWNLOADED.has(path));
 if (built.length === 0) fail(`the build at ${distDir} has no files.`);
+
+for (const path of built.filter((path) => path.endsWith('.js'))) {
+  if (/\(\?<[=!]/.test(readFileSync(join(distDir, path), 'utf8')))
+    fail(`${path} looks behind in a regular expression: it won't load before iOS 16.4.`);
+}
 
 /** @returns {{ phase1: string[], phase2: string[] }} */
 function readPhases() {

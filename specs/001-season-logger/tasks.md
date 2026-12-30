@@ -502,7 +502,7 @@ rasika's own Wrapped.
   - the logo, drawn from the motif, with the product name (DESIGN.md, "Still open");
   - its accessible name.
 
-  Record the result in DESIGN.md. This blocks the Card template (T094 to T096) and T116, not T088
+  Record the result in DESIGN.md. This blocks T116. The Cards (T094 to T096) were built without it
 - [X] T088 [US5] The Maintainer decides the card renderer (Satori + resvg-wasm, Takumi, or Canvas 2D; research.md, "Share-card rendering"). Record the decision in `specs/001-season-logger/research.md`, with an ADR in `docs/adr/` if it carries lock-in. This blocks T093
   - *Decided by the Maintainer 2026-12-26:* Canvas 2D (ADR 0016)
 - [X] T089 [P] [US5] Suggest a Wrapped range covering the Concerts heard in the latest season, adjustable at both ends (FR-029), in `app/src/recap/range.ts`
@@ -612,7 +612,7 @@ Merge the Artists, match the raga, and confirm all Appearances and the Wrapped u
 - **US2 part 2 (Phase 7)**: after US1 and US2 part 1; built and tested locally, deployed last
   (ADR 0001, eng review D12). T073 to T075 wait on T066.
 - **US7 (Phase 8)**: after Phase 7, because it needs the server.
-- **US5 (Phase 9)**: after US1. T088, the card renderer, is decided (ADR 0016). The Card template (T094 to T096) waits on T088a, the motif; so does T116, which is built last as polish.
+- **US5 (Phase 9)**: after US1. T088, the card renderer, is decided (ADR 0016). The Cards (T094 to T096) are built. T116 waits on T088a, the motif, and is built last as polish.
 - **US6 (Phase 10)**: after US1.
 - **Polish (Phase 11)**: T111 before rasikas sign up; T112 before public launch.
 

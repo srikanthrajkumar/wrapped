@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Screen, TopBar, useBack } from './components/layout';
+import { Screen, TopBar, useBack, useFocusOnOpen } from './components/layout';
 import { MESSAGES } from './messages';
 import { loadRecap } from './recap-part';
 
@@ -12,6 +12,7 @@ type Part = Awaited<ReturnType<typeof loadRecap>>;
 
 export function RecapScreen() {
   const back = useBack();
+  const head = useFocusOnOpen<HTMLHeadingElement>('recap');
   const [part, setPart] = useState<Part | 'failed' | null>(null);
   useEffect(() => {
     let here = true;
@@ -29,7 +30,9 @@ export function RecapScreen() {
   return (
     <Screen>
       <TopBar back={back} />
-      <h1 className="pt-2 text-heading font-bold">{MESSAGES.recap.title}</h1>
+      <h1 ref={head} tabIndex={-1} className="pt-2 text-heading font-bold">
+        {MESSAGES.recap.title}
+      </h1>
       {part === 'failed' ? (
         <div role="alert" className="mt-4 flex flex-col items-start gap-4">
           <p className="text-muted-foreground">{MESSAGES.recap.notHere}</p>

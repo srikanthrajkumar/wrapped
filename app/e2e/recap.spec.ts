@@ -99,7 +99,8 @@ async function openRecap(page: Page, concerts: number) {
   await hearSeason(page, concerts);
   await tab(page, 'Diary').click();
   await page.getByRole('link', { name: /^Recap/ }).click();
-  await expect(page.getByRole('heading', { name: 'Recap', level: 1 })).toBeVisible();
+  // A screen reader starts at the page's title.
+  await expect(page.getByRole('heading', { name: 'Recap', level: 1 })).toBeFocused();
 }
 
 const cards = (page: Page) => page.locator('[data-card]');
@@ -154,10 +155,11 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
   const ids = await cards(page).evaluateAll((all) =>
     all.map((card) => (card as HTMLElement).dataset.card!),
   );
-  // Two cards need the composers' dates, which this test doesn't rest on.
-  expect(ids.filter((id) => id !== 'listening-age' && id !== 'composers')).toEqual([
+  expect(ids).toEqual([
     // The rarest raga waits for a catalog that marks its doubtful names.
     'top-ragas',
+    'listening-age',
+    'composers',
     'artists',
     'sabhas',
     'who-the-songs-were-about',
@@ -179,6 +181,8 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
   }
   // What a card draws is there to be read, its names and counts together.
   await expect(page.locator('[data-card="top-ragas"] ul')).toContainText('Kalyani');
+  await expect(page.locator('[data-card="listening-age"] ul')).toContainText(/^\d+/);
+  await expect(page.locator('[data-card="composers"] ul')).toContainText('Tyagaraja');
   // The composition's line is read in its own language.
   await expect(page.locator('[data-card="top-ragas"] li').first()).toHaveAttribute(
     'lang',
@@ -209,7 +213,11 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
         const row = new Uint32Array(ctx.getImageData(0, y, width, 24).data.buffer);
         return new Set(row).size > 8;
       });
-      return { name: file.name, type: file.type, width, height, drawn };
+      // Across the middle of the listening age's number: cut from cloth, on the card's dark.
+      const across = ctx.getImageData(72, 640, 936, 1).data;
+      const lit = across.filter((_, i) => i % 4 === 0 && across[i]! > 60).length;
+      const number = !file.name.includes('listening-age') || (lit > 100 && lit < 900);
+      return { name: file.name, type: file.type, width, height, drawn, number };
     };
     return { files: await Promise.all(files.map(size)), text };
   });
@@ -220,6 +228,7 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
       width: 1080,
       height: 1920,
       drawn: true,
+      number: true,
     })),
   );
   // The picture goes alone: words beside it make some apps send the words and drop it.
@@ -232,6 +241,8 @@ test('Share falls back to a download, and closing the share sheet does nothing',
   await stubShare(page);
   await openRecap(page, 5);
   await expect(shareButton(page, 'top-ragas')).toBeEnabled();
+  // Before any tap: Chromium puts off making a picture for seconds after one.
+  await expect(shareButton(page, 'listening-age')).toBeEnabled();
   const refuse = (name: string) =>
     page.evaluate((name) => {
       (globalThis as unknown as { shared: { refuse: string } }).shared.refuse = name;
@@ -241,6 +252,27 @@ test('Share falls back to a download, and closing the share sheet does nothing',
 
   await refuse('AbortError');
   await shareButton(page, 'top-ragas').click();
+  // One at a time on the page: while the sheet is opening, no other card's Share does anything.
+  await page.evaluate(() => {
+    const real = navigator.share;
+    let open = false;
+    navigator.share = () => {
+      if (open) return Promise.reject(new DOMException('no', 'InvalidStateError'));
+      open = true;
+      return new Promise((resolve) => {
+        Object.assign(globalThis, {
+          closeSheet: () => {
+            navigator.share = real;
+            resolve();
+          },
+        });
+      });
+    };
+  });
+  await shareButton(page, 'top-ragas').click();
+  await shareButton(page, 'listening-age').click();
+  await page.evaluate(() => (globalThis as unknown as { closeSheet(): void }).closeSheet());
+
   await refuse('NotAllowedError');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -262,6 +294,8 @@ test('the dates can be chosen, and a concert logged since is counted', async ({ 
   await sheet.getByLabel('To').fill('2026-12-03');
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('3 concerts', { exact: true })).toBeVisible();
+  // Focus is back on what opened the menu, the menu's item being gone.
+  await expect(page.getByRole('button', { name: '1–3 Dec 2026' })).toBeFocused();
   // The cards follow: fewer times heard than the whole season's.
   await expect(ragas).not.toHaveText(season);
 
@@ -311,4 +345,96 @@ test('a season with too little logged for any card says what is missing', async 
   await expect(main.getByText('3 concerts', { exact: true })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'No cards for these dates' })).toBeVisible();
   await expect(line).toHaveCount(0);
+});
+
+test('a total too wide for the screen in very large type breaks before its word', async ({
+  page,
+}) => {
+  await openRecap(page, 10);
+  const totals = page.getByRole('main').locator('p').first();
+  await expect(totals).toContainText('10 concerts');
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 664 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    // A season with more composers than this one's.
+    const over = await totals.evaluate((node) => {
+      node.lastElementChild!.firstChild!.textContent = '144';
+      const edge = node.getBoundingClientRect().right;
+      return [...node.children].filter(
+        (one) => one.scrollWidth > node.clientWidth || one.getBoundingClientRect().right > edge + 1,
+      ).length;
+    });
+    expect(over, `${width}`).toBe(0);
+  }
+});
+
+test.describe('with a download or the phone failing', () => {
+  // So the page asks the network, not the phone's own copies.
+  test.use({ serviceWorkers: 'block' });
+
+  const openAt = async (page: Page) => {
+    await page.clock.setFixedTime(new Date(TODAY));
+    await page.goto('/');
+    await finishFirstLaunch(page);
+    await hearSeason(page, 6);
+    await page.goto('/recap');
+  };
+
+  test("Recap's own part not here yet says so, and Try again asks for it", async ({ page }) => {
+    let here = false;
+    await page.route(/phase2-recap-.*\.js/, (route) => (here ? route.continue() : route.abort()));
+    await openAt(page);
+    await expect(page.getByRole('alert')).toContainText("Recap hasn't downloaded yet.");
+    here = true;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(cards(page).first()).toBeVisible();
+  });
+
+  test('a font that never arrives holds the cards back once, for a moment', async ({ page }) => {
+    let asked = 0;
+    await page.route(/phase2-noto-sans-tamil/, () => void asked++);
+    await openAt(page);
+    await page.addScriptTag({ content: await harnessScript() });
+    await page.evaluate(async () => {
+      const { events, people } = (globalThis as unknown as { harness: Harness }).harness;
+      const artist = await people.createArtist('Sample மாதிரி');
+      for (const date of ['2026-12-20', '2026-12-21'])
+        await people.addAppearance(
+          (await events.createEvent({ kind: 'concert', date })).id,
+          artist.id,
+        );
+    });
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await expect(shareButton(page, 'top-ragas')).toBeEnabled({ timeout: 15_000 });
+    await expect(shareButton(page, 'listening-age')).toBeEnabled();
+  });
+
+  test('a picture that fails is made again, and one that keeps failing has Try again', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.toBlob;
+      const phone = { fails: Number(sessionStorage.getItem('fails') ?? 1) };
+      Object.assign(globalThis, { phone });
+      HTMLCanvasElement.prototype.toBlob = function (made, ...rest) {
+        if (phone.fails-- > 0) return made(null);
+        return real.call(this, made, ...rest);
+      };
+    });
+    await openAt(page);
+    // Once is made up for unseen.
+    await expect(shareButton(page, 'top-ragas')).toBeEnabled();
+
+    // The page anew, so nothing but Try again can have the card drawn afresh.
+    await page.evaluate(() => sessionStorage.setItem('fails', '1000'));
+    await page.reload();
+    const again = page.getByRole('button', { name: /^Try again: / }).first();
+    await expect(again).toBeVisible();
+    await expect(shareButton(page, 'top-ragas')).toHaveCount(0);
+    await page.evaluate(() => {
+      (globalThis as unknown as { phone: { fails: number } }).phone.fails = 0;
+    });
+    await again.click();
+    await expect(shareButton(page, 'top-ragas')).toBeEnabled();
+  });
 });
