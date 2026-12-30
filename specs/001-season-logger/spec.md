@@ -554,7 +554,8 @@ shared Artist, their text as typed is kept, and a third rasika is offered him fr
   project in versions, with Aliases and Linked ragas.
 - **Composer dates** (project-kept): per Composer, birth and death years or a rough period, from published
   sources (about 210 Composers).
-- **Topic roll-up** (project-kept): Subject to Topic, seeded from last season's Topic column.
+- **Topic roll-up** (project-kept): which Subjects count together as one Topic (FR-034), in
+  `app/src/recap/forms.ts`.
 - **Schedule entry** (from the logger project): a published upcoming Event.
 - **Shared lists**: the versioned Artists and Sabhas every rasika starts from, curated by the
   Maintainer. They may later come from the logger project's artist catalog.

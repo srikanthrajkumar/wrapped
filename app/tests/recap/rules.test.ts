@@ -25,6 +25,15 @@ describe('dates', () => {
     expect(
       suggestedRange(['2027-01-08', '2025-12-20', '2026-11-28', '2026-12-20', '2026-01-04']),
     ).toEqual({ from: '2026-11-28', to: '2027-01-08' });
+    // A season starts on 1 July.
+    expect(suggestedRange(['2026-06-30', '2026-07-01'])).toEqual({
+      from: '2026-07-01',
+      to: '2026-07-01',
+    });
+    expect(suggestedRange(['2026-07-01', '2027-06-30'])).toEqual({
+      from: '2026-07-01',
+      to: '2027-06-30',
+    });
   });
 });
 

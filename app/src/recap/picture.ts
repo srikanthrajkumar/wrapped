@@ -17,6 +17,8 @@ export interface Picture {
   said: Said[];
 }
 
+const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** Each character on the cards once, which is all a font needs to know. */
 const lettersOf = (figures: Figures) =>
   [
@@ -33,10 +35,13 @@ const SCRIPTS = [
   { name: 'Recap Devanagari', url: devanagari, letters: /[\u0900-\u097F]/, range: 'U+0900-097F' },
 ];
 const scripts = new Map<string, Promise<unknown>>();
+/** How long the cards wait, once, for a font that neither comes nor fails (a signal that hangs). */
+const FONT_WAIT_MS = 3_000;
 
 /**
  * Every font the words need. A canvas doesn't wait for one: it draws in another and never puts
- * it right. A font that won't load is left out rather than holding the card back.
+ * it right. A font that won't load, or not in time, is left out rather than holding the card back;
+ * one that comes later is there for the cards drawn after it.
  */
 export async function loadFonts(text: string): Promise<void> {
   const wanted: Promise<unknown>[] = [400, 600, 700, 800].map((weight) =>
@@ -48,11 +53,12 @@ export async function loadFonts(text: string): Promise<void> {
     if (!loading) {
       const face = new FontFace(name, `url(${url})`, { weight: '100 900', unicodeRange: range });
       document.fonts.add(face);
-      loading = face.load();
-      loading.catch(() => {
+      const arrives = face.load();
+      arrives.catch(() => {
         document.fonts.delete(face);
         scripts.delete(name);
       });
+      loading = Promise.race([arrives, wait(FONT_WAIT_MS)]);
       scripts.set(name, loading);
     }
     wanted.push(loading);
@@ -71,13 +77,13 @@ export function drawCard(canvas: HTMLCanvasElement, card: Card, figures: Figures
   return card.draw(pen, figures);
 }
 
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
 let last: Promise<unknown> = Promise.resolve();
 
 /**
  * Draw a card on `canvas`, which shows it at once, then make its picture. One card at a time, in
- * the order asked; null when no longer wanted by its turn. The canvas is left for the caller to
- * let go once the picture is on show.
+ * the order asked; null when no longer wanted by its turn. One that fails (a phone short of memory
+ * for a moment) is tried once more. The canvas is left for the caller to let go once the picture is
+ * on show, or has failed.
  */
 export function makePicture(
   canvas: HTMLCanvasElement,
@@ -85,17 +91,18 @@ export function makePicture(
   figures: Figures,
   signal: AbortSignal,
 ): Promise<Picture | null> {
-  const made = last.then(async () => {
+  const draw = async () => {
     if (signal.aborted) return null;
     await loadFonts(lettersOf(figures));
-    await breathe();
+    await wait();
     if (signal.aborted) return null;
     const said = drawCard(canvas, card, figures);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error(`no picture of ${card.id}`);
     const file = new File([blob], `carnatic-live-${card.id}.png`, { type: 'image/png' });
     return { file, said };
-  });
+  };
+  const made = last.then(draw).catch(draw);
   last = made.catch(() => undefined);
   return made;
 }

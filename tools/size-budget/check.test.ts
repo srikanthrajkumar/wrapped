@@ -44,6 +44,19 @@ describe('size budget', () => {
     expect(result.stderr).toContain('has no files');
   });
 
+  it.each(['(?<=a)b', '(?<!a)b'])(
+    'fails a script with %s, which old iPhones cannot load',
+    (regex) => {
+      const result = run(makeDist({ 'index.html': 'a', 'assets/part.js': `x.split(/${regex}/)` }));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('assets/part.js');
+    },
+  );
+
+  it('passes a script with a named group', () => {
+    expect(run(makeDist({ 'part.js': '/(?<year>\\d+)/' })).status).toBe(0);
+  });
+
   it('fails a build that holds a symlink', () => {
     const dist = makeDist({ 'index.html': 'a' });
     symlinkSync(join(dist, 'index.html'), join(dist, 'linked.html'));

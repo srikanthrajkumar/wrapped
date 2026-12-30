@@ -46,7 +46,8 @@ export function paragraph(
   lineHeight: number,
 ): number {
   const words = runs.flatMap(([text, weight, colour]) =>
-    text.split(/(?<= )/).map((word): Run => [word, weight, colour]),
+    // Each word with the space after it. No lookbehind: before iOS 16.4 it stops the file loading.
+    (text.match(/[^ ]* |[^ ]+$/g) ?? []).map((word): Run => [word, weight, colour]),
   );
   let cx = x;
   let line = y;
@@ -82,4 +83,26 @@ export function wrap(pen: Pen, text: string, size: number, weight: number, max: 
     } else lines.push(word);
   }
   return lines;
+}
+
+/**
+ * Text in at most `count` lines, broken at spaces. A word too wide for `max` may be as small as
+ * `least` before it is cut with "…"; what is left for the last line is cut at the same size as the
+ * rest.
+ */
+export function wrapTo(
+  pen: Pen,
+  text: string,
+  size: number,
+  weight: number,
+  max: number,
+  count: number,
+  least: number,
+): string[] {
+  const lines = wrap(pen, text, size, weight, max);
+  const left = lines.length > count ? lines.splice(count - 1).join(' ') : null;
+  const cut = lines.map((line) =>
+    pen.clip(line, max, pen.fit(line, max, size, weight, least), weight),
+  );
+  return left === null ? cut : [...cut, pen.clip(left, max, size, weight)];
 }

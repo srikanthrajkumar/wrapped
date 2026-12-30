@@ -5,10 +5,12 @@ import { M, MUTE, PAPER, TEXT_WIDTH, UNDYED, ZARI, type Pen, type Song } from '.
 import { ragaColour } from '../raga-colours';
 import type { SabhaCount } from '../figures-types';
 import { wholeGroups } from '../words';
-import { heading, wrap, type Card } from './card';
+import { heading, wrapTo, type Card } from './card';
 
 /** Names keep to the left two thirds, as on the Artists card. */
 const NAME_WIDTH = 218;
+/** The smallest a wrapped name gets before it is cut. */
+const LEAST = 17;
 const TOP = 146;
 
 interface Name {
@@ -20,14 +22,33 @@ interface Name {
 function nameLines(pen: Pen, name: string, size: number): Name {
   const one = pen.fit(name, NAME_WIDTH, size, 700, size * 0.86);
   if (pen.width(name, one, 700) <= NAME_WIDTH) return { size: one, lines: [name] };
-  let lines = wrap(pen, name, size, 700, NAME_WIDTH);
-  if (lines.length > 3) lines = [lines[0]!, lines[1]!, lines.slice(2).join(' ')];
-  return {
-    size,
-    lines: lines.map((line) =>
-      pen.clip(line, NAME_WIDTH, pen.fit(line, NAME_WIDTH, size, 700, 17), 700),
-    ),
-  };
+  return { size, lines: wrapTo(pen, name, size, 700, NAME_WIDTH, 3, LEAST) };
+}
+
+/** Lines of type this many times their size apart, and rows clear of each other by at least 5. */
+const LEADING = 1.1;
+const CLEAR = 5;
+
+/**
+ * A name beside its piece, in a row `unit` tall: on one line where it fits, else on two, else on
+ * three where the rows are tall enough, smaller if need be. One too long even so is cut with "…".
+ */
+function nameBeside(pen: Pen, name: string, unit: number, room: number): Name {
+  const size = unit < 40 ? 19 : 21;
+  const one = nameLines(pen, name, size);
+  if (one.lines.length === 1 && pen.width(name, one.size, 700) <= NAME_WIDTH) return one;
+  const line = pen.fit(name, room, 19, 700, 16);
+  if (unit < 44 && pen.width(name, line, 700) <= room) return { size: line, lines: [name] };
+  /** The largest type whose `count` lines stay in the row. */
+  const largest = (count: number) => Math.min(size, (unit - CLEAR) / (LEADING * count));
+  for (const count of [2, 3]) {
+    for (let k = largest(count); k >= LEAST; k -= 0.5) {
+      const lines = wrapTo(pen, name, k, 700, NAME_WIDTH, count, k);
+      if (lines.join(' ') === name) return { size: k, lines };
+    }
+  }
+  if (largest(2) < LEAST) return { size: line, lines: [pen.clip(name, room, line, 700)] };
+  return { size: LEAST, lines: wrapTo(pen, name, LEAST, 700, NAME_WIDTH, 2, LEAST) };
 }
 
 /** A Sabha's name with its count after it. Returns its last baseline. */
@@ -35,7 +56,7 @@ function drawName(pen: Pen, sabha: SabhaCount, y: number, size: number): number 
   const name = nameLines(pen, sabha.name, size);
   let base = y;
   name.lines.forEach((line, i) => {
-    const fitted = pen.fit(line, NAME_WIDTH, name.size, 700, 17);
+    const fitted = pen.fit(line, NAME_WIDTH, name.size, 700, LEAST);
     pen.text(line, M, base, fitted, 700, PAPER);
     if (i < name.lines.length - 1) {
       base += name.size * 1.12;
@@ -84,16 +105,11 @@ function oneAtEach(pen: Pen, all: SabhaCount[]): number {
   const left = M + side + 13;
   all.slice(0, k).forEach((sabha, i) => {
     const y = TOP + 4 + i * unit;
-    let name = nameLines(pen, sabha.name, unit < 40 ? 19 : 21);
-    if (name.lines.length > 1 && unit < 44) {
-      const room = TEXT_WIDTH - side - 13;
-      const size = pen.fit(sabha.name, room, 19, 700, 16);
-      name = { size, lines: [pen.clip(sabha.name, room, size, 700)] };
-    }
+    const name = nameBeside(pen, sabha.name, unit, TEXT_WIDTH - side - 13);
     piece(pen, M, y, side, side, sabha.events[0]!);
     const middle = (name.lines.length - 1) / 2;
     name.lines.forEach((line, m) => {
-      const base = y + side / 2 + name.size * 0.34 + (m - middle) * name.size * 1.1;
+      const base = y + side / 2 + name.size * 0.34 + (m - middle) * name.size * LEADING;
       pen.text(line, left, base, name.size, 700, PAPER);
     });
   });

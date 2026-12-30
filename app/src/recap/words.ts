@@ -11,7 +11,7 @@ export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n
 /** "Twice", "3 times": words that start a line. */
 export const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
-/** The group with the next count down: how many are in it, and "each" where it reads right. */
+/** The group with the next count down: the count, and how many have it. */
 function nextDown(rest: readonly Counted[]) {
   const n = rest[0]!.n;
   return { n, count: rest.filter((row) => row.n === n).length };

@@ -1,5 +1,5 @@
-// Card 8, Colours: what the Artists wore, as bands as tall as their counts, most first. Only when
-// at least a third of the outfits seen are logged (the Maintainer, 25 Dec 2026).
+// Card 8, Colours: what the Artists wore, as bands as tall as their counts, most first. When it
+// shows is in gates.ts.
 
 import { M, PAPER, RIGHT, W, type Pen } from '../cloth';
 import type { Colour } from '../../model';
