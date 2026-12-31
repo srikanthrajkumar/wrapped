@@ -8,6 +8,46 @@ import type { Harness } from './harness/entry';
 /** The day the tests hold the clock at: after the last concert below. */
 export const TODAY = '2026-12-31T19:00:00';
 
+/**
+ * Hold the date there, before the page opens. Not with Playwright's clock: it runs the page's timers
+ * too, and in the iPhone's engine makes each wait seconds for its turn.
+ */
+export async function holdDate(page: Page, day = TODAY): Promise<void> {
+  await page.addInitScript((day) => {
+    const Real = Date;
+    const now = new Real(day).getTime();
+    globalThis.Date = class extends Real {
+      constructor(...given: []) {
+        super(...((given.length ? given : [now]) as []));
+      }
+      static override now = () => now;
+    } as DateConstructor;
+  }, day);
+}
+
+/**
+ * Have Recap take this for a quick phone or a slow one, whatever else the machine running the tests
+ * is doing: the clock stands still while a card is drawn, or is a second on once it is.
+ */
+export async function paceDrawing(page: Page, pace: 'quick' | 'slow'): Promise<void> {
+  await page.addInitScript((pace) => {
+    const now = performance.now.bind(performance);
+    let held: number | null = null;
+    performance.now = () => held ?? now();
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...given: [string]
+    ) {
+      if (this.width === 1080 && held === null) {
+        held = now() + (pace === 'slow' ? 1000 : 0);
+        queueMicrotask(() => (held = null));
+      }
+      return real.apply(this, given);
+    } as typeof real;
+  }, pace);
+}
+
 /** Hear `count` concerts from 1 December 2026 on, through the store's own writes. */
 export async function hearSeason(page: Page, count: number, from = 0): Promise<void> {
   await page.addScriptTag({ content: await harnessScript() });

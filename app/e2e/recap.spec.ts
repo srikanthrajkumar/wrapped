@@ -1,6 +1,7 @@
 // Recap (User Story 5; DESIGN.md "Recap") and its card in the Diary: the card shows only once a
 // concert is heard, says when Recap opens until five are, then opens the page, whose cards are
-// drawn on the phone, offline too, and shared as pictures.
+// drawn on the phone, offline too, and shared as pictures. How the pile moves is
+// recap-pile.spec.ts's.
 
 import { expect, test, type Page } from '@playwright/test';
 import { LINE_SIZE } from '../src/recap/cards/card';
@@ -8,8 +9,8 @@ import { TEXT_WIDTH } from '../src/recap/cloth';
 import { LINES } from '../src/recap/lines';
 import { harnessScript } from './harness/build';
 import type { Harness } from './harness/entry';
-import { finishFirstLaunch, tab } from './helpers';
-import { hearSeason, TODAY } from './recap-season';
+import { finishFirstLaunch, logConcert, openHub, readTable, tab } from './helpers';
+import { hearSeason, holdDate } from './recap-season';
 
 // Whole seasons are logged and pictures drawn at full size: up to 35 s on a busy four-core box.
 test.describe.configure({ timeout: 60_000 });
@@ -28,7 +29,7 @@ async function hearOne(page: Page) {
 test('the Recap card waits for a heard concert, then opens and closes its sheet', async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date(`${DAY}T19:00:00`));
+  await holdDate(page, `${DAY}T19:00:00`);
   await page.goto('/');
   await finishFirstLaunch(page);
 
@@ -93,7 +94,7 @@ async function stubShare(page: Page) {
 }
 
 async function openRecap(page: Page, concerts: number) {
-  await page.clock.setFixedTime(new Date(TODAY));
+  await holdDate(page);
   await page.goto('/');
   await finishFirstLaunch(page);
   await hearSeason(page, concerts);
@@ -104,11 +105,17 @@ async function openRecap(page: Page, concerts: number) {
 }
 
 const cards = (page: Page) => page.locator('[data-card]');
-const shareButton = (page: Page, id: string) =>
-  page.locator(`[data-card="${id}"]`).getByRole('button', { name: /^Share: / });
+/** The card on top, as a screen reader has it: its title, its place and what it says. */
+const pile = (page: Page) => page.getByRole('region', { name: 'Recap' });
+const says = (page: Page) => pile(page).getByRole('list');
+const next = (page: Page) => page.keyboard.press('ArrowRight');
+/** Share, on the card with this title. */
+const shareButton = (page: Page, title: string) =>
+  page.getByRole('button', { name: `Share: ${title}`, exact: true });
+const RAGAS = 'The ragas I heard most';
 
 test('Recap opens at five concerts heard, and not before', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(TODAY));
+  await holdDate(page);
   await page.goto('/');
   await finishFirstLaunch(page);
   await hearSeason(page, 4);
@@ -122,8 +129,9 @@ test('Recap opens at five concerts heard, and not before', async ({ page }) => {
   const card = page.getByRole('link', { name: 'Recap 5 concerts' });
   await card.click();
   await expect(page).toHaveURL(/\/recap$/);
-  await expect(page.getByText('5 concerts', { exact: true })).toBeVisible();
-  await expect(tab(page, 'Diary')).toHaveAttribute('aria-current', 'page');
+  await expect(says(page)).toContainText('5 concerts');
+  // The whole screen is the pile's: no tabs, and Diary at the top left leads back.
+  await expect(page.getByRole('navigation')).toHaveCount(0);
   await page.getByRole('main').getByRole('link', { name: 'Diary' }).click();
   await expect(card).toBeVisible();
 });
@@ -133,7 +141,7 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
   context,
 }) => {
   await stubShare(page);
-  await page.clock.setFixedTime(new Date(TODAY));
+  await holdDate(page);
   await page.goto('/');
   await finishFirstLaunch(page);
   await hearSeason(page, 12);
@@ -156,6 +164,7 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
     all.map((card) => (card as HTMLElement).dataset.card!),
   );
   expect(ids).toEqual([
+    'my-season',
     // The rarest raga waits for a catalog that marks its doubtful names.
     'top-ragas',
     'listening-age',
@@ -165,29 +174,34 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
     'who-the-songs-were-about',
     'colours',
   ]);
+  // What a card draws is there to be read, its names and counts together.
+  const words: Record<string, RegExp> = {
+    'my-season': /^12 concerts/,
+    'top-ragas': /Kalyani, \d/,
+    'listening-age': /^\d+/,
+    composers: /Tyagaraja/,
+  };
   for (const [i, id] of ids.entries()) {
-    const card = page.locator(`[data-card="${id}"]`);
-    await card.scrollIntoViewIfNeeded();
-    await expect(card.getByText(`${i + 1} of ${ids.length}`)).toBeVisible();
-    await expect(shareButton(page, id)).toBeEnabled();
+    await expect(pile(page).getByText(`${i + 1} of ${ids.length}`)).toBeAttached();
+    if (words[id]) await expect(says(page)).toContainText(words[id]);
+    // The composition's line is read in its own language.
+    if (id === 'top-ragas')
+      await expect(says(page).getByRole('listitem').first()).toHaveAttribute('lang', 'te-Latn');
+    const share = page.getByRole('button', { name: /^Share: / });
+    await expect(share).toBeEnabled();
     // The picture has taken the canvas's place, and the canvas's memory is let go.
+    const card = page.locator(`[data-card="${id}"]`);
     await expect
-      .poll(() => card.locator('canvas').evaluate((node: HTMLCanvasElement) => node.width))
-      .toBe(0);
+      .poll(() =>
+        card.locator('canvas').evaluateAll((all: HTMLCanvasElement[]) => all.map((c) => c.width)),
+      )
+      .toEqual([0]);
     expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(
       1080,
     );
-    await shareButton(page, id).click();
+    await share.click();
+    await next(page);
   }
-  // What a card draws is there to be read, its names and counts together.
-  await expect(page.locator('[data-card="top-ragas"] ul')).toContainText('Kalyani');
-  await expect(page.locator('[data-card="listening-age"] ul')).toContainText(/^\d+/);
-  await expect(page.locator('[data-card="composers"] ul')).toContainText('Tyagaraja');
-  // The composition's line is read in its own language.
-  await expect(page.locator('[data-card="top-ragas"] li').first()).toHaveAttribute(
-    'lang',
-    'te-Latn',
-  );
   // Every line there is fits, in the font the cards are drawn in.
   const widths = await page.evaluate(
     ([lines, size]) => {
@@ -209,7 +223,7 @@ test('every card is drawn offline, read out, and shared as a 1080 by 1920 pictur
       const ctx = new OffscreenCanvas(width, height).getContext('2d')!;
       ctx.drawImage(picture, 0, 0);
       // Something is drawn where the cloth and the title are: more than one flat colour.
-      const drawn = [100, 320].every((y) => {
+      const drawn = [100, 600].every((y) => {
         const row = new Uint32Array(ctx.getImageData(0, y, width, 24).data.buffer);
         return new Set(row).size > 8;
       });
@@ -240,9 +254,8 @@ test('Share falls back to a download, and closing the share sheet does nothing',
 }) => {
   await stubShare(page);
   await openRecap(page, 5);
-  await expect(shareButton(page, 'top-ragas')).toBeEnabled();
-  // Before any tap: Chromium puts off making a picture for seconds after one.
-  await expect(shareButton(page, 'listening-age')).toBeEnabled();
+  const share = shareButton(page, 'My season');
+  await expect(share).toBeEnabled();
   const refuse = (name: string) =>
     page.evaluate((name) => {
       (globalThis as unknown as { shared: { refuse: string } }).shared.refuse = name;
@@ -251,7 +264,7 @@ test('Share falls back to a download, and closing the share sheet does nothing',
   page.on('download', () => downloads++);
 
   await refuse('AbortError');
-  await shareButton(page, 'top-ragas').click();
+  await share.click();
   // One at a time on the page: while the sheet is opening, no other card's Share does anything.
   await page.evaluate(() => {
     const real = navigator.share;
@@ -269,14 +282,15 @@ test('Share falls back to a download, and closing the share sheet does nothing',
       });
     };
   });
-  await shareButton(page, 'top-ragas').click();
-  await shareButton(page, 'listening-age').click();
+  await share.click();
+  await next(page);
+  await shareButton(page, RAGAS).click();
   await page.evaluate(() => (globalThis as unknown as { closeSheet(): void }).closeSheet());
 
   await refuse('NotAllowedError');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    shareButton(page, 'top-ragas').click(),
+    shareButton(page, RAGAS).click(),
   ]);
   expect(download.suggestedFilename()).toBe('carnatic-live-top-ragas.png');
   expect(downloads).toBe(1);
@@ -284,38 +298,46 @@ test('Share falls back to a download, and closing the share sheet does nothing',
 
 test('the dates can be chosen, and a concert logged since is counted', async ({ page }) => {
   await openRecap(page, 8);
-  const ragas = page.locator('[data-card="top-ragas"] ul');
-  await expect(ragas).toContainText('Kalyani');
-  const season = (await ragas.textContent())!;
-  const dates = page.getByRole('button', { name: '1–8 Dec 2026' });
-  await dates.click();
+  await expect(says(page)).toContainText('8 concerts');
+  await next(page);
+  await expect(says(page)).toContainText('Kalyani');
+  await page.getByRole('button', { name: 'Choose dates: 1–8 Dec 2026' }).click();
   await page.getByRole('menuitemradio', { name: 'Choose dates' }).click();
   const sheet = page.getByRole('dialog', { name: 'Choose dates' });
   await sheet.getByLabel('To').fill('2026-12-03');
   await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByText('3 concerts', { exact: true })).toBeVisible();
+  // Back at the first card, which tells of the dates chosen. So does the picture that is shared.
+  await expect(says(page)).toContainText('3 concerts');
+  await expect(shareButton(page, 'My season')).toBeEnabled();
   // Focus is back on what opened the menu, the menu's item being gone.
-  await expect(page.getByRole('button', { name: '1–3 Dec 2026' })).toBeFocused();
-  // The cards follow: fewer times heard than the whole season's.
-  await expect(ragas).not.toHaveText(season);
+  const dates = page.getByRole('button', { name: 'Choose dates: 1–3 Dec 2026' });
+  await expect(dates).toBeFocused();
 
   // Dates with no concert in them say so, with the menu still there to change them.
-  await page.getByRole('button', { name: '1–3 Dec 2026' }).click();
+  await dates.click();
   await page.getByRole('menuitemradio', { name: 'Choose dates' }).click();
   await sheet.getByLabel('From').fill('2025-01-01');
   await sheet.getByLabel('To').fill('2025-01-02');
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('No events in these dates')).toBeVisible();
-  await page.getByRole('button', { name: '1–2 Jan 2025' }).click();
+  await page.getByRole('button', { name: 'Choose dates: 1–2 Jan 2025' }).click();
   await page.getByRole('menuitemradio', { name: 'This season' }).click();
-  await expect(page.getByText('8 concerts', { exact: true })).toBeVisible();
+  await expect(says(page)).toContainText('8 concerts');
 
+  // One logged since, as on another phone: the card on top stays there, and is drawn again.
+  await next(page);
+  await expect(shareButton(page, RAGAS)).toBeEnabled();
+  const picture = page.locator('[data-card="top-ragas"] img');
+  const before = await picture.getAttribute('src');
   await hearSeason(page, 1, 8);
-  await expect(page.getByText('9 concerts', { exact: true })).toBeVisible();
+  await expect(picture).not.toHaveAttribute('src', before!);
+  await expect(shareButton(page, RAGAS)).toBeEnabled();
+  await page.keyboard.press('ArrowLeft');
+  await expect(says(page)).toContainText('9 concerts');
 });
 
-test('a season with too little logged for any card says what is missing', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(TODAY));
+test('a season with no songs logged has My season alone, on plain cloth', async ({ page }) => {
+  await holdDate(page);
   await page.goto('/');
   await finishFirstLaunch(page);
   await page.addScriptTag({ content: await harnessScript() });
@@ -327,45 +349,24 @@ test('a season with too little logged for any card says what is missing', async 
   await tab(page, 'Diary').click();
   await page.getByRole('link', { name: 'Recap 5 concerts' }).click();
 
-  const main = page.getByRole('main');
-  await expect(main.getByText('5 concerts', { exact: true })).toBeVisible();
+  await expect(shareButton(page, 'My season')).toBeEnabled();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(pile(page).getByText('1 of 1')).toBeAttached();
   // A total of zero is left out.
-  await expect(main.getByText(/^0 |ragas|items|composers/)).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: 'No cards yet' })).toBeVisible();
-  const line = main.getByText('Log the songs you heard and your cards will appear here.');
-  await expect(line).toBeVisible();
-  await expect(cards(page)).toHaveCount(0);
-
-  // In dates of the rasika's own, more logging may not be what is missing.
-  await page.getByRole('button', { name: '4–18 Dec 2026' }).click();
-  await page.getByRole('menuitemradio', { name: 'Choose dates' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Choose dates' });
-  await sheet.getByLabel('To').fill('2026-12-11');
-  await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(main.getByText('3 concerts', { exact: true })).toBeVisible();
-  await expect(main.getByRole('heading', { name: 'No cards for these dates' })).toBeVisible();
-  await expect(line).toHaveCount(0);
-});
-
-test('a total too wide for the screen in very large type breaks before its word', async ({
-  page,
-}) => {
-  await openRecap(page, 10);
-  const totals = page.getByRole('main').locator('p').first();
-  await expect(totals).toContainText('10 concerts');
-  for (const width of [390, 320]) {
-    await page.setViewportSize({ width, height: 664 });
-    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
-    // A season with more composers than this one's.
-    const over = await totals.evaluate((node) => {
-      node.lastElementChild!.firstChild!.textContent = '144';
-      const edge = node.getBoundingClientRect().right;
-      return [...node.children].filter(
-        (one) => one.scrollWidth > node.clientWidth || one.getBoundingClientRect().right > edge + 1,
-      ).length;
-    });
-    expect(over, `${width}`).toBe(0);
-  }
+  await expect(says(page).getByRole('listitem')).toHaveText(['5 concerts']);
+  // Nowhere to swipe to, and no hint that there is.
+  await expect(page.locator('.pile-half')).toHaveCount(0, { timeout: 15_000 });
+  const moved = await cards(page).evaluate(
+    (card) =>
+      new Promise<boolean>((resolve) => {
+        const watcher = new MutationObserver(() => resolve(true));
+        watcher.observe(card, { attributes: true, attributeFilter: ['style'] });
+        setTimeout(() => resolve(false), 2_500);
+      }),
+  );
+  expect(moved).toBe(false);
+  await next(page);
+  await expect(shareButton(page, 'My season')).toBeEnabled();
 });
 
 test.describe('with a download or the phone failing', () => {
@@ -373,7 +374,7 @@ test.describe('with a download or the phone failing', () => {
   test.use({ serviceWorkers: 'block' });
 
   const openAt = async (page: Page) => {
-    await page.clock.setFixedTime(new Date(TODAY));
+    await holdDate(page);
     await page.goto('/');
     await finishFirstLaunch(page);
     await hearSeason(page, 6);
@@ -388,6 +389,43 @@ test.describe('with a download or the phone failing', () => {
     here = true;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(cards(page).first()).toBeVisible();
+  });
+
+  test('a Recap that breaks takes nothing with it: a song can still be logged', async ({
+    page,
+  }) => {
+    const broken: string[] = [];
+    // As a lost store first, which has the screens drawn again; then as itself, over and over.
+    await page.addInitScript(() => {
+      const real = Element.prototype.animate;
+      let times = 0;
+      Element.prototype.animate = function (...how) {
+        if (!this.closest('[data-card]')) return real.apply(this, how);
+        times += 1;
+        throw times === 1
+          ? new DOMException('Connection to Indexed Database server lost', 'UnknownError')
+          : new Error('Recap is broken');
+      };
+    });
+    page.on('console', (message) => broken.push(message.text()));
+    await openAt(page);
+    await expect(page.getByRole('alert')).toContainText("Recap couldn't open.");
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page.getByTestId('rescue-cause')).toHaveCount(0);
+    expect(broken.some((text) => text.includes('the screens lost the store'))).toBe(true);
+    expect(broken.some((text) => text.includes('Recap failed'))).toBe(true);
+
+    await page
+      .getByRole('link', { name: 'Diary' })
+      .or(page.getByRole('button', { name: 'Diary' }))
+      .first()
+      .click();
+    await openHub(page);
+    await logConcert(page);
+    await page.getByRole('link', { name: 'Add Item' }).click();
+    const before = (await readTable(page, 'items')).length;
+    await page.getByRole('button', { name: '? Don’t know' }).click();
+    await expect.poll(async () => (await readTable(page, 'items')).length).toBe(before + 1);
   });
 
   test('a font that never arrives holds the cards back once, for a moment', async ({ page }) => {
@@ -405,36 +443,64 @@ test.describe('with a download or the phone failing', () => {
         );
     });
     await expect.poll(() => asked).toBeGreaterThan(0);
-    await expect(shareButton(page, 'top-ragas')).toBeEnabled({ timeout: 15_000 });
-    await expect(shareButton(page, 'listening-age')).toBeEnabled();
+    await expect(shareButton(page, 'My season')).toBeEnabled({ timeout: 15_000 });
+    await next(page);
+    await expect(shareButton(page, RAGAS)).toBeEnabled();
   });
 
   test('a picture that fails is made again, and one that keeps failing has Try again', async ({
     page,
   }) => {
     await page.addInitScript(() => {
+      // As on a phone too old to make its pictures in a worker.
+      Reflect.deleteProperty(globalThis, 'OffscreenCanvas');
       const real = HTMLCanvasElement.prototype.toBlob;
       const phone = { fails: Number(sessionStorage.getItem('fails') ?? 1) };
       Object.assign(globalThis, { phone });
       HTMLCanvasElement.prototype.toBlob = function (made, ...rest) {
         if (phone.fails-- > 0) return made(null);
-        return real.call(this, made, ...rest);
+        // A small one, soon made: this is about trying again, not about how long a picture takes.
+        const small = document.createElement('canvas');
+        small.width = this.width / 10;
+        small.height = this.height / 10;
+        small.getContext('2d')!.drawImage(this, 0, 0, small.width, small.height);
+        return real.call(small, made, ...rest);
       };
     });
     await openAt(page);
+    await expect(cards(page).first()).toBeVisible();
     // Once is made up for unseen.
-    await expect(shareButton(page, 'top-ragas')).toBeEnabled();
+    await expect(shareButton(page, 'My season')).toBeEnabled();
 
     // The page anew, so nothing but Try again can have the card drawn afresh.
     await page.evaluate(() => sessionStorage.setItem('fails', '1000'));
     await page.reload();
-    const again = page.getByRole('button', { name: /^Try again: / }).first();
+    const again = page.getByRole('button', { name: 'Try again: My season' });
     await expect(again).toBeVisible();
-    await expect(shareButton(page, 'top-ragas')).toHaveCount(0);
+    await expect(shareButton(page, 'My season')).toHaveCount(0);
+    // The card says so, and a screen reader hears it with the card's title and place.
+    const seen = cards(page).first().getByText("Couldn't draw this card");
+    const heard = page.locator('[aria-live="polite"]').filter({ hasText: 'My season' });
+    await expect(seen).toBeVisible();
+    await expect(heard).toHaveText(/^My season.*Couldn't draw this card$/);
+    // The card on top is the one it is for.
+    await next(page);
+    await expect(page.getByRole('button', { name: `Try again: ${RAGAS}` })).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
     await page.evaluate(() => {
       (globalThis as unknown as { phone: { fails: number } }).phone.fails = 0;
     });
     await again.click();
-    await expect(shareButton(page, 'top-ragas')).toBeEnabled();
+    await expect(shareButton(page, 'My season')).toBeEnabled();
+    await expect(seen).toHaveCount(0);
+    await expect(heard).not.toContainText("Couldn't");
+  });
+
+  test('pictures are made on the page where the worker never arrives', async ({ page }) => {
+    await page.route(/phase2-encode-.*\.js/, (route) => route.abort());
+    await openAt(page);
+    await expect(shareButton(page, 'My season')).toBeEnabled();
+    await next(page);
+    await expect(shareButton(page, RAGAS)).toBeEnabled();
   });
 });

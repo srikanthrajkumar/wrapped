@@ -14,7 +14,7 @@ import { topicOf } from './forms';
 import { listeningAge } from './listening-age';
 import { heardOf } from './kinds';
 import type { HeardEvent } from './log';
-import { foldName } from './names';
+import { foldName } from '../catalog/fold-name';
 import { rangeText, seasonYear, spanOf } from './range';
 
 /** A Raga with this many songs in the catalog or fewer is rare. */

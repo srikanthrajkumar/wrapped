@@ -45,8 +45,12 @@ const concert = (songs: Song[], part: Partial<HeardEvent> = {}): HeardEvent => (
   sabha: null,
   ...part,
 });
-const shown = (...log: HeardEvent[]): CardId[] =>
-  cardsFor(countFigures(log, catalog, TABLE)!).map(({ id }) => id);
+/** The cards under the first, My season, which shows whenever anything was heard. */
+const shown = (...log: HeardEvent[]): CardId[] => {
+  const [first, ...rest] = cardsFor(countFigures(log, catalog, TABLE)!).map(({ id }) => id);
+  expect(first).toBe('my-season');
+  return rest;
+};
 
 const times = <T>(n: number, one: (i: number) => T) => Array.from({ length: n }, (_, i) => one(i));
 /** `n` songs, each in a Raga of its own that isn't in the catalog. */
@@ -186,7 +190,7 @@ describe('enough known', () => {
 });
 
 describe('thin seasons', () => {
-  it('has no card for five concerts with nothing logged, or one song among them', () => {
+  it('has no card but the first for five concerts with nothing logged, or one song among them', () => {
     const empty = times(5, () => concert([]));
     expect(shown(...empty)).toEqual([]);
     const song = {

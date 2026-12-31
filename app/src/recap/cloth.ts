@@ -18,10 +18,16 @@ export const H = 640;
 export const M = 24;
 export const RIGHT = W - M;
 export const TEXT_WIDTH = W - 2 * M;
-/** Where the cloth at the top ends, and the one at the foot starts. */
-const TOP = 80;
-const FOOT = 548;
-/** The top edge's gold runs a hair past `TOP`, so its cloth is kept this much taller. */
+/** Where the cloth at the top ends and the one at the foot starts, and the line the dates sit on. */
+export interface Opening {
+  top: number;
+  foot: number;
+  dates: number;
+}
+const CARD: Opening = { top: 80, foot: 548, dates: 517 };
+/** The season's own card, the pile's first, has more cloth (the Maintainer, 30 Dec 2026). */
+export const FIRST: Opening = { top: 500 / 3, foot: 1420 / 3, dates: 452.5 };
+/** The top edge's gold runs a hair past its cloth, which is kept this much taller. */
 const OVER = 1;
 /** One thread's width. */
 const P = 1.5;
@@ -319,44 +325,88 @@ function edge(pen: Pen, y: number, up: boolean) {
   ctx.restore();
 }
 
-/** The last season's cloth, top and foot, drawn once: every card of a season has the same. */
-let drawn: { season: Season; scale: number; canvas: HTMLCanvasElement } | null = null;
+/** The last season's cloth, top and foot, drawn once: every card but the first has the same. */
+let drawn: { season: Season; scale: number; open: Opening; canvas: HTMLCanvasElement } | null =
+  null;
 
-function cloth(season: Season, scale: number): HTMLCanvasElement {
-  if (drawn?.season === season && drawn.scale === scale) return drawn.canvas;
+function cloth(season: Season, scale: number, open: Opening): HTMLCanvasElement {
+  if (drawn?.season === season && drawn.scale === scale && drawn.open === open) return drawn.canvas;
   const canvas = drawn?.canvas ?? document.createElement('canvas');
   // The top's cloth, and the foot's under it. Setting a size also clears the canvas.
   canvas.width = W * scale;
-  canvas.height = (TOP + OVER + H - FOOT) * scale;
+  canvas.height = Math.round((open.top + OVER + H - open.foot) * scale);
   const ctx = canvas.getContext('2d')!;
   ctx.scale(scale, scale);
   const pen = new Pen(ctx, scale);
   const [first, second] = halves(season);
-  stripes(pen, first, 0, TOP);
-  edge(pen, TOP, true);
+  stripes(pen, first, 0, open.top);
+  edge(pen, open.top, true);
   // Drawn at its own place on the card, so its weave falls as it would there.
-  ctx.translate(0, TOP + OVER - FOOT);
-  stripes(pen, second, FOOT, H);
-  edge(pen, FOOT, false);
-  drawn = { season, scale, canvas };
+  ctx.translate(0, open.top + OVER - open.foot);
+  stripes(pen, second, open.foot, H);
+  edge(pen, open.foot, false);
+  drawn = { season, scale, open, canvas };
   return canvas;
 }
 
-/** Let the kept cloth go, once no more cards are to be drawn. */
+/** How far each half of the closed cloth moves to its place on the first card, in card heights. */
+export const PARTS_BY = (H / 2 - FIRST.top) / H;
+
+/**
+ * The first card's cloth, closed: two halves of a card, their gold edges meeting in the middle.
+ * Each is the card's own cloth, run on past its top or foot, so once parted they lie exactly over
+ * it and can be taken away unseen.
+ */
+export function closedCloth(
+  upper: HTMLCanvasElement,
+  lower: HTMLCanvasElement,
+  season: Season,
+  scale: number,
+) {
+  const [first, second] = halves(season);
+  const more = PARTS_BY * H;
+  /** A ragamalika runs on in the colour it has at that end. */
+  const end = (songs: Season, at: 0 | -1) =>
+    songs.map((event) =>
+      event.map((song) => song.slice(at === 0 ? 0 : -1, at === 0 ? 1 : undefined)),
+    );
+  const half = (canvas: HTMLCanvasElement, down: number, draw: (pen: Pen) => void) => {
+    canvas.width = W * scale;
+    canvas.height = (H / 2) * scale;
+    const ctx = canvas.getContext('2d')!;
+    ctx.scale(scale, scale);
+    ctx.translate(0, down);
+    draw(new Pen(ctx, scale));
+  };
+  half(upper, more, (pen) => {
+    stripes(pen, end(first, 0), -more, 0);
+    stripes(pen, first, 0, FIRST.top);
+    edge(pen, FIRST.top, true);
+  });
+  half(lower, -FIRST.foot, (pen) => {
+    stripes(pen, second, FIRST.foot, H);
+    stripes(pen, end(second, -1), H, H + more);
+    edge(pen, FIRST.foot, false);
+  });
+}
+
+/** Let the kept cloth and its weave go, once no more cards are to be drawn. */
 export function releaseCloth() {
-  if (drawn) drawn.canvas.width = drawn.canvas.height = 0;
+  for (const canvas of [drawn?.canvas, ...tiles.values()])
+    if (canvas) canvas.width = canvas.height = 0;
   drawn = null;
+  tiles.clear();
 }
 
 /** What every card has: the ground, the cloth at the top and foot, the dates and the address. */
-export function frame(pen: Pen, season: Season, range: string) {
+export function frame(pen: Pen, season: Season, range: string, open: Opening = CARD) {
   const { ctx, scale } = pen;
-  const canvas = cloth(season, scale);
-  const foot = H - FOOT;
+  const canvas = cloth(season, scale, open);
+  const top = Math.round((open.top + OVER) * scale);
+  const foot = canvas.height - top;
   pen.rect(0, 0, W, H, INK);
-  const top = TOP + OVER;
-  ctx.drawImage(canvas, 0, 0, W * scale, top * scale, 0, 0, W, top);
-  ctx.drawImage(canvas, 0, top * scale, W * scale, foot * scale, 0, FOOT, W, foot);
-  pen.text(range, M, 517, 15, 400, MUTE);
-  pen.text('carnatic.live', RIGHT, 517, 15, 600, PAPER, 'right');
+  ctx.drawImage(canvas, 0, 0, W * scale, top, 0, 0, W, top / scale);
+  ctx.drawImage(canvas, 0, top, W * scale, foot, 0, open.foot, W, foot / scale);
+  pen.text(range, M, open.dates, 15, 400, MUTE);
+  pen.text('carnatic.live', RIGHT, open.dates, 15, 600, PAPER, 'right');
 }

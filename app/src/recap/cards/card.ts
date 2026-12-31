@@ -1,7 +1,7 @@
 // One of Recap's cards. Units are the card's own, 360 by 640; text stays between about 90 and
 // 520, clear of Instagram's controls.
 
-import { M, MUTE, PAPER, TEXT_WIDTH, type Pen } from '../cloth';
+import { M, MUTE, PAPER, TEXT_WIDTH, type Opening, type Pen } from '../cloth';
 import type { Figures } from '../figures-types';
 import type { CardId } from '../gates';
 import { lineFor, type Line } from '../lines';
@@ -10,6 +10,8 @@ export interface Card {
   /** Its name in the shared file, "carnatic-live-top-ragas.png". */
   id: CardId;
   title(figures: Figures): string;
+  /** Where its cloth ends, for the one card whose cloth differs. */
+  open?: Opening;
   /**
    * Draw it inside the frame. Returns what it says under its title, line by line, for a screen
    * reader: only what is on the card, so the two never differ.

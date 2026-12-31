@@ -3,7 +3,7 @@
 // catalog's own Subject keys. One not listed counts by itself, as Rama, Ganesha and Venkateshwara
 // do; plain "Tyagaraja", which can mean the deity or the composer, does too.
 
-import { foldName } from './names';
+import { foldName } from '../catalog/fold-name';
 
 /** The name shown, and the others that count under it. */
 // prettier-ignore

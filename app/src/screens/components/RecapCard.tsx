@@ -12,7 +12,7 @@ import { Motif } from '../../motif/Motif';
 import { howMany, wordFor, type Heard } from '../../recap/kinds';
 import { MESSAGES } from '../messages';
 import { RECAP } from '../nav';
-import { loadRecap } from '../recap-part';
+import { loadRecap, loadRecapWhenIdle } from '../recap-part';
 import { SheetFrame } from './sheet-frame';
 
 const CARD =
@@ -25,10 +25,11 @@ export function RecapCard({ heard }: { heard: Heard | null }) {
 
 function Open({ heard }: { heard: Heard }) {
   const count = howMany(heard);
-  // Fetched ahead, so a tap opens it at once; a failure shows on the page, not here.
-  useEffect(() => void loadRecap().catch(() => undefined), []);
+  // Read ahead, so a tap opens it at once; a failure shows on the page, not here.
+  useEffect(loadRecapWhenIdle, []);
+  const load = () => void loadRecap().catch(() => undefined);
   return (
-    <Link href={RECAP} data-recap="" className={CARD}>
+    <Link href={RECAP} data-recap="" className={CARD} onPointerDown={load} onFocus={load}>
       <Face line={`${count} ${MESSAGES.recap.total(count, wordFor(heard))}`} />
     </Link>
   );

@@ -214,8 +214,10 @@ in the rasika's own Wrapped.
    the image, offline included.
 7. **Given** four Concerts, Dances or Harikathas heard, **When** the rasika opens the Diary, **Then** its Recap card
    says "Opens after five concerts"; **When** a fifth is heard, **Then** it opens Recap.
-8. **Given** a season with too little logged for any Card, **When** Recap opens, **Then** it says
-   "No cards yet" and what to log, with no total of zero above.
+8. **Given** a season with too little logged for any other Card, **When** Recap opens, **Then** it
+   shows My season alone, with no total of zero on it (2026-12-30).
+9. **Given** the Wrapped open on its first Card, **When** the rasika swipes the Card sideways, **Then** the
+   next is on top, Share is for that one, and a screen reader hears its title and place.
 
 ---
 
@@ -429,13 +431,14 @@ shared Artist, their text as typed is kept, and a third rasika is offered him fr
 - **FR-030b**: On the Cards and the Concert summary, a Raga with a catalog key MUST be shown by its
   name in the catalog in use, not the text saved with the Item; a typed one as typed. Which entries are Ragas is the catalog's to say
   (contracts/catalog-snapshot.md); the app MUST NOT guess, nor keep a list of its own.
-- **FR-031**: The Cards MUST be, in this order (approved by the Maintainer, 2026-12-25): top
+- **FR-031**: The Cards MUST be, in this order (approved by the Maintainer, 2026-12-25): My season,
+  with the season's totals (2026-12-30, in place of a line of them above the Cards), then top
   Ragas, rarest Raga, listening age, Composers, most-seen Artists, Sabhas, who the songs were
   about, and Colours. The Colours Card counts a two-tone outfit once, by its main colour (the
   Maintainer, 2026-12-29). Where some of those
-  with the same count are left out, the Card MUST say so. Under its title a Card MUST NOT repeat the
+  with the same count are left out, the Card MUST say so. Under its title no other Card may repeat the
   season's totals: it carries a few words from a composition that suits it, or nothing (the
-  Maintainer, 2026-12-29), from the one table `app/src/recap/lines.ts`. There is no separate season cover: every Card carries the season's
+  Maintainer, 2026-12-29), from the one table `app/src/recap/lines.ts`. Every Card carries the season's
   cloth.
 - **FR-031a**: A Card MUST be left out unless there is enough to say and enough of it is known (the
   Maintainer, 2026-12-29, one Card at a time), counted after Linked ragas, one Composer's names and
@@ -453,9 +456,8 @@ shared Artist, their text as typed is kept, and a third rasika is offered him fr
   | Colours | five outfits, and a third of those seen | |
 
   Exactly half is enough. An Item where the Detail is Not applicable leaves the sum; Unknown,
-  "Unknown (Traditional)" and nothing logged are blanks. With no Card to show, Recap MUST say so and
-  what to log ("No cards yet"), or "No cards for these dates" in dates the rasika chose. A total of
-  zero is left out.
+  "Unknown (Traditional)" and nothing logged are blanks. My season always shows, and
+  stands alone when no other Card does (the Maintainer, 2026-12-30). A total of zero is left out.
 - **FR-032**: Every Card MUST render offline as an image sized for an Instagram story and be
   shareable through the phone's share sheet, or downloaded where the phone can't share files.
   What the image says MUST also be on the page as text, for a screen reader.

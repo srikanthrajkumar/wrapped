@@ -49,7 +49,7 @@ import { clearReceipts } from './store/receipts';
 // tabs: one per stage of a concert, Season (the hub), Shortlist and Diary, then Settings, with
 // an amber dot while one of its rows needs fixing. What's on is one tap below Season. Each tab keeps its own back stack (screens/nav.ts); an Event
 // and its Items open in the tab they were reached from, with the tab bar still in view, which
-// hides only while the Item editor is open. The tab that is on, tapped, returns to its top.
+// hides only while the Item editor or Recap is open. The tab that is on, tapped, returns to its top.
 
 const ITEM_ROUTE = '/event/:eventId/item/:itemId';
 
@@ -230,6 +230,8 @@ export function App() {
   const consentOwed = useConsentOwed();
   const done = firstLaunchDone === undefined ? undefined : firstLaunchDone && !consentOwed;
   const [inItemEditor] = useRoute(ITEM_ROUTE);
+  // Recap has the whole screen (the Maintainer, 30 Dec 2026): Diary at its top left leads back.
+  const [inRecap] = useRoute(RECAP);
   const [path] = useLocation();
   const [bar, setBar] = useState<Bar | null>(null);
   const inset = useKeyboardInset();
@@ -261,7 +263,12 @@ export function App() {
         )}
         {/* The page holds its text 24px from the screen and its last line 24px over the bottom
             stack (foundations, 2026-11-16); a fill reaches 16px past the text (`fill-edge`). */}
-        <main className="flex flex-1 flex-col pr-[calc(24px+env(safe-area-inset-right))] pb-6 pl-[calc(24px+env(safe-area-inset-left))]">
+        <main
+          className={cn(
+            'flex flex-1 flex-col pr-[calc(24px+env(safe-area-inset-right))] pl-[calc(24px+env(safe-area-inset-left))]',
+            !inRecap && 'pb-6',
+          )}
+        >
           {!done ? (
             <FirstLaunch />
           ) : (
@@ -335,7 +342,7 @@ export function App() {
           // 2026-11-25). The room it covers is kept by the spacer after it.
           <footer ref={setFooter} className="fixed inset-x-column z-10" style={{ bottom: inset }}>
             <ActionBar onBar={setBar} />
-            {inItemEditor ? (
+            {inItemEditor || inRecap ? (
               <div className="foot-room bg-background" />
             ) : (
               <>

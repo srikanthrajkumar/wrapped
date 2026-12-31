@@ -7,7 +7,7 @@
 
 import type { Colour } from '../model';
 import type { Figures } from './figures-types';
-import { foldName } from './names';
+import { foldName } from '../catalog/fold-name';
 
 /** Words with their language, for a screen reader. They are in English letters, hence "-Latn". */
 export interface Line {

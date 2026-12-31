@@ -58,24 +58,25 @@ export const MESSAGES = {
         'Cards to share',
       ],
     },
-    /** The card's second line once Recap is open, and the page's totals. */
+    /** The card's second line once Recap is open, and the first card's totals. */
     total: (count: number, word: string) => (count === 1 ? word : `${word}s`),
     place: (at: number, of: number) => `${at} of ${of}`,
+    /** The arrows beside Share, for a screen reader. */
+    previousCard: 'Previous card',
+    nextCard: 'Next card',
     share: 'Share',
     thisSeason: 'This season',
     chooseDates: 'Choose dates',
     from: 'From',
     to: 'To',
     noEvents: 'No events in these dates',
-    /** Too little logged for any card: this season, or in dates of the rasika's own. */
-    noCards: {
-      title: 'No cards yet',
-      line: 'Log the songs you heard and your cards will appear here.',
-    },
-    noCardsThen: 'No cards for these dates',
     /** Recap's part of the app hasn't reached this phone yet. */
     notHere: "Recap hasn't downloaded yet. Connect to the internet and try again.",
+    /** Recap itself broke; the rest of the app goes on (the Maintainer, 2026-12-30). */
+    broke: "Recap couldn't open.",
     tryAgain: 'Try again',
+    /** On a card the phone couldn't draw, "Try again" in Share's place (the Maintainer, 2026-12-30). */
+    notDrawn: "Couldn't draw this card",
   },
   /** The tab bar (the Maintainer, 2026-11-11). */
   tabs: { season: 'Season', shortlist: 'Shortlist', diary: 'Diary', settings: 'Settings' },
