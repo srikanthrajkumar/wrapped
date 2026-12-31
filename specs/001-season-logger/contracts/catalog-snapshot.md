@@ -71,6 +71,9 @@ Field notes:
     has a value for every Raga, and any other value is refused.
   - With `kind`, only `"raga"` counts as a Raga heard. The rarest-Raga Card needs both columns, and
     picks only a `"raga"` that is not `unsure`, nor Linked to one that is.
+  - A `"none"` entry is never offered (the Maintainer, 2026-12-30): the Raga picker, Item search and
+    the matcher skip it with its Aliases, and a song whose `raga` is one loads with no Raga. It
+    stays in the snapshot, so an Item already logged with it keeps its key and text.
 - `ragas.mela` will be filled for every Raga of a linked group when any of them has one.
 - Recap and the Concert summary show a Raga by the `display` of the snapshot in use, not by the
   text saved with an Item.

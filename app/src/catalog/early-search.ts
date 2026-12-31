@@ -27,7 +27,7 @@ export function earlySearch(catalog: Catalog): CatalogIndex {
       if (!raga && !composer) {
         for (const one of catalog.ragas) {
           if (found.length >= limit) return found;
-          if (starts(one.display)) found.push({ kind: 'raga', raga: one });
+          if (one.kind !== 'none' && starts(one.display)) found.push({ kind: 'raga', raga: one });
         }
       }
       const group = raga ? catalog.ragaByKey.get(raga)?.groupKey : undefined;

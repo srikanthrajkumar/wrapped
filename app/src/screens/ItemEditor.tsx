@@ -568,10 +568,10 @@ function EditItem({ eventId, itemId }: { eventId: string; itemId: string }) {
             aria-label={`Composition, ${title}, change`}
             onClick={() => {
               // A Raga-only Item reopens with its Raga pinned: most likely, its song is still
-              // to find (§2, "Closing").
+              // to find (§2, "Closing"). Not one the catalog says is no Raga: no song has it.
               const only = item.compositionKey === null && item.title === '' ? ragas[0] : null;
               const raga = only?.key ? catalog?.ragaByKey.get(only.key) : undefined;
-              setNarrowing(raga ? reopenedWith(raga) : plainSearch());
+              setNarrowing(raga && raga.kind !== 'none' ? reopenedWith(raga) : plainSearch());
               setOpen({ kind: 'composition' });
             }}
             className="min-h-12 rounded-xl text-left underline decoration-border underline-offset-4"

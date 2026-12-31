@@ -76,7 +76,11 @@ function withFallback(
 export function buildMatcher(catalog: Catalog, keptForms: readonly KeptForm[] = []): Matcher {
   const plain = (keys: string[]): Name[] => keys.map((key) => ({ key, names: [] }));
   const tables: Record<MatchField, Map<string, string | null>> = {
-    raga: lookup(catalog.ragas.map((r) => ({ key: r.key, names: [r.display, ...r.aliases] }))),
+    raga: lookup(
+      catalog.ragas
+        .filter((r) => r.kind !== 'none')
+        .map((r) => ({ key: r.key, names: [r.display, ...r.aliases] })),
+    ),
     composer: lookup(
       catalog.composers.map((c) => ({ key: c.key, names: [c.display, ...c.aliases] })),
     ),
