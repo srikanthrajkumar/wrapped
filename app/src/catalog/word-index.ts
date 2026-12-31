@@ -228,7 +228,8 @@ export function* wordIndexSteps(catalog: Catalog): Steps<WordIndex> {
     namesOf[entry + 1] = names.length;
   };
   for (const [r, raga] of ragas.entries()) {
-    const all = new Set([raga.display, ...raga.aliases]);
+    // An entry that is no Raga keeps its number, but has no names to be found by.
+    const all = new Set(raga.kind === 'none' ? [] : [raga.display, ...raga.aliases]);
     nameEntry(
       r,
       [...all].map((name) => take(name, r, FIELD.raga)),

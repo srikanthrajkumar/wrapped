@@ -2,7 +2,11 @@
 // precached, content-hashed file; it is decoded into in-memory tables with lookups by natural
 // key. A file whose bytes don't match the hash in its name is refused.
 
-/** One Raga; "joined", two in one name; or "none", not a Raga at all. */
+/**
+ * One Raga; "joined", two in one name; or "none", not a Raga at all. A "none" stays in the catalog,
+ * for the Items already logged with it, but is never offered: not in the Raga picker, Item search or
+ * the matcher, nor as a song's Raga.
+ */
 export const RAGA_KINDS = ['raga', 'joined', 'none'] as const;
 export type RagaKind = (typeof RAGA_KINDS)[number];
 
@@ -37,7 +41,7 @@ export interface Song {
   /** The other spellings of the title: search terms only, never shown as the title. */
   titleAliases: string[];
   firstLine: string;
-  /** Null for a song with several ragas; those are in `ragamalika`. */
+  /** Null for a song with several ragas, which are in `ragamalika`, and for one with none known. */
   raga: Raga | null;
   ragamalika: Raga[];
   tala: Tala | null;
@@ -207,12 +211,13 @@ export function decodeSnapshot(raw: unknown): Catalog {
 
   const songs = kritiIds.map<Song>((kritiId, i) => {
     const where = `song ${kritiId}`;
+    const itsRaga = at(ragas, raga[i]!, where);
     return {
       kritiId,
       title: title[i]!,
       titleAliases: titleAliases[i]!,
       firstLine: firstLine[i]!,
-      raga: at(ragas, raga[i]!, where),
+      raga: itsRaga?.kind === 'none' ? null : itsRaga,
       ragamalika: ragamalika[i]!.map((index) => member(ragas, index, where)),
       tala: at(talas, tala[i]!, where),
       composer: at(composers, composer[i]!, where),

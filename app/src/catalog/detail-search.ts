@@ -37,7 +37,9 @@ function namedOptions(catalog: Catalog | null, kind: DetailKind): Named[] {
   const plain = (key: string): Named => ({ key, display: key, aliases: [] });
   switch (kind) {
     case 'raga':
-      return (catalog?.ragas ?? []).map(({ key, display, aliases }) => ({ key, display, aliases }));
+      return (catalog?.ragas ?? [])
+        .filter(({ kind }) => kind !== 'none')
+        .map(({ key, display, aliases }) => ({ key, display, aliases }));
     case 'composer':
       return (catalog?.composers ?? []).map(({ key, display, aliases }) => ({
         key,
