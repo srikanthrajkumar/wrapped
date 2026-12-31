@@ -3,7 +3,7 @@
 // Which entries are Ragas, and their names, are the catalog's to say (the logger decides).
 
 import type { DetailValue, Item } from '../model';
-import { foldName } from '../recap/names';
+import { foldName } from './fold-name';
 import { isRtp } from '../store/rules';
 import type { Catalog } from './load';
 

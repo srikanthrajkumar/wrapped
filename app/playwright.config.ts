@@ -68,7 +68,7 @@ export default defineConfig({
           {
             name: 'iphone-webkit',
             use: { ...devices['iPhone 13'] },
-            testMatch: ['bottom-bar.spec.ts', 'first-launch.spec.ts'],
+            testMatch: ['bottom-bar.spec.ts', 'first-launch.spec.ts', 'recap-pile.spec.ts'],
           },
         ]
       : []),

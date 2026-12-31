@@ -4,7 +4,7 @@
 
 import table from '../reference/composer-dates.json';
 import type { ComposerDates } from './figures-types';
-import { foldName } from './names';
+import { foldName } from '../catalog/fold-name';
 
 /** `as` names another entry for the same person, which holds the dates. */
 type Entry = ComposerDates & { as?: string };

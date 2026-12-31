@@ -82,6 +82,35 @@ function privacyPagePlugin(): Plugin {
   };
 }
 
+/** All of Recap the first download may hold: what the Diary's card needs to say and to open. */
+const RECAP_AT_ONCE = ['kinds.ts', 'range.ts'];
+
+/**
+ * Recap stays out of the everyday app: the build fails when any more of it lands in a file of the
+ * first download, however it was imported (ADR 0016).
+ */
+function recapApartPlugin(): Plugin {
+  const recap = fileURLToPath(new URL('./src/recap/', import.meta.url));
+  return {
+    name: 'recap-apart',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'chunk' || isPhase2(file.fileName)) continue;
+        const strays = file.moduleIds
+          .filter((id) => id.startsWith(recap))
+          .map((id) => id.slice(recap.length))
+          .filter((name) => !RECAP_AT_ONCE.includes(name));
+        if (strays.length > 0)
+          this.error(
+            `${file.fileName}, in the first download, holds Recap's ${strays.join(', ')}. ` +
+              'Import it from Recap only, or load it with loadRecap() (screens/recap-part.ts).',
+          );
+      }
+    },
+  };
+}
+
 export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
@@ -90,6 +119,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     privacyPagePlugin(),
+    recapApartPlugin(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

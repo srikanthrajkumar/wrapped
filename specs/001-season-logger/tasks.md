@@ -517,7 +517,7 @@ rasika's own Wrapped.
 - [X] T091 [US5] **(required, catalog updates)** Aggregation test in `app/tests/recap/aggregate.test.ts`: with Items logged under v1, loading v2 (Pantuvarali linked to Kamavardhini) changes the top-ragas result; plus Unknown, Not applicable, Guess and Override counting; plus a merged Artist and an own Artist linked to a shared one each counting as one person (FR-036, FR-044; eng review test gap)
 - [X] T092 [P] [US5] Reference reproduction test in `app/tests/recap/reference-cards.test.ts`: from `app/tests/fixtures/reference-2024-25.json`, colour counts match the sheet (white 23, red 15, blue 15), and the composer timeline matches the Timelines sheet (SC-012)
   - *2026-12-26:* the counts match the sheet. The years are the project's own table's, which corrects some of the sheet's
-- [X] T093 [US5] Implement rendering a Card to a 1080×1920 PNG offline, bundling the Tamil and Devanagari Noto fonts in the phase-2 cache within the 3 MB budget, in `app/src/recap/picture.ts`. Each is drawn as it nears the screen, so it is ready before Share is tapped (plan.md DD5)
+- [X] T093 [US5] Implement rendering a Card to a 1080×1920 PNG offline, bundling the Tamil and Devanagari Noto fonts in the phase-2 cache within the 3 MB budget, in `app/src/recap/picture.ts`. Each is ready before a swipe reaches it (plan.md DD5)
 - [X] T094 [P] [US5] Build the Colours Card in `app/src/recap/cards/colours.ts`, counting a two-tone outfit once, by its main colour
   - *Decided by the Maintainer 2026-12-29:* "main colour only". This task first said both colours
 - [X] T095 [P] [US5] Build the top-Ragas Card, with Linked ragas counted together, in `app/src/recap/cards/ragas.ts`
@@ -530,10 +530,11 @@ rasika's own Wrapped.
 - [X] T102 [P] [US5] Build the Sabhas Card in `app/src/recap/cards/sabhas.ts`
 - [X] T103 [P] [US5] Build the rarest-Raga Card, using a Raga's songs in the catalog, in `app/src/recap/cards/rare.ts`
   - *Decided by the Maintainer 2026-12-29:* it waits for a catalog that marks its doubtful names (T130)
-- [X] T128 [US5] Show each Card only with enough to say and enough of it known, and say what is missing when none shows (FR-031a), in `app/src/recap/gates.ts` and `phase2-recap.tsx`. Each limit is tested from both sides in `app/tests/recap/gates.test.ts`
+- [X] T128 [US5] Show each Card only with enough to say and enough of it known, in `app/src/recap/gates.ts` (FR-031a). With none, My season stands alone (2026-12-30). Each limit is tested from both sides in `app/tests/recap/gates.test.ts`
 - [X] T129 [US5] Count a Raga heard by one rule on Recap and the Concert summary (FR-030a), under its name in the catalog in use (FR-030b), in `app/src/catalog/heard-ragas.ts`. Every kind of Item is tested through both in `app/tests/recap/heard-ragas.test.ts`
 - [X] T130 [US5] Read `ragas.kind` and `ragas.unsure` where a snapshot has them, and hold the rarest-Raga Card until one has both (contracts/catalog-snapshot.md), in `app/src/catalog/load.ts` and `app/src/recap/figures.ts`
 - [X] T131 [US5] Show both names of a Linked pair logged under both, on the top-ragas Card and in its text for screen readers (FR-030), in `app/src/recap/cards/ragas.ts`. The two longest pairs in the catalog are tested in every place a Raga can stand
+- [X] T132 [US5] Show the Cards as a pile on the whole screen (the Maintainer, 2026-12-30; plan.md DD5, DESIGN.md "Recap"), in `app/src/recap/Pile.tsx` and `pile-layout.ts`, with My season first, in `app/src/recap/cards/season.ts`. Tested in `app/e2e/recap-pile.spec.ts`, on the iPhone's engine too, and the making of the pictures in `app/tests/recap/picture.test.ts`
 
 T099, the season's fabric as a cover Card of its own, was dropped: every Card carries the season's
 cloth (the Maintainer, 2026-12-25).

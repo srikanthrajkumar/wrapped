@@ -22,7 +22,14 @@ class NotingPen extends Pen {
     return [...text].length * size * (weight >= 600 ? 0.55 : 0.5);
   }
   /** All the words, each with its box: capitals stand about 0.7 of the size over the line. */
-  readonly words: { text: string; left: number; right: number; top: number; foot: number }[] = [];
+  readonly words: {
+    text: string;
+    size: number;
+    left: number;
+    right: number;
+    top: number;
+    foot: number;
+  }[] = [];
   override text(...[text, x, y, size, weight, , align]: Parameters<Pen['text']>) {
     const width = this.width(text, size, weight);
     const left = align === 'right' ? x - width : align === 'center' ? x - width / 2 : x;
@@ -30,7 +37,7 @@ class NotingPen extends Pen {
     // Over the line with the dates, which is the frame's.
     if (y > 500) this.out.push(`"${text}" down at ${y}`);
     const [top, foot] = [y - size * 0.7, y + size * 0.2];
-    this.words.push({ text, left, right: left + width, top, foot });
+    this.words.push({ text, size, left, right: left + width, top, foot });
   }
   override rect(x: number, y: number, w: number, h: number) {
     if (!(w >= 0 && h >= 0)) this.out.push(`a box ${w} by ${h} at ${x}, ${y}`);
@@ -89,6 +96,16 @@ const worn = (counts: number[]): Partial<Figures> => {
 };
 
 const HARD: [string, string, Partial<Figures>][] = [
+  [
+    'my-season',
+    'four figures in every total',
+    {
+      heard: { concert: 1200, dance: 34, harikatha: 0 },
+      items: 9876,
+      ragas: rows(Array<number>(1111).fill(1)),
+      composers: rows(Array<number>(1000).fill(1)).map((row) => ({ ...row, dates: null })),
+    },
+  ],
   // Only here: no catalog the browser tests run on has a rarest Raga yet.
   [
     'rarest-raga',
@@ -151,6 +168,7 @@ const HARD: [string, string, Partial<Figures>][] = [
 
 /** What a card says of the first it shows. */
 const FIRST: Record<string, (figures: Figures) => unknown[]> = {
+  'my-season': () => ['1234 events', '1111 ragas', '9876 items', '1000 composers'],
   'top-ragas': ({ ragas: [first] }) => [expect.stringContaining(first!.name)],
   'rarest-raga': ({ rare: [first] }) => [
     first!.name,
@@ -165,6 +183,42 @@ const FIRST: Record<string, (figures: Figures) => unknown[]> = {
   'who-the-songs-were-about': ({ topics: [first] }) => [`${first!.name}, ${first!.n}`],
   colours: ({ colours: [first] }) => [`White, ${first!.n}`],
 };
+
+describe('My season', () => {
+  const card = CARDS[0]!;
+  const draw = (change: Partial<Figures>) => {
+    const pen = new NotingPen();
+    return { said: card.draw(pen, figures(change)), pen };
+  };
+
+  it('is the first card, and its totals are read out as they are written', () => {
+    expect(card.id).toBe('my-season');
+    const composers = rows([3, 2]).map((row) => ({ ...row, dates: null }));
+    const { said, pen } = draw({ items: 61, ragas: rows([2, 1, 1]), composers });
+    expect(said).toEqual(['5 concerts', '3 ragas', '61 items', '2 composers']);
+    expect(pen.words.slice(1).map(({ text }) => text)).toEqual(
+      said.flatMap((line) => String(line).split(' ')),
+    );
+  });
+
+  it('says one of a thing as one, and nothing of a total of none', () => {
+    const one = { ...rows([1])[0]!, dates: null };
+    expect(draw({ items: 1, ragas: [one], composers: [one] }).said).toEqual([
+      '5 concerts',
+      '1 raga',
+      '1 item',
+      '1 composer',
+    ]);
+    expect(draw({ items: 0 }).said).toEqual(['5 concerts']);
+  });
+
+  it('writes every number at one size, however long the longest', () => {
+    const { pen } = draw({ items: 9876, ragas: rows([1]) });
+    const sizes = pen.words.filter(({ text }) => /^\d+$/.test(text)).map(({ size }) => size);
+    expect(sizes).toHaveLength(3);
+    expect(new Set(sizes).size).toBe(1);
+  });
+});
 
 describe('hard data stays on the card', () => {
   it.each(HARD)('%s: %s', (id, _, change) => {
@@ -218,6 +272,25 @@ describe('hard data stays on the card', () => {
   );
 });
 
+describe('My sabhas', () => {
+  it('gives every name on two lines one size', () => {
+    const names = ['Invented Gana Sabha, Sample Hall', 'Example Rasika Ranjani Sabha, Large Hall'];
+    const card = CARDS.find(({ id }) => id === 'sabhas')!;
+    for (const count of [4, 6, 8]) {
+      const pen = new NotingPen();
+      const all = Array.from({ length: count }, (_, i) => sabha(names[i % 2]!, 1));
+      card.draw(pen, figures({ sabhas: all }));
+      // The words of a name, not the title, the counts or the line about the rest.
+      const lines = pen.words.filter(({ text }) => names.some((name) => name.startsWith(text)));
+      const rest = pen.words.filter(({ text }) =>
+        names.some((name) => name.endsWith(text) && !name.startsWith(text)),
+      );
+      expect(rest.length, `${count}`).toBeGreaterThan(1);
+      expect(new Set([...lines, ...rest].map(({ size }) => size)).size, `${count}`).toBe(1);
+    }
+  });
+});
+
 // The two longest in the catalog (2026.11.28-1), each way round.
 const PAIRS = [
   ['Shubhapantuvarali', 'Shivapantuvarali'],
@@ -245,7 +318,8 @@ describe('a Linked pair logged under both names', () => {
     const ragas = rows(counts, 'Raga').map((row, i) =>
       i === pairAt ? { ...row, name, others: [other] } : row,
     );
-    const said = read(CARDS[0]!.draw(pen, figures({ ragas })));
+    const card = CARDS.find(({ id }) => id === 'top-ragas')!;
+    const said = read(card.draw(pen, figures({ ragas })));
     const find = (words: string) => drawn.find((one) => one.words === words)!;
     return { drawn, said, big: find(name), small: find(other) };
   };

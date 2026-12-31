@@ -397,7 +397,7 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   one tap below Season, never a tab. Event and Item are pushed screens with a back gesture.
   Each tab keeps its own back stack: What's on, then Shortlist, then back to Season finds
   What's on where it was left. The tab bar stays on an Event and hides only while the Item
-  editor is open. Tapping the tab that is on returns it to its top. **The tab that is on** is
+  editor or Recap is open. Tapping the tab that is on returns it to its top. **The tab that is on** is
   in the text colour, its word in 600; the others are a step dimmer than muted text
   (`--tab-idle`, 5.4:1 in dark; the council, 2026-11-13: in a dim hall the one that is on
   hardly stood out). **Settings' tab carries a 10px amber dot** on its mark, spoken "Settings,
@@ -835,28 +835,62 @@ Phone width only, one column, built at 390px and checked from 320px to 430px.
   will show. From five its second line counts them ("14 concerts", or "17 events" where dances or
   harikathas are among them) and it opens Recap. With none heard it isn't there, and the empty
   state shows alone.
-- **Recap** (drawn and approved by the Maintainer, 2026-12-25): from the Diary, with back to it.
-  "Recap" in `heading`; the totals in `display`, each number bold and its word muted ("14 concerts
-  13 ragas 61 items 5 composers"); then the dates, muted, with a chevron, opening a menu: "This
-  season", ticked, or "Choose dates", whose sheet holds From and To, each the phone's own date
-  picker. Then the cards, 40px apart, each led by its place ("1 of 7") and its own Share button.
-  A card is a picture 9 by 16, set to the fill edge with the fill's corners and a hairline, so its
-  dark ground keeps an edge on the dark page. It looks the same in both themes, since it is the
-  picture that is shared. Share waits, dimmed, for the moment its picture takes; a card that still
-  can't be drawn after a second go has "Try again" in Share's place. Dates with
-  nothing heard in them show the empty state, "No events in these dates". A card shows only with
-  enough to say and enough of it known (`gates.ts`; FR-031a), so there may be fewer than eight; the
-  rarest raga waits for a catalog that marks its doubtful names. With
-  none, the empty state under the dates has the music mark, "No cards yet" and "Log the songs you
-  heard and your cards will appear here.", or "No cards for these dates" alone in dates the rasika
-  chose. A total of zero is left out. The cards' own drawing (the
-  cloth, the raga colours, the eight layouts) is in `app/src/recap/`. Under a card's title stands a
-  few words from a composition that suits it (`lines.ts`), plain: no quotation marks, composer or
-  meaning. Outfits follows the colour worn most and Who the songs were about its first name;
-  the rarest raga and the listening age have none. With no line, nothing else moves. On the top
-  ragas, a Linked pair logged under both names is one row with one number: the name logged more
-  often as any other, and the other 13 units, regular, muted, beside it on its line, or under it
-  where there is no room beside. Neither is cut or made smaller for the other.
+- **Recap** (the cards drawn and approved by the Maintainer, 2026-12-25; the pile, 2026-12-30): from
+  the Diary, on the whole screen: the tabs and the Add to Home Screen strip are away, Diary at the
+  top left leads back, and a calendar at the top right opens the dates: "This season", ticked, or
+  "Choose dates", whose sheet holds From and To, each the phone's own date picker. Then **the pile**,
+  and Share under it, 56px, for the card on top. The page's title and the card's place ("2 of 8")
+  are for a screen reader only.
+  - **The cards.** A card is a picture 9 by 16, as large as fits 84% of the width and the height
+    less 60px, never under about 300px tall (a shorter screen scrolls to Share), with 16px corners. It looks the same in
+    both themes, since it is the picture that is shared. The first is **My season**: the totals,
+    two by two, under more cloth than the others have; a total of zero is left out.
+  - **The pile.** Three cards show: each one behind stands 13px and 2.25% of the card's height
+    lower, 4.5% smaller and 20% darker. The top one is swiped sideways off it, going 112% of the
+    width, 10px down and turning 7 degrees, while the rest come up. One swipe takes one card,
+    however hard. The swipe is the phone's own sideways scroll with snap, and only transform and
+    opacity change with it, so nothing is laid out or painted on the way. A tap on a card further
+    down, the arrow keys, and Previous and Next move it too; those two stand beside Share with a
+    mouse, and on a phone show only when a keyboard reaches them.
+  - **Larger text.** A card is a picture, so the phone's text size leaves it as it is: two fingers
+    enlarge it, and one then moves about the page, not the pile, until it is back at its own size.
+    The same words are on the page as text for a screen reader.
+  - **Opening.** The cloth is closed over the first card, its two gold edges meeting in the middle:
+    it fades in (240ms), waits (380ms), then parts (900ms, `cubic-bezier(.6,0,.1,1)`) to where it lies
+    on the card. Once each time Recap opens, never on a change of dates, and a swipe needn't wait
+    for it.
+  - **The hint.** Once on a phone, half a second after the opening, the top card leans 13% of the way
+    to the left and back (850ms), so it is seen that the cards go sideways (the Maintainer,
+    2026-12-30). No words, and nothing for a screen reader. A touch, key or wheel ends it at once;
+    it is skipped with motion reduced, with one card, and once the cards have been swiped. The phone
+    alone remembers it, and only when it has played to its end or a card has been swiped.
+  - **Shadows.** The one place in dark with shadows ("Elevation & Depth"): a close one under each
+    card, and a longer, softer one under the card on top, which goes with it as it is swiped. A
+    half-pixel light rim keeps the cards' dark ground apart from the page's, and the page is a
+    little lighter behind the pile.
+  - **Reduced motion.** No cloth opens, and no card moves, turns or changes size: it fades off the
+    next, already in its place under it (200ms by key or button, with the finger by hand).
+  - **A slow phone.** One that takes over 150ms to draw the first card has no cloth to open either:
+    the card fades in, and only the cards near the top are made ahead. All else is the same
+    (ADR 0016).
+  - **Pictures.** All are made as Recap opens, the nearest to the top first, so each is there before
+    a swipe reaches it. Share waits, dimmed, for the moment its picture takes; a card that still
+    can't be drawn after a second go says "Couldn't draw this card" on its own dark ground, and has
+    "Try again" in Share's place. A change of dates goes back to the first card; a log that changes
+    meanwhile leaves the pile where it is.
+  - **When a card shows.** Only with enough to say and enough of it known (`gates.ts`; FR-031a), so
+    there may be fewer than nine; the rarest raga waits for a catalog that marks its doubtful names.
+    My season always shows, alone and on plain cloth where no songs are logged. Dates with nothing
+    heard in them have no pile but the empty state, "No events in these dates".
+  - **On the cards.** Their drawing (the cloth, the raga colours, the nine layouts) is in
+    `app/src/recap/`. Under a card's title stands a few words from a composition that suits it
+    (`lines.ts`), plain: no quotation marks, composer or meaning. Outfits follows the colour worn most
+    and Who the songs were about its first name; My season, the rarest raga and the listening age
+    have none. With no line, nothing else moves. On the top ragas, a Linked pair logged under both
+    names is one row with one number: the name logged more often as any other, and the other 13
+    units, regular, muted, beside it on its line, or under it where there is no room beside. Neither
+    is cut or made smaller for the other. On My sabhas, names on two lines share one size, the
+    largest at which every one fits.
 - **Empty states** (the Maintainer, 2026-11-11): shadcn's Empty, in the app's tokens
   (`app/src/components/ui/empty.tsx`), only where something is truly empty: a 48px mark on
   `surface-raised` with 14px corners, a `body` 600 title, one `sub` muted line, and at most
@@ -1117,7 +1151,9 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
 ## Elevation & Depth
 
 - **Dark:** no shadows. Layers are told apart by lightness (background, surface,
-  surface-raised) and the 10% white border.
+  surface-raised) and the 10% white border. **One exception** (the Maintainer, 2026-12-30): Recap's
+  pile keeps its shadows in dark, since its cards are things lying one on another, not layers of
+  the page. Nothing else may.
 - **Light:** borders do the same job; only sheets and menus take a soft shadow.
 - **Sheets** (Colour picker, edit menus) rise from the bottom over a 50% black scrim. Menus use
   the preset's inverted translucent style. The Concert summary is shadcn's Dialog: centred,
@@ -1460,7 +1496,7 @@ Dynamic Island (`apple-mobile-web-app-status-bar-style: black-translucent` in
   resolved; it never covers or disables Add Item. Its exact wording is settled with the rest of
   the system messages.
 - **Install** (eng review D15, drawn 2026-11-03): on a phone with the app open in a browser tab,
-  every screen but the Item editor shows one thin persistent strip directly above the tab bar,
+  every screen but the Item editor and Recap shows one thin persistent strip directly above the tab bar,
   the same on every tab, with no dismiss (the Maintainer, 2026-11-11, replacing the row under
   each title; where What's on's search bar is, the stack is search bar, strip, tab bar). On iPhone it draws
   Safari's steps as marks (the Share glyph, then Add to Home Screen); on Android it has one
@@ -1529,6 +1565,7 @@ finicky"): every change of place now moves, briefly, in CSS only, and nothing wa
   behind it; a row still waiting keeps its 48px, so nothing under it moves.
 - Under `prefers-reduced-motion: reduce`, nothing moves or grows, and the highlight still shows
   (it carries information), without the fade.
+- **Recap's pile** opens and is swiped as "Recap" says.
 - _Proposed, with the Cards:_ one authored moment, a new stripe weaving into the season's
   fabric when a Concert is finished.
 
@@ -1637,10 +1674,9 @@ matches", "Show Past", "What's on",
 | Diary | From five concerts, dances and harikathas heard: the Recap card opens Recap | **Recap** · how many, as 14 concerts, or 17 events where dances or harikathas are among them | |
 | Recap sheet | The Recap card tapped | **Opens after five concerts** · "Recap will tell your season back to you, from your own diary:" · "The ragas, composers and artists you heard most" · "Your listening age" · "Cards to share" | |
 | Recap | Dates chosen with nothing heard in them | "No events in these dates" | |
-| Recap | Too little logged for any card this season | **No cards yet** · "Log the songs you heard and your cards will appear here." | |
-| Recap | Too little logged for any card in the dates chosen | **No cards for these dates** | |
 | Recap | Its part of the app isn't on the phone yet, and it can't be fetched | "Recap hasn't downloaded yet. Connect to the internet and try again." | Try again |
-| Recap | A card couldn't be drawn, twice | The card's dark ground, or its last picture | Try again |
+| Recap | Recap itself breaks; the rest of the app goes on | "Recap couldn't open." | Try again |
+| Recap | A card can't be drawn, after a second go | "Couldn't draw this card", on the card | Try again |
 
 ## Still open
 
@@ -1746,3 +1782,4 @@ in the phase that builds it):
 | 2026-12-29 | When each of Recap's cards shows, the Maintainer through the router, one card at a time ("Yes, gates first"), after invented thin logs gave a page with no cards, or "The ragas I heard most" from two known Ragas in 40 songs. "Five" Ragas, and "Five ragas too" for the rarest; the listening age as it was; "Three" Composers with dates; "Keep one" Artist seen twice; "Three concerts" with a Sabha; "Three, top one twice" for who the songs were about; "Five outfits". "Half" of the songs must have the Detail a card counts. With no card, Recap still opens and says what to log ("A, say what's missing"). Not chosen: keeping Recap shut in the Diary until a card shows. |
 | 2026-12-29 | Which Ragas count as heard, the Maintainer through the router ("A, whole songs only"): an Item in one Raga counts it, an RTP each of its own, and any other Item in several none of them. Recap and the Concert summary, already live, count by one rule. Names are the logger's ("Yes, logger decides"): both show a Raga by its name in the catalog in use, not the one saved with the song. The rarest-raga card waits until the catalog marks its doubtful names ("Yes, let it wait"), so Recap has seven cards at most until then. |
 | 2026-12-29 | Both names of a Linked pair on the top-ragas card, the Maintainer through the router ("B, both names"), from two drawn: the name logged more often leads its row, the other small and muted beside it, with one number for the pair. Logged under one name, it shows one. |
+| 2026-12-30 | Recap is a pile of cards, the Maintainer through the router, from mockups of each choice and one working sample: "C, Pile" for moving between cards; "A, Full screen", the tabs and the Add to Home Screen strip away; no count on screen ("not needed at all actually"), though a screen reader hears "2 of 8"; "B, Opening card" for the totals, drawn "C, More cloth" and headed "My season"; "B, Calendar" at the top right for the dates; "B, Unfolds" for the first appearance; "B, Soft" shadows, in dark too, an exception for Recap alone; "B, Slight", 7 degrees of tilt. A season with no songs logged has My season alone ("A, Opening card"), in place of "No cards yet" and what to log (2026-12-29). A card that can't be drawn says so ("B, With words"), the top card hints once that it swipes sideways ("A, Hint once", over leaving it still), and Recap breaking has its own words, "Recap couldn't open." ("Yes, use that"). Recap is kept apart from the rest of the app, and asks less of a slow phone (ADR 0016). In place of the vertical list of 2026-12-25, whose totals, dates line and "1 of 7" over each card go. |

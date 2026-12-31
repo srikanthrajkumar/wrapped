@@ -51,6 +51,16 @@ function nameBeside(pen: Pen, name: string, unit: number, room: number): Name {
   return { size: LEAST, lines: wrapTo(pen, name, LEAST, 700, NAME_WIDTH, 2, LEAST) };
 }
 
+/** Every name on more than one line at one size, the smallest any of them needs. */
+function oneSize(pen: Pen, names: Name[]): Name[] {
+  const size = Math.min(...names.filter(({ lines }) => lines.length > 1).map(({ size }) => size));
+  return names.map((name) =>
+    name.lines.length === 1 || name.size === size
+      ? name
+      : { size, lines: wrapTo(pen, name.lines.join(' '), size, 700, NAME_WIDTH, 3, size) },
+  );
+}
+
 /** A Sabha's name with its count after it. Returns its last baseline. */
 function drawName(pen: Pen, sabha: SabhaCount, y: number, size: number): number {
   const name = nameLines(pen, sabha.name, size);
@@ -103,9 +113,13 @@ function oneAtEach(pen: Pen, all: SabhaCount[]): number {
   const unit = Math.min(64, ((k < all.length ? 470 : 492) - TOP - 4) / k);
   const side = Math.min(52, unit - (unit < 40 ? 6 : 8));
   const left = M + side + 13;
+  const names = oneSize(
+    pen,
+    all.slice(0, k).map(({ name }) => nameBeside(pen, name, unit, TEXT_WIDTH - side - 13)),
+  );
   all.slice(0, k).forEach((sabha, i) => {
     const y = TOP + 4 + i * unit;
-    const name = nameBeside(pen, sabha.name, unit, TEXT_WIDTH - side - 13);
+    const name = names[i]!;
     piece(pen, M, y, side, side, sabha.events[0]!);
     const middle = (name.lines.length - 1) / 2;
     name.lines.forEach((line, m) => {

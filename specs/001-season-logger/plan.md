@@ -235,19 +235,29 @@ and bind the screen tasks.
   - **Autofocus:** the editor's search box is the one exception to "no mobile autoFocus" (T110),
     recorded in DESIGN.md.
 - **DD5 Wrapped (D5, approved; as built, from the drawings approved 2026-12-25):** on screen, Recap.
-  - Headline numbers first, e.g. "39 concerts · 112 ragas · 241 items · 60 composers",
-    or "42 events" where Dances or Harikathas are among them (2026-12-29).
-    A total of zero is left out (2026-12-29).
-  - The range as a quiet line under them, a menu: "This season" or "Choose dates".
-  - Then a vertical list of the 9:16 Cards, eight at most, each with its place ("1 of 7") and its own Share
-    button. When each shows is in one table, `app/src/recap/gates.ts` (FR-031a); with none, the
-    empty state says what to log. The rarest Raga waits for a catalog that marks its doubtful names
-    (2026-12-29), so until one arrives there are seven at most.
-  - Each Card is drawn once, at 1080×1920, as it comes within a screen of view, one at a time. The
-    page shows that same picture, so a preview can't differ from what is shared, and it is ready
-    before Share can be tapped: a phone may refuse the share sheet if it opens too long after the
-    tap. (The first plan drew the PNG only on Share.) The canvas is let go once the picture is made.
-  - Everything of Recap but the Diary's card and the page's frame is in the second download.
+  - The whole screen, without the tabs: Diary leads back, a calendar opens the range as a menu
+    ("This season" or "Choose dates"), and Share stands at the foot (2026-12-30; DESIGN.md "Recap").
+  - The 9:16 Cards in a pile, nine at most, the top one swiped sideways off it. The first, My season,
+    has the headline numbers, e.g. "39 concerts, 112 ragas, 241 items, 60 composers", or "42 events"
+    where Dances or Harikathas are among them (2026-12-29). A total of zero is left out (2026-12-29).
+    When each of the others shows is in one table, `app/src/recap/gates.ts` (FR-031a); with none, My
+    season stands alone. The rarest Raga waits for a catalog that marks its doubtful names
+    (2026-12-29), so until one arrives there are eight at most.
+  - The swipe is the browser's own scroll with snap (`app/src/recap/Pile.tsx`), with no gesture or
+    animation package. CSS scroll-driven animation would need iOS 26, so each scroll sets the cards'
+    transform and opacity from `pile-layout.ts`.
+  - The first time on a phone, the top card leans to the left and back, to show that it swipes; what
+    says it has is in localStorage, not in the synced log (2026-12-30; DESIGN.md "Recap").
+  - Each Card is drawn once, at 1080×1920. The page shows that same picture, so a preview can't differ
+    from what is shared, and it is ready before Share can be tapped: a phone may refuse the share
+    sheet if it opens too long after the tap. (The first plan drew the PNG only on Share.)
+  - All are made as Recap opens, the nearest to the top first, one at a time, waiting while the pile
+    moves, with three canvases (8 MB each) at most held at once. The PNGs are made in a worker: on the
+    page, Chromium put one off for up to seven seconds after a tap (measured 2026-12-30). Where a
+    worker can't make them (before iOS 16.4), the page does.
+  - Everything of Recap but the Diary's card and the page's frame is in the second download, and a
+    build that puts more of it in the first fails. It is fetched when the page is idle, has its own
+    error boundary, and asks less of a slow phone (ADR 0016, "Kept apart from the app").
 - **DD6 Status and sync messages (D6, deferred by the Maintainer):** the direction is agreed:
   logging screens show only a quiet indicator, and messages and details live elsewhere. The
   specifics are deferred to the frontend work (T030).

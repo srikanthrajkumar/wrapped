@@ -8,10 +8,12 @@ import { composersCard } from './composers';
 import { ragasCard } from './ragas';
 import { rareCard } from './rare';
 import { sabhasCard } from './sabhas';
+import { seasonCard } from './season';
 import { topicsCard } from './topics';
 
-/** Recap's cards in the order they stand on the page (the Maintainer, 25 Dec 2026). */
+/** Recap's cards in the pile's order, from the top (the Maintainer, 25 and 30 Dec 2026). */
 export const CARDS: readonly Card[] = [
+  seasonCard,
   ragasCard,
   rareCard,
   ageCard,

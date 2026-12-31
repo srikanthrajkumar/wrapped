@@ -189,6 +189,164 @@ main:has(~ footer [data-slot='bar-frame']:not([hidden])) {
   );
 }
 
+/* Recap's pile (DESIGN.md "Recap"; the Maintainer's sample, 30 Dec 2026). Its light falls from
+   above: a card at rest has a close shadow, a lifted one a close, a middle and a far one. Recap
+   alone keeps its shadows in dark. Each is painted once on a layer of its own, and only the
+   layers' opacity changes with a swipe. */
+.pile {
+  --pile-close: rgb(40 25 15 / 0.2);
+  --pile-near: rgb(40 25 15 / 0.14);
+  --pile-lift-1: rgb(40 25 15 / 0.16);
+  --pile-lift-2: rgb(40 25 15 / 0.24);
+  --pile-lift-3: rgb(40 25 15 / 0.36);
+  --pile-rim: rgb(255 255 255 / 0.1);
+  --pile-lit: oklch(0.955 0.004 80);
+  background: radial-gradient(75% 52% at 50% 46%, var(--pile-lit), transparent);
+  .dark & {
+    --pile-close: rgb(0 0 0 / 0.55);
+    --pile-near: rgb(0 0 0 / 0.45);
+    --pile-lift-1: rgb(0 0 0 / 0.5);
+    --pile-lift-2: rgb(0 0 0 / 0.6);
+    --pile-lift-3: rgb(0 0 0 / 0.85);
+    --pile-rim: rgb(255 255 255 / 0.16);
+    --pile-lit: oklch(0.235 0.008 224);
+  }
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.pile-port {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y pinch-zoom;
+  outline: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.pile-snap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+  /* One card a swipe, however hard. */
+  scroll-snap-stop: always;
+}
+
+.pile-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  will-change: transform;
+  & > div > * {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-fill);
+  }
+}
+
+.pile-rest {
+  box-shadow:
+    0 1px 2px var(--pile-close),
+    0 4px 10px -2px var(--pile-near);
+}
+
+.pile-lift {
+  will-change: opacity;
+  box-shadow:
+    0 2px 4px var(--pile-lift-1),
+    0 12px 22px -6px var(--pile-lift-2),
+    0 34px 54px -18px var(--pile-lift-3);
+}
+
+.pile-face {
+  overflow: hidden;
+  /* A clear pixel round the card, so its layer's edge isn't its own: tilted, it stays smooth. */
+  outline: 1px solid transparent;
+  /* The cards' own ground, until one is drawn. */
+  background-color: #121011;
+  & > :is(img, canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* On a card that couldn't be drawn: its own ground and cream, in light and dark alike. */
+.pile-words {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background-color: #121011;
+  color: #f2ede4;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pile-rim {
+  box-shadow:
+    inset 0 0 0 0.5px var(--pile-rim),
+    inset 0 1px 0 var(--pile-rim);
+}
+
+.pile-dim {
+  will-change: opacity;
+  background-color: #0b0909;
+}
+
+/* The closed cloth's halves, and the shadow each throws on the card as they part. */
+.pile-half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  will-change: transform;
+  & > canvas {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.pile-fall {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 26px;
+  opacity: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.75), transparent);
+  .pile-half + .pile-half > & {
+    top: auto;
+    bottom: 100%;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+  }
+}
+
+/* The arrows beside Share: there for a mouse. On a phone the pile is swiped, and they show only
+   when a keyboard reaches them; a screen reader finds them either way. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .pile-step:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    min-height: 0;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* Dark is the default theme; light is the rasika's choice in Settings (DESIGN.md "Colors"). */
 @custom-variant dark (&:is(.dark *));
 /* Hover styles only where a real pointer hovers, so a tap never leaves one stuck on. */

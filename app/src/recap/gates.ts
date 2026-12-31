@@ -14,6 +14,7 @@ const half = ({ songs, of }: Known) => songs * 2 >= of;
 const fiveRagas = ({ ragas, known }: Figures) => ragas.length >= 5 && half(known.raga);
 
 export type CardId =
+  | 'my-season'
   | 'top-ragas'
   | 'rarest-raga'
   | 'listening-age'
@@ -24,6 +25,8 @@ export type CardId =
   | 'colours';
 
 export const SHOWS: Record<CardId, (figures: Figures) => boolean> = {
+  // Whenever anything was heard in the dates, which is when there are figures at all.
+  'my-season': () => true,
   'top-ragas': fiveRagas,
   // Rare is 25 songs in the catalog or fewer (figures.ts).
   'rarest-raga': (figures) => fiveRagas(figures) && figures.rare.length >= 1,
